@@ -44,6 +44,7 @@ Visuais ao vivo para DJ, gerados a partir da webcam e reagindo ao som. Não prec
 ⇧1 Tunnel · ⇧2 Liquid · ⇧3 VHS · ⇧4 Pixel Dither · ⇧5 Pop Art · ⇧6 Infinite Feedback · ⇧7 Slit-scan · ⇧8 Ridgelines
 **Terminal:** ⇧9 Terminal CRT · ⇧0 Hex Dump · Alt1 Binary · Alt2 ANSI DOS
 **Feedback:** ⇧6 Infinite Feedback · Alt3 Infinite Mirror · Alt4 Infinite Spiral · Alt5 Smoke · Alt6 Datamosh · Alt7 Beat Echo
+**Novos (sem atalho, clique ou MIDI):** LED Wall · Video Wall · Tiny Planet · Op Art · Zoom Blur · Cel Shade · Pixel Sort · Starfield
 
 - **Intensity**: o quanto o visual reage às batidas.
 - **Detail**: a resolução (de caracteres, pontos, blocos ou linhas).
@@ -73,7 +74,7 @@ Dá para controlar o Virtual VJ com qualquer controlador MIDI USB (pads, knobs, 
 
 O que dá para mapear:
 - **Knobs e faders**: Intensity, Detail, Exposure, Contrast, Threshold, Strobe, Hue, Sensitivity e, da imagem, Size, Position X/Y e Opacity.
-- **Pads e botões**: cada um dos 47 estilos, as 12 cenas, ◀ e ▶ ao lado das cenas (cena anterior / próxima — ótimo em dois pads), cada paleta, Flash, Blackout, **No FX** (sem efeito), **Randomizar** (o dado), Grid, TAP, Flash on beat, Mirror, Switch every, Animated colors, Panel preview e Show (imagem).
+- **Pads e botões**: cada um dos 55 estilos, as 12 cenas, ◀ e ▶ ao lado das cenas (cena anterior / próxima — ótimo em dois pads), cada paleta, Flash, Blackout, **No FX** (sem efeito), **Randomizar** (o dado), Grid, TAP, Flash on beat, Mirror, Switch every, Animated colors, Panel preview e Show (imagem).
 
 Os mapeamentos ficam salvos e aparecem no painel **MIDI**, com ✕ para remover (**Clear mappings** apaga todos). O monitor mostra o último sinal recebido, o que ajuda a descobrir se o controlador está mandando algo.
 
