@@ -718,6 +718,7 @@ body.out:fullscreen,body.out :fullscreen{cursor:none}
     <kbd>T</kbd><span>Tap tempo (BPM)</span>
     <kbd>G</kbd><span>Keystone grid (arrow keys nudge the corner)</span>
     <kbd>F</kbd><span>Fullscreen (in the projector window)</span>
+    <kbd>Ctrl + S / O</kbd><span>Save / open the project (.vvj file with scenes, settings, MIDI and all files)</span>
   </div>
   <div class="ft"><button id="helpOk" class="primary">OK</button></div>
 </dialog>
@@ -725,6 +726,10 @@ body.out:fullscreen,body.out :fullscreen{cursor:none}
 <dialog id="settings" class="settings">
   <div class="title"><span class="ic"></span><span class="name">Settings</span><button id="setX">✕</button></div>
   <div class="set-in">
+    <h3>Project</h3>
+    <div class="sc-file"><button id="projSave">Save project…</button><button id="projOpen">Open project…</button><span class="hint2">Ctrl+S / Ctrl+O</span></div>
+    <div class="hint2">One .vvj file with every scene, the settings, the MIDI map and all files (videos, images, logo, fonts).</div>
+    <input type="file" id="projFile" accept=".vvj" hidden>
     <h3>Mode</h3>
     <div class="seg" id="modes"><button data-mode="dark">Dark</button><button data-mode="light">Light</button><button data-mode="system" title="Follow the Windows light/dark setting">System</button></div>
     <h3>Style</h3>
@@ -2705,6 +2710,8 @@ function initOverlay() {
   addEventListener('drop', e => {
     e.preventDefault(); document.body.classList.remove('dropping');
     const files = [...e.dataTransfer.files];
+    const proj = files.find(x => /\.vvj$/i.test(x.name));
+    if (proj) { openProject(proj); return; }                     // projeto solto na janela = abrir o projeto
     const img = files.find(x => /^image\//.test(x.type));
     if (img) setOverlay(img).then(ok => { if (ok && !state.ovlOn) $('#ovlOn').click(); });
     const vid = files.find(x => /^video\//.test(x.type));
@@ -2988,6 +2995,74 @@ function initSettings() {
   applyTheme(cur);                                           // também conserta um valor salvo que não existe mais
   $('#btnSettings').onclick = () => dlg.showModal();
   $('#setX').onclick = $('#setOk').onclick = () => dlg.close();
+}
+/* ---------- projeto em arquivo (.vvj): cenas, ajustes, MIDI e todos os arquivos guardados (vídeos, imagens, logo, fontes) ----------
+   formato: "VVJP" + tamanho do cabeçalho (uint32 LE) + cabeçalho JSON + os blobs em sequência, na ordem do cabeçalho */
+const PROJ_LS = ['visualdj', 'virtualvj_thumbs', 'visualdj_midi'];   // o tema/modo da interface é preferência da tela, não do projeto
+async function idbAll() {                                      // [{ key, blob }] de tudo que está no IndexedDB (menos os slots de vídeo antigos já migrados)
+  const keys = await idb('readonly', s => s.getAllKeys()) || [], out = [];
+  for (const key of keys) {
+    if (/^vid\d+$/.test(key)) continue;
+    const blob = await idb('readonly', s => s.get(key)); if (blob instanceof Blob) out.push({ key, blob });
+  }
+  return out;
+}
+async function saveProject() {
+  save(); saveThumbs(); saveMidi();
+  let files = []; try { files = await idbAll(); } catch (e) {}
+  const ls = {}; PROJ_LS.forEach(k => { const v = localStorage.getItem(k); if (v != null) ls[k] = v; });
+  const head = new TextEncoder().encode(JSON.stringify({ app: 'Virtual VJ', v: 1, saved: new Date().toISOString(), ls,
+    files: files.map(f => ({ key: f.key, type: f.blob.type || '', name: f.blob.name || '', size: f.blob.size })) }));
+  const len = new Uint8Array(4); new DataView(len.buffer).setUint32(0, head.length, true);
+  const blob = new Blob([new TextEncoder().encode('VVJP'), len, head, ...files.map(f => f.blob)], { type: 'application/octet-stream' });
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const name = `virtual-vj-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.vvj`;
+  if (window.showSaveFilePicker) {                             // Chrome/Edge: escolher onde salvar
+    try {
+      const h = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'Virtual VJ project', accept: { 'application/octet-stream': ['.vvj'] } }] });
+      const w = await h.createWritable(); await w.write(blob); await w.close(); return true;
+    } catch (e) { if (e && e.name === 'AbortError') return false; }
+  }
+  const a = document.createElement('a'), url = URL.createObjectURL(blob);
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return true;
+}
+async function readProject(file) {                             // confere o arquivo e devolve { head, blobs } sem mexer em nada
+  const pre = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  if (pre.length < 8 || new TextDecoder().decode(pre.slice(0, 4)) !== 'VVJP') throw new Error('not a Virtual VJ project');
+  const n = new DataView(pre.buffer).getUint32(4, true);
+  const head = JSON.parse(await file.slice(8, 8 + n).text());
+  if (!head || head.app !== 'Virtual VJ' || !head.ls || !Array.isArray(head.files)) throw new Error('not a Virtual VJ project');
+  let off = 8 + n; const blobs = [];
+  for (const f of head.files) {
+    const b = file.slice(off, off + f.size, f.type); off += f.size;
+    blobs.push({ key: f.key, blob: f.name ? new File([b], f.name, { type: f.type }) : b });
+  }
+  if (off > file.size) throw new Error('the file is incomplete');
+  return { head, blobs };
+}
+async function openProject(file) {
+  let p; try { p = await readProject(file); } catch (e) { alert('Could not open "' + file.name + '": ' + e.message + '.'); return false; }
+  if (!confirm('Open the project "' + file.name + '"?\n\nIt replaces your current scenes, settings, MIDI map, logo and fonts. Save the current project first if you want to keep it.')) return false;
+  try {
+    await idb('readwrite', s => s.clear());
+    for (const f of p.blobs) await idb('readwrite', s => s.put(f.blob, f.key));
+  } catch (e) { alert('Could not store the project files: ' + (e && e.message || e)); return false; }
+  PROJ_LS.forEach(k => { try { if (k in p.head.ls) localStorage.setItem(k, p.head.ls[k]); else localStorage.removeItem(k); } catch (e) {} });
+  location.reload();                                           // recomeça do zero com o projeto carregado (o projetor reconecta pelo ▶)
+  return true;
+}
+function initProject() {
+  $('#projSave').onclick = () => saveProject();
+  $('#projOpen').onclick = () => $('#projFile').click();
+  $('#projFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openProject(f); };
+  addEventListener('keydown', e => {                           // Ctrl+S salva, Ctrl+O abre
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 's') { e.preventDefault(); saveProject(); }
+    else if (k === 'o') { e.preventDefault(); $('#projFile').click(); }
+  });
 }
 // recolher/expandir as seções da coluna direita; o que está recolhido fica guardado (preferência da tela, não faz parte das cenas)
 function initCollapse() {
@@ -3333,7 +3408,7 @@ async function init() {
   if (!Array.isArray(state.scenes)) state.scenes = [];
   state.scenes = Array.from({ length: 12 }, (_, i) => { const s = state.scenes[i]; return s && s.id && EFFECTS[s.style] ? s : null; });
   if (state.source === 'file') state.source = 'video';          // por segurança: "arquivo" é só o nome do tipo no editor de cena
-  initSettings(); initPanel(); initCollapse(); initMidi(); initOverlay(); initSceneDialog(); initFonts(); setStyle(state.style);
+  initSettings(); initPanel(); initCollapse(); initMidi(); initOverlay(); initSceneDialog(); initFonts(); initProject(); setStyle(state.style);
   requestAnimationFrame(loop); startBgDriver();
   // nada aqui espera pelo outro: uma permissão pendente não pode travar as miniaturas
   const camP = applySource().then(() => listDevices());

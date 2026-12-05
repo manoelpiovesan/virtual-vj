@@ -37,6 +37,7 @@ Visuais ao vivo para DJ, gerados a partir da webcam e reagindo ao som. Não prec
 | `R` | **Randomizar**: sorteia um efeito e embaralha o visual dele (igual ao botão do dado na barra de cima) |
 | `T` | Tap tempo (BPM) |
 | `G` | Grade de perspectiva (o botão **⬚ Keystone** abre a janela de ajuste) |
+| `Ctrl+S` / `Ctrl+O` | Salvar / abrir o projeto (arquivo `.vvj`) |
 
 ## Estilos
 
@@ -145,6 +146,15 @@ No painel **Image / logo**, clique em **Load…** (ou arraste o arquivo para a j
 - **Size**, **Position X/Y** e **Opacity** podem ir para knobs do MIDI, e **Show** pode ir para um pad.
 
 Um PNG com fundo transparente dá o melhor resultado.
+
+## Salvar e abrir um projeto
+
+Em **⚙ Settings → Project**:
+
+- **Save project…** (ou `Ctrl+S`) grava um arquivo `.vvj` com tudo: as 12 cenas com as miniaturas, os ajustes, o mapeamento do MIDI e todos os arquivos guardados (vídeos e imagens das cenas, logo e fontes). Bom para fazer backup, levar o set para outro computador ou ter um projeto por festa.
+- **Open project…** (ou `Ctrl+O`, ou arrastar o `.vvj` para a janela) troca o projeto atual pelo do arquivo e recarrega o app. Antes ele pede confirmação, porque substitui as cenas, os ajustes, o MIDI, o logo e as fontes de agora; salve o atual primeiro se quiser guardá-lo.
+
+O estilo e o modo da interface não vão no projeto (são preferência da tela). Com vídeos nas cenas, o arquivo fica do tamanho deles somados. Se a janela do projetor estiver aberta, clique no **▶** de novo depois de abrir um projeto.
 
 ## Desempenho (para rodar junto com o rekordbox)
 
