@@ -764,6 +764,8 @@ body.out:fullscreen,body.out :fullscreen{cursor:none}
         <select id="textMotion"><option value="auto">Auto (cycles every 8 beats)</option><option value="pulse">Pulse</option><option value="slam">Slam</option><option value="words">Word flash</option><option value="wave">Wave</option><option value="bounce">Bounce</option><option value="scatter">Scatter</option><option value="orbit">Orbit</option><option value="tunnel">Tunnel</option><option value="flip">Flip</option><option value="marquee">Marquee</option><option value="stack">Typo wall</option><option value="glitch">Glitch</option><option value="split">Slit shift</option><option value="cut">Cut</option><option value="matrix">Grid flash</option><option value="diag">Diagonal wall</option><option value="vhs">VHS</option><option value="echo">Echo</option><option value="mega">Poster</option><option value="extrude">3D Extrude</option><option value="carousel">3D Carousel</option><option value="runway">3D Runway</option><option value="spin3d">3D Spin</option></select></div>
       <div class="f sel"><label for="textFont">Font</label>
         <select id="textFont"><option value="impact">Impact</option><option value="black">Arial Black</option><option value="sans">Sans</option><option value="serif">Serif</option><option value="mono">Mono</option></select></div>
+      <div class="sc-file"><button id="fontLoad">Load font…</button><button id="fontDel" hidden>Remove font</button><span class="hint2">.ttf, .otf, .woff or .woff2</span></div>
+      <input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" hidden>
       <div class="f"><label for="textSize">Size</label><input type="range" id="textSize" min="0" max="1" step=".01" data-midi="textSize" data-label="Text size"><output id="textSizeV"></output></div>
       <div class="f"><label for="textSpeed">Speed</label><input type="range" id="textSpeed" min="0" max="1" step=".01" data-midi="textSpeed" data-label="Text speed"><output id="textSpeedV"></output></div>
       <div class="chk"><label><input type="checkbox" id="textLine" data-midi="textLine" data-label="Text outline"> Outline</label><label class="tcol">Color <input type="color" id="textColor"></label></div>
@@ -816,7 +818,8 @@ const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: tr
   text: 'VIRTUAL VJ', textMotion: 'auto', textFont: 'impact', textSize: .6, textSpeed: .5, textColor: '#ffffff', textLine: false,
   maskShape: 'off', maskX: .5, maskY: .5, maskW: .5, maskH: .5, maskR: .35,   // máscara da projeção (calibração, como os cantos: não entra nas cenas)
   scenes: Array(12).fill(null),   // 12 cenas completas (instantâneo de tudo que está na tela); ◀ ▶ e a troca automática percorrem as salvas
-  fileName: '', fileScene: '' };   // fundo "arquivo" (vídeo/imagem): nome mostrado e id da cena cujo arquivo está ativo (para reabrir)
+  fileName: '', fileScene: '',
+  fonts: [] };   // fontes carregadas: { id, name } (o arquivo fica no IndexedDB em font_<id>)   // fundo "arquivo" (vídeo/imagem): nome mostrado e id da cena cujo arquivo está ativo (para reabrir)
 const FLAT = () => [[0, 0], [1, 0], [1, 1], [0, 1]];   // cantos: sup-esq, sup-dir, inf-dir, inf-esq (0..1)
 const state = { ...DEF, corners: FLAT() };
 if (!isOut) { try { Object.assign(state, JSON.parse(localStorage.getItem('visualdj') || '{}'), { blackout: false, calib: false, strobeRate: 0 }); } catch (e) {} }
@@ -1042,7 +1045,7 @@ function drawText(dt, a) {
   txtT += dt * (.25 + state.textSpeed * 2.4) * (1 + a.bass * .5);
   if (a.beatId !== txtBeat) { if (txtBeat >= 0) { txtBeatN++; txtAge = 0; txtSeed = Math.random() * 100; } txtBeat = a.beatId; }
   txtAge += dt;
-  const t = txtT, age = txtAge, str = (state.text || '').trim(), fam = TXT_FONTS[state.textFont] || TXT_FONTS.impact;
+  const t = txtT, age = txtAge, str = (state.text || '').trim(), fam = fontStack(state.textFont);
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
   if (!str) return;
@@ -2561,6 +2564,62 @@ async function setBgFile(blob) {
   if (!isOut) send({ t: 'bgfile', blob });
   return !!blob;
 }
+/* ---------- fontes carregadas pelo usuário para o fundo de texto (guardadas no IndexedDB, enviadas ao projetor) ---------- */
+const fontBlobs = {};                                          // blob por id de fonte já registrada nesta janela
+const fontFam = id => 'vvjf_' + id;
+async function registerFont(id, blob) {
+  if (!id || !blob || fontBlobs[id]) return !!fontBlobs[id];
+  const ff = new FontFace(fontFam(id), await blob.arrayBuffer());
+  await ff.load(); document.fonts.add(ff); fontBlobs[id] = blob;
+  return true;
+}
+function fontStack(key) {
+  const m = /^custom:(.+)$/.exec(key || '');
+  if (m) return fontBlobs[m[1]] ? '"' + fontFam(m[1]) + '",' + TXT_FONTS.impact : TXT_FONTS.impact;   // fonte que sumiu: cai no Impact
+  return TXT_FONTS[key] || TXT_FONTS.impact;
+}
+function renderFontOptions() {
+  const sel = $('#textFont'); if (!sel) return;
+  let g = sel.querySelector('optgroup'); if (g) g.remove();
+  const list = (state.fonts || []).filter(f => fontBlobs[f.id]);
+  if (list.length) {
+    g = document.createElement('optgroup'); g.label = 'Your fonts';
+    list.forEach(f => { const o = document.createElement('option'); o.value = 'custom:' + f.id; o.textContent = f.name; g.appendChild(o); });
+    sel.appendChild(g);
+  }
+  sel.value = state.textFont; if (sel.value !== state.textFont) sel.value = 'impact';
+  $('#fontDel').hidden = !/^custom:/.test(state.textFont) || !fontBlobs[state.textFont.slice(7)];
+}
+async function loadFontFile(file) {
+  if (!file || !/\.(ttf|otf|woff2?)$/i.test(file.name)) { alert('Pick a .ttf, .otf, .woff or .woff2 font file.'); return false; }
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  try { await registerFont(id, file); } catch (e) { alert('Could not read this font file.'); return false; }
+  const name = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Custom font';
+  state.fonts = (state.fonts || []).concat({ id, name });
+  try { await idb('readwrite', s => s.put(file, 'font_' + id)); } catch (e) {}
+  send({ t: 'font', id, blob: file });
+  state.textFont = 'custom:' + id; renderFontOptions(); syncPanel(); commit();
+  return true;
+}
+async function removeFont(id) {
+  state.fonts = (state.fonts || []).filter(f => f.id !== id); delete fontBlobs[id];
+  try { await idb('readwrite', s => s.delete('font_' + id)); } catch (e) {}
+  if (state.textFont === 'custom:' + id) state.textFont = 'impact';
+  renderFontOptions(); syncPanel(); commit();
+}
+async function initFonts() {
+  for (const f of (state.fonts || []).slice()) {
+    try { const b = await idb('readonly', s => s.get('font_' + f.id)); if (b) await registerFont(f.id, b); } catch (e) {}
+  }
+  state.fonts = (state.fonts || []).filter(f => fontBlobs[f.id]);   // descarta as que não estão mais no disco
+  $('#fontLoad').onclick = () => $('#fontFile').click();
+  $('#fontFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) loadFontFile(f); };
+  $('#fontDel').onclick = () => { const id = state.textFont.slice(7), f = state.fonts.find(x => x.id === id); if (f && confirm('Remove the font "' + f.name + '"? Scenes that use it will fall back to Impact.')) removeFont(id); };
+  $('#textFont').addEventListener('change', () => renderFontOptions());
+  panelSync.push(renderFontOptions);
+  renderFontOptions();
+  for (const id in fontBlobs) send({ t: 'font', id, blob: fontBlobs[id] });
+}
 /* ---------- fundo de cada cena: o tipo (webcam / formas / arquivo / texto) e o arquivo são da cena ---------- */
 const fileCache = {};                                         // blob por id de cena (evita reler do disco a cada troca de cena)
 const fileKey = id => 'scenefile_' + id;                     // o arquivo (vídeo ou imagem) de cada cena fica no IndexedDB
@@ -3113,7 +3172,7 @@ function initPanel() {
   addEventListener('click', () => actx && actx.state === 'suspended' && actx.resume());
   addEventListener('message', e => {
     const m = e.data || {};
-    if (m.t === 'hello') { pushState(); if (ovlBlob) send({ t: 'ovlimg', blob: ovlBlob }); if (bgBlob) send({ t: 'bgfile', blob: bgBlob }); setChip('chOut', 'output: connected', 'ok'); }
+    if (m.t === 'hello') { pushState(); if (ovlBlob) send({ t: 'ovlimg', blob: ovlBlob }); if (bgBlob) send({ t: 'bgfile', blob: bgBlob }); for (const id in fontBlobs) send({ t: 'font', id, blob: fontBlobs[id] }); setChip('chOut', 'output: connected', 'ok'); }
     else if (m.t === 'fps') setChip('chOut', `output: ${m.fps} fps`, m.fps >= Math.min(24, (+state.fpsCap || 60) * .8) ? 'ok' : 'bad');
     else if (m.t === 'corners') { state.corners = m.c; selCorner = m.sel; drawKz(); save(); }
   });
@@ -3255,6 +3314,7 @@ async function init() {
       else if (m.t === 'flash') outEng.kick();
       else if (m.t === 'ovlimg') setOverlay(m.blob || null);
       else if (m.t === 'bgfile') setBgFile(m.blob || null);
+      else if (m.t === 'font') registerFont(m.id, m.blob).catch(() => {});
     });
     const fs = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
     addEventListener('click', fs);
@@ -3273,7 +3333,7 @@ async function init() {
   if (!Array.isArray(state.scenes)) state.scenes = [];
   state.scenes = Array.from({ length: 12 }, (_, i) => { const s = state.scenes[i]; return s && s.id && EFFECTS[s.style] ? s : null; });
   if (state.source === 'file') state.source = 'video';          // por segurança: "arquivo" é só o nome do tipo no editor de cena
-  initSettings(); initPanel(); initCollapse(); initMidi(); initOverlay(); initSceneDialog(); setStyle(state.style);
+  initSettings(); initPanel(); initCollapse(); initMidi(); initOverlay(); initSceneDialog(); initFonts(); setStyle(state.style);
   requestAnimationFrame(loop); startBgDriver();
   // nada aqui espera pelo outro: uma permissão pendente não pode travar as miniaturas
   const camP = applySource().then(() => listDevices());

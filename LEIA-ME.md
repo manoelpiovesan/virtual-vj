@@ -128,6 +128,7 @@ Escolha **Text**, digite o texto (nome do DJ, da festa, uma palavra para o drop�
   - Em 3D: *3D Extrude* (bloco extrudado com a profundidade girando), *3D Carousel* (letras num cilindro girando), *3D Runway* (linhas de texto vindo do horizonte num chão em perspectiva) e *3D Spin* (texto girando em perspectiva).
 - **Auto** passa por todos os 23, trocando a cada 8 batidas, ótimo para deixar rodando.
 - **Font**, **Size**, **Speed**, **Outline** (só contorno) e **Color**. Size, Speed e Outline são mapeáveis no MIDI Learn. No *Glitch* a cor é fixa (RGB).
+- **Sua própria fonte**: clique em **Load font…** e escolha um arquivo `.ttf`, `.otf`, `.woff` ou `.woff2`. Ela entra na lista **Font** (em *Your fonts*), fica guardada no app para as próximas vezes, vai junto para a janela do projetor e é lembrada por cada cena que a usa. Com a fonte escolhida, **Remove font** a apaga; as cenas que a usavam passam a usar Impact.
 - O texto nunca é espelhado, mesmo com **Mirror** ligado. A webcam é desligada enquanto isso.
 
 ### Arquivo (vídeo ou imagem)
