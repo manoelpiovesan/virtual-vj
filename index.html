@@ -119,6 +119,10 @@ input[type=range]::-moz-range-thumb{width:10px;height:20px;background:var(--y);b
 .slot-h{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden}
 .slot-h .hint{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .slot-h .scn-nav{margin-left:auto;display:flex;gap:4px;flex:none}
+.slot-h .banks{display:flex;gap:4px;flex:0 1 auto;min-width:64px;overflow-x:auto;scrollbar-width:none}
+.slot-h .banks>*{flex:none;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.slot-h .bank.on{background:var(--y);color:#000}
+.slot-h .banks input{width:110px;font-size:11px;padding:1px 4px}
 .slot-h b{color:var(--y);font-family:var(--px);font-weight:400;font-size:11px}
 .slot-h .mini{flex:none}
 .slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
@@ -642,7 +646,7 @@ body.out:fullscreen,body.out :fullscreen{cursor:none}
       <div class="workspace">
         <div class="pvwrap"><div class="pv" title="Keys: 1–0, Shift+1–0 and Alt+1–0 pick a style · ← → step (full list under ?)"><div class="pvc"><canvas id="pv" width="480" height="270"></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><div class="off">preview off</div><i class="hdl r"></i><i class="hdl b"></i><i class="hdl rb"></i></div></div>
         <div class="slotbar">
-          <div class="slot-h" title="Click an empty slot to add a scene (pick its background, then save) · click a scene to recall it · ⚙ edits its background · ↻ overwrites it with what is on screen · ✕ deletes · drag to reorder · ◀ ▶ and auto-switch cycle the saved scenes"><b>Scenes</b><span class="hint">+ adds a scene · click recalls</span><span class="scn-nav"><span class="trn" title="How one scene turns into the next">Transition <select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="black">Dip to black</option><option value="flash">White flash</option><option value="wipe">Wipe</option><option value="slide">Slide</option><option value="zoom">Zoom</option><option value="iris">Circle</option><option value="blur">Blur</option><option value="random">Random</option></select><input type="range" id="transTime" min=".15" max="2" step=".05" data-midi="transTime" data-label="Transition time" aria-label="Transition time"><output id="transTimeV"></output></span><button id="btnPrev" class="mini" data-midi="prev" data-label="Previous scene" aria-label="Previous scene" title="Previous scene (←)">◀</button><button id="btnNext" class="mini" data-midi="next" data-label="Next scene" aria-label="Next scene" title="Next scene (→)">▶</button></span><button id="btnScenesClear" class="mini" title="Delete all scenes">clear</button></div>
+          <div class="slot-h" title="Click an empty slot to add a scene (pick its background, then save) · click a scene to recall it · ⚙ edits its background · ↻ overwrites it with what is on screen · ✕ deletes · drag to reorder · ◀ ▶ and auto-switch cycle the saved scenes"><b>Scenes</b><div class="banks" id="banks" role="tablist" aria-label="Scene collections"></div><button class="mini" id="bankAdd" title="New collection" aria-label="New collection">+</button><button class="mini" id="bankRen" title="Rename this collection (or double-click its tab)" aria-label="Rename collection">✎</button><button class="mini" id="bankDel" title="Delete this collection" aria-label="Delete collection">✕</button><span class="scn-nav"><span class="trn" title="How one scene turns into the next">Transition <select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="black">Dip to black</option><option value="flash">White flash</option><option value="wipe">Wipe</option><option value="slide">Slide</option><option value="zoom">Zoom</option><option value="iris">Circle</option><option value="blur">Blur</option><option value="random">Random</option></select><input type="range" id="transTime" min=".15" max="2" step=".05" data-midi="transTime" data-label="Transition time" aria-label="Transition time"><output id="transTimeV"></output></span><button id="btnPrev" class="mini" data-midi="prev" data-label="Previous scene" aria-label="Previous scene" title="Previous scene (←)">◀</button><button id="btnNext" class="mini" data-midi="next" data-label="Next scene" aria-label="Next scene" title="Next scene (→)">▶</button></span><button id="btnScenesClear" class="mini" title="Delete all scenes">clear</button></div>
           <div class="slots" id="scenes"></div>
         </div>
       </div>
@@ -831,6 +835,7 @@ const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: tr
   source: 'cam', shapeSet: 'mix', shapeCount: 12, shapeSpeed: .4, shapeLine: 3, exposure: 0, contrast: 1, threshold: .12,
   text: 'VIRTUAL VJ', textMotion: 'auto', textFont: 'impact', textSize: .6, textSpeed: .5, textColor: '#ffffff', textLine: false,
   maskShape: 'off', maskX: .5, maskY: .5, maskW: .5, maskH: .5, maskR: .35,   // máscara da projeção (calibração, como os cantos: não entra nas cenas)
+  banks: [], bank: 0,   // coleções de cenas [{ id, name, scenes }]; scenes é sempre o mesmo array da coleção ativa
   scenes: Array(24).fill(null),   // 24 cenas completas (instantâneo de tudo que está na tela); ◀ ▶ e a troca automática percorrem as salvas
   fileName: '', fileScene: '',
   transition: 'cut', transTime: .6,   // transição entre cenas (global, não é da cena)
@@ -2851,7 +2856,7 @@ function sceneLabel(sc) {
   return sc.source === 'cam' ? 'CAM' : sc.source === 'shapes' ? 'SHAPES' : sc.source === 'video' || sc.source === 'image' ? (sc.fileName || 'FILE').slice(0, 14) : '"' + (sc.text || '').slice(0, 9) + '"';
 }
 async function saveScene(i) {
-  const old = state.scenes[i], sc = lookSnapshot();
+  const list = state.scenes, old = list[i], sc = lookSnapshot();
   sc.id = old ? old.id : 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   sc.img = !!(ovlBlob && state.ovlOn);                       // a imagem (logo) só entra na cena se estiver aparecendo
   try { await idb('readwrite', s => sc.img ? s.put(ovlBlob, imgKey(sc)) : s.delete(imgKey(sc))); } catch (e) {}
@@ -2859,7 +2864,7 @@ async function saveScene(i) {
   sc.fileName = isFile ? state.fileName : '';
   try { await idb('readwrite', s => isFile ? s.put(bgBlob, fileKey(sc.id)) : s.delete(fileKey(sc.id))); } catch (e) {}
   if (isFile) { fileCache[sc.id] = bgBlob; state.fileScene = sc.id; } else delete fileCache[sc.id];
-  state.scenes[i] = sc; curScene = i; save();
+  list[i] = sc; liveId = sc.id; if (list === state.scenes) curScene = i; save();
   if (state.preview && pvEng) thumbReq = sc.id;              // a miniatura é tirada do próximo quadro da prévia
   else { sceneThumbs[sc.id] = document.querySelectorAll('.card img')[state.style]?.src || ''; saveThumbs(); }
   renderScenes();
@@ -2917,7 +2922,7 @@ async function recallScene(i) {
   const sc = state.scenes[i]; if (!sc) return;
   const tr = state.transition === 'random' ? TRANS[Math.random() * TRANS.length | 0] : state.transition, dur = state.transTime;
   if (tr !== 'cut') { freezeFrame(); send({ t: 'freeze' }); }
-  curScene = i;
+  curScene = i; liveId = sc.id; const run = ++recallRun;
   SCENE_KEYS.forEach(k => { if (k in sc) state[k] = sc[k]; else if (/^bg/.test(k)) state[k] = DEF[k]; });   // cena antiga: fundo em tela cheia
   if (!(state.style < EFFECTS.length)) state.style = 0;
   syncPanel(); applySource();
@@ -2925,17 +2930,86 @@ async function recallScene(i) {
   setStyle(state.style); renderScenes();
   if (sc.source === 'video' || sc.source === 'image') {          // o arquivo de fundo da cena (vem do cache, ou do disco na primeira vez)
     const b = await sceneBlob(sc);
-    if (curScene === i) { await setBgFile(b); if (b) { state.fileScene = sc.id; save(); } }
+    if (run === recallRun) { await setBgFile(b); if (b) { state.fileScene = sc.id; save(); } }
   }
-  if (tr !== 'cut' && curScene === i) { send({ t: 'transgo', type: tr, dur }); playTransition(tr, dur); }
+  if (tr !== 'cut' && run === recallRun) { send({ t: 'transgo', type: tr, dur }); playTransition(tr, dur); }
 }
-async function deleteScene(i) {
-  const sc = state.scenes[i]; if (!sc) return;
+async function deleteScene(i, list = state.scenes) {
+  const sc = list[i]; if (!sc) return;
   try { await idb('readwrite', s => { s.delete(imgKey(sc)); s.delete(fileKey(sc.id)); }); } catch (e) {}
   delete fileCache[sc.id]; delete sceneThumbs[sc.id]; saveThumbs();
-  state.scenes[i] = null; if (curScene === i) curScene = -1; save(); renderScenes();
+  list[i] = null; if (list === state.scenes && curScene === i) curScene = -1; save(); renderScenes();
 }
-async function clearScenes() { for (let i = 0; i < state.scenes.length; i++) await deleteScene(i); }
+async function clearScenes(list = state.scenes) { for (let i = 0; i < list.length; i++) await deleteScene(i, list); }
+/* ---------- coleções: cada uma é uma página dos 24 slots, com nome ---------- */
+const MAX_BANKS = 12;                                          // as miniaturas ficam no localStorage, que é pequeno
+let liveId = null, recallRun = 0;                              // cena que está no ar (mesmo que seja de outra coleção) e a última chamada
+const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const newBank = (name, scenes = []) => ({ id: newId('b'), name, scenes: Array.from({ length: DEF.scenes.length }, (_, i) => { const s = scenes[i]; return s && s.id && EFFECTS[s.style] ? s : null; }) });
+function initBanks() {                                         // normaliza o que veio salvo; quem só tinha cenas vira a coleção "Set 1"
+  const saved = Array.isArray(state.banks) && state.banks.length ? state.banks : [{ name: 'Set 1', scenes: state.scenes }];
+  state.banks = saved.map((b, i) => ({ ...newBank(String(b.name || 'Set ' + (i + 1)), Array.isArray(b.scenes) ? b.scenes : []), ...(b.id ? { id: b.id } : {}) }));
+  state.bank = clamp(state.bank | 0, 0, state.banks.length - 1);
+  state.scenes = state.banks[state.bank].scenes;
+  $('#bankAdd').onclick = () => addBank();
+  $('#bankRen').onclick = () => renameBank();
+  $('#bankDel').onclick = () => removeBank();
+  renderBanks();
+}
+function switchBank(i) {                                       // só troca os slots: o que está no ar continua até você chamar uma cena
+  if (!state.banks[i] || i === state.bank || scEdit) return;
+  if (curScene >= 0 && state.scenes[curScene]) liveId = state.scenes[curScene].id;
+  state.bank = i; state.scenes = state.banks[i].scenes;
+  curScene = state.scenes.findIndex(s => s && s.id === liveId);
+  lastAuto = performance.now(); save(); renderBanks(); renderScenes();
+}
+function addBank() {
+  if (state.banks.length >= MAX_BANKS || scEdit) return;
+  let n = state.banks.length + 1; while (state.banks.some(b => b.name === 'Set ' + n)) n++;
+  state.banks.push(newBank('Set ' + n));
+  switchBank(state.banks.length - 1); renameBank();
+}
+async function removeBank() {
+  if (state.banks.length < 2 || scEdit) return;
+  const b = state.banks[state.bank], n = b.scenes.filter(Boolean).length;
+  if (!confirm('Delete the collection "' + b.name + '"' + (n ? ' and its ' + n + ' scene' + (n > 1 ? 's' : '') : '') + '?')) return;
+  await clearScenes(b.scenes);
+  const k = state.banks.indexOf(b); if (k < 0) return;
+  state.banks.splice(k, 1);
+  state.bank = Math.min(k, state.banks.length - 1); state.scenes = state.banks[state.bank].scenes;
+  curScene = state.scenes.findIndex(s => s && s.id === liveId);
+  save(); renderBanks(); renderScenes();
+}
+function renameBank() {                                        // o nome é editado na própria aba: Enter confirma, Esc cancela
+  const tab = $('#banks').children[state.bank], b = state.banks[state.bank];
+  if (!tab || tab.tagName === 'INPUT' || scEdit) return;
+  const inp = document.createElement('input'); inp.type = 'text'; inp.value = b.name; inp.maxLength = 24; inp.spellcheck = false;
+  inp.setAttribute('aria-label', 'Collection name');
+  let done = false;
+  const end = keep => { if (done) return; done = true; if (keep && inp.value.trim()) b.name = inp.value.trim(); inp.remove(); save(); renderBanks(true); };
+  inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') end(true); else if (e.key === 'Escape') end(false); };
+  inp.onblur = () => end(true);
+  tab.replaceWith(inp); inp.focus(); inp.select();
+}
+function renderBanks(rebuild) {
+  const host = $('#banks'); if (!host) return;
+  if (rebuild || host.children.length !== state.banks.length || host.querySelector('input')) {
+    const ed = host.querySelector('input'); if (ed) ed.onblur = null;   // redesenhar no meio de uma edição (pad MIDI) descarta a edição
+    host.innerHTML = '';
+    state.banks.forEach((_, i) => {
+      const t = document.createElement('button'); t.className = 'mini bank'; t.setAttribute('role', 'tab');
+      t.dataset.midi = 'bank' + i; t.dataset.label = 'Collection ' + (i + 1);   // cada aba pode ir para um pad
+      t.onclick = () => switchBank(i); t.ondblclick = () => renameBank();
+      host.appendChild(t);
+    });
+  }
+  [...host.children].forEach((t, i) => { const on = i === state.bank; t.textContent = state.banks[i].name; t.title = state.banks[i].name; t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on)); });
+  const cur = host.children[state.bank];
+  if (cur) { const d = cur.getBoundingClientRect(), r = host.getBoundingClientRect(); if (d.left < r.left) host.scrollLeft -= r.left - d.left; else if (d.right > r.right) host.scrollLeft += d.right - r.right; }
+  $('#bankAdd').disabled = state.banks.length >= MAX_BANKS;
+  $('#bankDel').disabled = state.banks.length < 2;
+  renderMidi();
+}
 function renderScenes() {
   const host = $('#scenes'); if (!host) return;
   host.innerHTML = '';
@@ -3221,7 +3295,7 @@ function initPanel() {
     grid.appendChild(b);
   });
   renderScenes();
-  $('#btnScenesClear').onclick = () => { if (state.scenes.some(Boolean) && confirm('Delete all saved scenes?')) clearScenes(); };
+  $('#btnScenesClear').onclick = () => { if (state.scenes.some(Boolean) && confirm('Delete all scenes in "' + state.banks[state.bank].name + '"?')) clearScenes(); };
   $('#btnNext').onclick = () => stepStyle(1);
   $('#btnPrev').onclick = () => stepStyle(-1);
   const help = $('#help');
@@ -3491,8 +3565,7 @@ async function init() {
   if (!(state.style < EFFECTS.length)) state.style = 0;
   delete state.off;                                            // lista de estilos desligados (opção removida)
   delete state.slots;                                                                     // loop de estilos da versão anterior: substituído pelas cenas
-  if (!Array.isArray(state.scenes)) state.scenes = [];
-  state.scenes = Array.from({ length: DEF.scenes.length }, (_, i) => { const s = state.scenes[i]; return s && s.id && EFFECTS[s.style] ? s : null; });
+  initBanks();
   if (state.source === 'file') state.source = 'video';          // por segurança: "arquivo" é só o nome do tipo no editor de cena
   initSettings(); initPanel(); initCollapse(); initMidi(); initOverlay(); initSceneDialog(); initFonts(); initProject(); setStyle(state.style);
   requestAnimationFrame(loop); startBgDriver();
