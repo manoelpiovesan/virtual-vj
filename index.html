@@ -221,7 +221,12 @@ dialog.warp{width:min(92vw,620px);max-width:none}
 .warp-in{padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px}
 .warp-in .kz{margin:10px 12px}
 /* máscara da projeção: as camadas de imagem ficam num contêiner que recebe o clip-path (a grade de calibração fica de fora) */
-#content,.pvc{position:absolute;inset:0}
+#content,.pvc{position:absolute;inset:0;overflow:hidden}
+.pvc canvas.trans,#content canvas.trans{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}   /* último quadro da cena anterior, animado na transição */
+.pvc canvas.trans[hidden],#content canvas.trans[hidden]{display:none}
+.slot-h .trn{display:flex;align-items:center;gap:6px;margin-right:8px}
+.slot-h .trn input{width:70px}
+.slot-h .trn output{min-width:30px}
 dialog.warp[open]{display:flex;flex-direction:column;max-height:94vh}
 dialog.warp .warp-in{overflow:auto;min-height:0}
 .warp-pane{display:flex;flex-direction:column;gap:12px}
@@ -634,9 +639,9 @@ body.out:fullscreen,body.out :fullscreen{cursor:none}
 
     <section class="pane">
       <div class="workspace">
-        <div class="pvwrap"><div class="pv" title="Keys: 1–0, Shift+1–0 and Alt+1–0 pick a style · ← → step (full list under ?)"><div class="pvc"><canvas id="pv" width="480" height="270"></canvas><img class="ovl" alt=""><div class="ov flash"></div><div class="ov dark"></div></div><div class="off">preview off</div><i class="hdl r"></i><i class="hdl b"></i><i class="hdl rb"></i></div></div>
+        <div class="pvwrap"><div class="pv" title="Keys: 1–0, Shift+1–0 and Alt+1–0 pick a style · ← → step (full list under ?)"><div class="pvc"><canvas id="pv" width="480" height="270"></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><div class="off">preview off</div><i class="hdl r"></i><i class="hdl b"></i><i class="hdl rb"></i></div></div>
         <div class="slotbar">
-          <div class="slot-h" title="Click an empty slot to add a scene (pick its background, then save) · click a scene to recall it · ⚙ edits its background · ↻ overwrites it with what is on screen · ✕ deletes · drag to reorder · ◀ ▶ and auto-switch cycle the saved scenes"><b>Scenes</b><span class="hint">+ adds a scene · click recalls</span><span class="scn-nav"><button id="btnPrev" class="mini" data-midi="prev" data-label="Previous scene" aria-label="Previous scene" title="Previous scene (←)">◀</button><button id="btnNext" class="mini" data-midi="next" data-label="Next scene" aria-label="Next scene" title="Next scene (→)">▶</button></span><button id="btnScenesClear" class="mini" title="Delete all scenes">clear</button></div>
+          <div class="slot-h" title="Click an empty slot to add a scene (pick its background, then save) · click a scene to recall it · ⚙ edits its background · ↻ overwrites it with what is on screen · ✕ deletes · drag to reorder · ◀ ▶ and auto-switch cycle the saved scenes"><b>Scenes</b><span class="hint">+ adds a scene · click recalls</span><span class="scn-nav"><span class="trn" title="How one scene turns into the next">Transition <select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="black">Dip to black</option><option value="flash">White flash</option><option value="wipe">Wipe</option><option value="slide">Slide</option><option value="zoom">Zoom</option><option value="iris">Circle</option><option value="blur">Blur</option><option value="random">Random</option></select><input type="range" id="transTime" min=".15" max="2" step=".05" data-midi="transTime" data-label="Transition time" aria-label="Transition time"><output id="transTimeV"></output></span><button id="btnPrev" class="mini" data-midi="prev" data-label="Previous scene" aria-label="Previous scene" title="Previous scene (←)">◀</button><button id="btnNext" class="mini" data-midi="next" data-label="Next scene" aria-label="Next scene" title="Next scene (→)">▶</button></span><button id="btnScenesClear" class="mini" title="Delete all scenes">clear</button></div>
           <div class="slots" id="scenes"></div>
         </div>
       </div>
@@ -754,7 +759,10 @@ body.out:fullscreen,body.out :fullscreen{cursor:none}
     <div class="sc-pane" data-spanel="file" hidden>
       <div class="sc-file"><button id="scFileBtn">Choose file…</button><span id="scFileName" class="hint2">No file yet</span></div>
       <input type="file" id="scFile" accept="video/*,image/*" hidden>
-      <div class="hint2">Videos loop. Images are scaled to fill the frame. Tip: dropping a video on the window creates a scene for it.</div>
+      <div class="f"><label for="bgScale">Size</label><input type="range" id="bgScale" min=".1" max="2" step=".01" data-midi="bgScale" data-label="Background size"><output id="bgScaleV"></output></div>
+      <div class="f"><label for="bgX">Position X</label><input type="range" id="bgX" min="0" max="1" step=".005" data-midi="bgX" data-label="Background X"><output id="bgXV"></output></div>
+      <div class="f"><label for="bgY">Position Y</label><input type="range" id="bgY" min="0" max="1" step=".005" data-midi="bgY" data-label="Background Y"><output id="bgYV"></output></div>
+      <div class="hint2">Videos loop. At 100% the file fills the frame; smaller, the rest stays black (double-click a slider to reset). Tip: dropping a video on the window creates a scene for it.</div>
     </div>
     <div class="sc-pane" data-spanel="shapes" hidden>
       <div class="f sel"><label for="shapeSet">Shapes</label>
@@ -805,7 +813,7 @@ body.out:fullscreen,body.out :fullscreen{cursor:none}
   <div class="ft"><button id="warpOk" class="primary">Done</button></div>
 </dialog>
 
-<div id="outwrap"><div id="stage"><div id="content"><canvas id="out"></canvas><img class="ovl" alt=""><div class="ov flash"></div><div class="ov dark"></div></div><div id="grid2"></div></div><div id="hint">Click here or press F for fullscreen</div></div>
+<div id="outwrap"><div id="stage"><div id="content"><canvas id="out"></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><div id="grid2"></div></div><div id="hint">Click here or press F for fullscreen</div></div>
 
 <script>
 'use strict';
@@ -824,6 +832,8 @@ const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: tr
   maskShape: 'off', maskX: .5, maskY: .5, maskW: .5, maskH: .5, maskR: .35,   // máscara da projeção (calibração, como os cantos: não entra nas cenas)
   scenes: Array(24).fill(null),   // 24 cenas completas (instantâneo de tudo que está na tela); ◀ ▶ e a troca automática percorrem as salvas
   fileName: '', fileScene: '',
+  transition: 'cut', transTime: .6,   // transição entre cenas (global, não é da cena)
+  bgScale: 1, bgX: .5, bgY: .5,   // tamanho e posição do fundo de arquivo (vídeo/imagem); o resto fica preto
   fonts: [] };   // fontes carregadas: { id, name } (o arquivo fica no IndexedDB em font_<id>)   // fundo "arquivo" (vídeo/imagem): nome mostrado e id da cena cujo arquivo está ativo (para reabrir)
 const FLAT = () => [[0, 0], [1, 0], [1, 1], [0, 1]];   // cantos: sup-esq, sup-dir, inf-dir, inf-esq (0..1)
 const state = { ...DEF, corners: FLAT() };
@@ -1263,10 +1273,12 @@ void main(){ vUv = p * .5 + .5; gl_Position = vec4(p, 0, 1); }`;
 const CAM_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
-uniform sampler2D uVid, uOvl; uniform vec4 uCrop, uOvlR; uniform float uMirror, uOvlA, uOvlB, uExp, uCon;
+uniform sampler2D uVid, uOvl; uniform vec4 uCrop, uOvlR, uBox; uniform float uMirror, uOvlA, uOvlB, uExp, uCon;
 void main(){
-  vec2 uv = vUv; if (uMirror > .5) uv.x = 1. - uv.x;
-  vec3 c = clamp(((texture(uVid, uCrop.xy + uv * uCrop.zw).rgb - .5) * uCon + .5) * uExp, 0., 1.);   // contraste e exposição do painel
+  vec2 uv = (vUv - uBox.xy) / uBox.z + .5;   // tamanho e posição do fundo de arquivo; fora do quadro dele fica preto
+  float inside = step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.);
+  if (uMirror > .5) uv.x = 1. - uv.x;
+  vec3 c = inside * clamp(((texture(uVid, uCrop.xy + uv * uCrop.zw).rgb - .5) * uCon + .5) * uExp, 0., 1.);   // contraste e exposição do painel
   if (uOvlA > 0.) {                       // imagem "junto da câmera": entra antes do efeito (sem espelhar)
     vec2 q = (vUv - uOvlR.xy) / uOvlR.zw;
     if (q.x >= 0. && q.y >= 0. && q.x <= 1. && q.y <= 1.) {
@@ -2336,7 +2348,10 @@ function createEngine(canvas, wrap, opt = {}) {
   // prepara o passe que recorta/espelha/corrige a fonte (câmera, vídeo, texto…); o chamador escolhe onde desenhar
   function camPass(src) {
     const [sw, sh] = dims(src), sa = sw / sh, ta = W / H, crop = sa > ta ? [(1 - ta / sa) / 2, 0, ta / sa, 1] : [0, (1 - sa / ta) / 2, 1, sa / ta];
-    const P = prog('cam', CAM_FS); gl.useProgram(P.p); U(P, 'uCrop', crop); U(P, 'uMirror', state.mirror && state.source !== 'text' ? 1 : 0); U(P, 'uExp', 2 ** state.exposure); U(P, 'uCon', state.contrast);   // texto espelhado ficaria ilegível
+    const P = prog('cam', CAM_FS); gl.useProgram(P.p); U(P, 'uCrop', crop);
+    const isFile = state.source === 'video' || state.source === 'image';
+    U(P, 'uBox', isFile ? [state.bgX, 1 - state.bgY, state.bgScale, 0] : [.5, .5, 1, 0]);
+    U(P, 'uMirror', state.mirror && state.source !== 'text' ? 1 : 0); U(P, 'uExp', 2 ** state.exposure); U(P, 'uCon', state.contrast);   // texto espelhado ficaria ilegível
     const ovOn = state.ovlOn && ovlW && state.ovlMode === 'cam';
     U(P, 'uOvlA', ovOn ? state.ovlAlpha : 0); bind(6, ovlTex);
     if (ovOn) {
@@ -2653,6 +2668,7 @@ function openSceneDialog(slot, mode) {                         // 'new' (slot va
 async function useFile(file) {                                 // o arquivo escolhido vira o fundo ao vivo; a cena só o guarda quando você salvar
   const kind = kindOf(file); if (!kind) return false;
   state.fileName = file.name; state.source = kind;
+  if (!scEdit || scEdit.mode === 'new') { state.bgScale = DEF.bgScale; state.bgX = DEF.bgX; state.bgY = DEF.bgY; syncPanel(); }
   await setBgFile(file); applySource(); commit();
   if (scEdit) showScenePane('file');
   return true;
@@ -2808,7 +2824,7 @@ function stepStyle(d) {
 // tudo que define o "visual" (fonte, estilo, ajustes de imagem, cores, formas/texto/vídeo, logo). Fica de fora o que é do equipamento
 // (câmera/áudio/BPM/resolução), a calibração do projetor, o blackout e o strobo manual.
 const SCENE_KEYS = ['source', 'style', 'intensity', 'detail', 'exposure', 'contrast', 'threshold', 'palette', 'hue', 'drift', 'mirror', 'strobe', 'bypass',
-  'shapeSet', 'shapeCount', 'shapeSpeed', 'shapeLine', 'text', 'textMotion', 'textFont', 'textSize', 'textSpeed', 'textColor', 'textLine', 'fileName',
+  'shapeSet', 'shapeCount', 'shapeSpeed', 'shapeLine', 'text', 'textMotion', 'textFont', 'textSize', 'textSpeed', 'textColor', 'textLine', 'fileName', 'bgScale', 'bgX', 'bgY',
   'ovlOn', 'ovlMode', 'ovlBlend', 'ovlScale', 'ovlX', 'ovlY', 'ovlAlpha', 'ovlPulse'];
 const lookSnapshot = () => { const o = {}; SCENE_KEYS.forEach(k => o[k] = state[k]); return o; };
 let curScene = -1, thumbReq = null;
@@ -2832,10 +2848,61 @@ async function saveScene(i) {
   else { sceneThumbs[sc.id] = document.querySelectorAll('.card img')[state.style]?.src || ''; saveThumbs(); }
   renderScenes();
 }
+/* ---------- transição entre cenas: congela o último quadro da cena atual por cima e o anima para fora, revelando a nova ----------
+   roda igual no painel (prévia) e no projetor, que recebe 'freeze' antes do novo estado e 'transgo' quando a cena termina de carregar */
+const TRANS = ['fade', 'black', 'flash', 'wipe', 'slide', 'zoom', 'iris', 'blur'];
+let transRun = 0;                                              // cada troca invalida a anterior
+function freezeFrame() {
+  const eng = isOut ? outEng : pvEng, gl = $(isOut ? '#out' : '#pv'), c = gl && gl.parentNode.querySelector('canvas.trans');
+  if (!eng || !c) return;
+  transRun++; c.getAnimations().forEach(a => a.cancel());
+  const t = performance.now() / 1000;
+  eng.render(getSource(t), t, 0);                             // redesenha e copia na mesma tarefa: o WebGL não guarda o quadro
+  c.width = gl.width; c.height = gl.height;
+  const x = c.getContext('2d'); x.drawImage(gl, 0, 0);
+  if (state.ovlOn && ovlImg && state.ovlMode === 'top') {      // logo por cima também sai junto com a cena antiga
+    const w = state.ovlScale * c.width, hh = w * (ovlImg.naturalHeight || 1) / (ovlImg.naturalWidth || 1);
+    x.globalAlpha = state.ovlAlpha; x.globalCompositeOperation = state.ovlBlend === 'normal' ? 'source-over' : state.ovlBlend;
+    x.drawImage(ovlImg, state.ovlX * c.width - w / 2, state.ovlY * c.height - hh / 2, w, hh);
+    x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  }
+  c.hidden = false;
+}
+const sourceReady = () => state.source === 'video' ? fvidReady : state.source === 'image' ? imgReady : state.source === 'cam' ? (camFailed || (camLive && video.videoWidth > 0)) : true;
+function playTransition(type, secs) {
+  const c = $(isOut ? '#out' : '#pv').parentNode.querySelector('canvas.trans'), run = transRun, t0 = performance.now();
+  if (!c || c.hidden) return;
+  const done = () => { if (run === transRun) { c.hidden = true; c.getAnimations().forEach(a => a.cancel()); } };
+  const go = () => {
+    if (run !== transRun) return;
+    if (!sourceReady() && performance.now() - t0 < 1500) return void setTimeout(go, 30);   // segura o quadro antigo até o novo fundo chegar
+    const ms = Math.max(100, secs * 1000), anim = (frames, d = ms) => c.animate(frames, { duration: d, easing: 'ease-in-out', fill: 'forwards' });
+    const fill = color => { const x = c.getContext('2d'); x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); };
+    const fadeOut = { opacity: [1, 0] };
+    setTimeout(done, ms + 400);                                // trava: se o navegador não animar (janela coberta), a camada sai mesmo assim
+    let a;
+    if (type === 'black') {
+      a = anim({ filter: ['brightness(1)', 'brightness(0)'] }, ms / 2);
+      a.onfinish = () => { if (run !== transRun) return; fill('#000'); a.cancel(); anim(fadeOut, ms / 2).onfinish = done; };
+      return;
+    }
+    if (type === 'flash') { fill('#fff'); a = anim(fadeOut); }
+    else if (type === 'wipe') a = anim({ clipPath: ['inset(0 0 0 0)', 'inset(0 0 0 100%)'] });
+    else if (type === 'slide') a = anim({ transform: ['translateX(0)', 'translateX(-100%)'] });
+    else if (type === 'zoom') a = anim({ transform: ['scale(1)', 'scale(2.4)'], opacity: [1, 0] });
+    else if (type === 'iris') a = anim({ clipPath: ['circle(75% at 50% 50%)', 'circle(0% at 50% 50%)'] });
+    else if (type === 'blur') a = anim({ filter: ['blur(0px)', 'blur(30px)'], opacity: [1, 0] });
+    else a = anim(fadeOut);
+    a.onfinish = done;
+  };
+  setTimeout(go, 50);                                          // um instante para o novo estado ser desenhado
+}
 async function recallScene(i) {
   const sc = state.scenes[i]; if (!sc) return;
+  const tr = state.transition === 'random' ? TRANS[Math.random() * TRANS.length | 0] : state.transition, dur = state.transTime;
+  if (tr !== 'cut') { freezeFrame(); send({ t: 'freeze' }); }
   curScene = i;
-  SCENE_KEYS.forEach(k => { if (k in sc) state[k] = sc[k]; });
+  SCENE_KEYS.forEach(k => { if (k in sc) state[k] = sc[k]; else if (/^bg/.test(k)) state[k] = DEF[k]; });   // cena antiga: fundo em tela cheia
   if (!(state.style < EFFECTS.length)) state.style = 0;
   syncPanel(); applySource();
   if (sc.img) idb('readonly', s => s.get(imgKey(sc))).then(b => b && setOverlay(b)).catch(() => {});
@@ -2844,6 +2911,7 @@ async function recallScene(i) {
     const b = await sceneBlob(sc);
     if (curScene === i) { await setBgFile(b); if (b) { state.fileScene = sc.id; save(); } }
   }
+  if (tr !== 'cut' && curScene === i) { send({ t: 'transgo', type: tr, dur }); playTransition(tr, dur); }
 }
 async function deleteScene(i) {
   const sc = state.scenes[i]; if (!sc) return;
@@ -3091,12 +3159,12 @@ function initPanel() {
   range('strobeRate', 'strobeRate', strobeLabel);
   range('exposure', 'exposure', v => (v > 0 ? '+' : '') + v.toFixed(1)); range('contrast', 'contrast', v => v.toFixed(1) + '×');
   range('threshold', 'threshold', v => Math.round(v * 100));
-  ['exposure', 'contrast', 'threshold'].forEach(k => $('#' + k).addEventListener('dblclick', () => {   // duplo clique volta ao padrão
+  ['exposure', 'contrast', 'threshold', 'bgScale', 'bgX', 'bgY'].forEach(k => $('#' + k).addEventListener('dblclick', () => {   // duplo clique volta ao padrão
     $('#' + k).value = state[k] = DEF[k]; $('#' + k).dispatchEvent(new Event('input'));
   }));
   ['drift', 'mirror', 'strobe', 'auto', 'strobeSync', 'ovlOn', 'ovlPulse'].forEach(k => check(k, k));
   const pct = v => Math.round(v * 100);
-  range('ovlScale', 'ovlScale', pct); range('ovlX', 'ovlX', pct); range('ovlY', 'ovlY', pct); range('ovlAlpha', 'ovlAlpha', pct);
+  field('transition', 'transition'); range('transTime', 'transTime', v => v.toFixed(1) + 's'); range('bgScale', 'bgScale', pct); range('bgX', 'bgX', pct); range('bgY', 'bgY', pct); range('ovlScale', 'ovlScale', pct); range('ovlX', 'ovlX', pct); range('ovlY', 'ovlY', pct); range('ovlAlpha', 'ovlAlpha', pct);
   ['ovlMode', 'ovlBlend'].forEach(k => field(k, k));
   $('#strobeSync').addEventListener('change', () => { $('#strobeRateV').textContent = strobeLabel(state.strobeRate); });
   const pv = $('#preview'); pv.checked = state.preview;
@@ -3389,6 +3457,8 @@ async function init() {
       else if (m.t === 'flash') outEng.kick();
       else if (m.t === 'ovlimg') setOverlay(m.blob || null);
       else if (m.t === 'bgfile') setBgFile(m.blob || null);
+      else if (m.t === 'freeze') freezeFrame();
+      else if (m.t === 'transgo') playTransition(m.type, m.dur);
       else if (m.t === 'font') registerFont(m.id, m.blob).catch(() => {});
     });
     const fs = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});

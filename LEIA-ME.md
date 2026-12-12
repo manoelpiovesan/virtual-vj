@@ -54,6 +54,7 @@ Visuais ao vivo para DJ, gerados a partir da webcam e reagindo ao som. Não prec
 - **Flash on beat** e **Switch every…**: deixam o show rodar no automático.
 - **Randomizar** (botão do dado na barra de cima, ou a tecla `R`): sorteia um efeito e embaralha o visual dele: Intensity, Detail, Exposure, Contrast, Threshold, paleta, Hue e Animated colors, sempre em faixas que mantêm a imagem visível. Ele **não mexe no fundo** (webcam, formas, vídeo ou texto, com as configurações de cada um), na imagem/logo, no Mirror, no Flash on beat, no Strobe, no BPM nem nas cenas. Se o **No FX** estiver ligado, ele é desligado para o efeito sorteado aparecer. Nunca repete o efeito anterior, e dá para mapear no MIDI Learn.
 - **Cenas** (24 slots abaixo da prévia): uma cena é uma "foto" completa do que está na tela, e **cada cena tem o próprio tipo de fundo**. Clique num slot vazio (**+**) para criar uma cena: abre uma janela para escolher o fundo (*Webcam*, *Abstract shapes*, *File* ou *Text*), com as opções dele funcionando ao vivo, e **Save scene** grava. Clique numa cena salva para chamá-la de volta. Veja *O fundo de cada cena* mais abaixo.
+- **Transição entre cenas**: no seletor **Transition**, acima dos slots, escolha *Cut* (corte seco, o padrão), *Fade*, *Dip to black*, *White flash*, *Wipe*, *Slide*, *Zoom*, *Circle*, *Blur* ou *Random* (sorteia a cada troca). O controle ao lado é a duração (0,15 a 2 s, mapeável no MIDI Learn). Vale para cliques, ◀ ▶, teclado, MIDI e troca automática, na prévia e no projetor; o quadro antigo fica na tela até o fundo da nova cena carregar.
   - **O que entra na cena**: o tipo de fundo com as configurações dele (formas, texto ou o arquivo de vídeo/imagem), o estilo, Intensity, Detail, Exposure, Contrast e Threshold, paleta, Hue, Animated colors, Mirror, Flash on beat, o botão No FX e a imagem/logo (a imagem em si, tamanho, posição, opacidade e modo).
   - **O que não entra**: câmera/microfone/BPM, resolução, calibração do projetor (Keystone), Blackout e o Strobe manual.
   - Ao passar o mouse numa cena aparecem três botões: **⚙** edita o fundo dela (a mesma janela de criação), **↻** sobrescreve a cena com o que está na tela agora e **✕** apaga. Arrastar uma cena sobre outra troca as duas de lugar. **clear** apaga todas.
@@ -135,6 +136,8 @@ Escolha **Text**, digite o texto (nome do DJ, da festa, uma palavra para o drop�
 ### Arquivo (vídeo ou imagem)
 
 O vídeo roda em **loop** e passa pelos efeitos no lugar da câmera; a imagem é ampliada para preencher o quadro. O arquivo fica **guardado junto com a cena** (você pode apagar o original), e a janela do projetor recebe o fundo da cena ativa. Para trocar de clipe ao vivo, basta chamar outra cena (e cada cena é mapeável no MIDI Learn, então um pad troca de clipe).
+
+**Tamanho e posição** (no painel *File* da cena; para mudar depois, o **⚙** da cena): **Size** vai de 10% a 200% e **Position X/Y** move o vídeo ou a imagem; o que ficar fora do quadro dele fica preto (os efeitos passam por cima do conjunto). Duplo clique num controle volta ao padrão. Cada cena guarda os seus, e os três podem ir para knobs no MIDI Learn. O **Mirror** da barra também espelha o vídeo e a imagem.
 
 ## Imagem / logo por cima
 
