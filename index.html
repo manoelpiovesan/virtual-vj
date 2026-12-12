@@ -8,10 +8,10 @@
 try { var r = document.documentElement;
   if (location.hash !== '#out') {
     var t = localStorage.getItem('virtualvj_theme'), m = localStorage.getItem('virtualvj_mode') || 'dark', al = { midnight: 'studio', stage: 'hardware', light: 'booth', glass: 'booth', swiss: 'crate' }; t = al[t] || t;
-    if (!/^(retro|studio|hardware|terminal|booth|crate)$/.test(t)) t = 'retro';
+    if (!/^(retro|studio|hardware|terminal|booth|crate)$/.test(t)) t = 'hardware';   // padrão
     if (m === 'system') m = (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark'; if (m !== 'light') m = 'dark';
     r.dataset.theme = t; r.dataset.mode = m; if (t !== 'retro') r.setAttribute('data-flat', '');
-  } } catch (e) { document.documentElement.dataset.theme = 'retro'; document.documentElement.dataset.mode = 'dark'; }</script>
+  } } catch (e) { var d = document.documentElement; d.dataset.theme = 'hardware'; d.dataset.mode = 'dark'; d.setAttribute('data-flat', ''); }</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -2959,7 +2959,7 @@ const THEME_ALIAS = { midnight: 'studio', stage: 'hardware', light: 'booth', gla
 function applyTheme(id) {
   if (isOut) return;
   id = THEME_ALIAS[id] || id;
-  if (!THEMES.some(t => t.id === id)) id = 'retro';
+  if (!THEMES.some(t => t.id === id)) id = 'hardware';
   const r = document.documentElement;
   r.dataset.theme = id;                                      // o retro também: o modo claro dele é html[data-theme=retro][data-mode=light]
   if (id === 'retro') r.removeAttribute('data-flat'); else r.setAttribute('data-flat', '');
@@ -2981,7 +2981,7 @@ function applyMode(pref) {
 }
 if (sysDark.addEventListener) sysDark.addEventListener('change', () => { if (modePref === 'system' && !isOut) document.documentElement.dataset.mode = effMode(); });
 function initSettings() {
-  let cur = 'retro', mode = 'dark'; try { cur = localStorage.getItem('virtualvj_theme') || 'retro'; mode = localStorage.getItem('virtualvj_mode') || 'dark'; } catch (e) {}
+  let cur = 'hardware', mode = 'dark'; try { cur = localStorage.getItem('virtualvj_theme') || 'hardware'; mode = localStorage.getItem('virtualvj_mode') || 'dark'; } catch (e) {}
   const host = $('#themes'), dlg = $('#settings');
   document.querySelectorAll('#modes button').forEach(b => { b.onclick = () => applyMode(b.dataset.mode); });
   applyMode(mode);
