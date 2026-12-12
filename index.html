@@ -181,9 +181,10 @@ legend{font-family:var(--px);font-size:10px;color:#000;background:var(--c);paddi
 .cur{position:relative;width:58px;height:44px;flex:none}
 .cur i{position:absolute;width:36px;height:28px;border:2px solid #000;box-shadow:2px 2px 0 #000}
 .cur i:first-child{left:0;top:0;z-index:1}.cur i:last-child{right:0;bottom:0}
-#swatches{display:flex;flex-wrap:wrap;gap:8px}
-.sw{width:58px;height:30px;padding:0;font-family:var(--px);font-size:9px;color:#fff;text-shadow:1px 1px 0 #000,-1px -1px 0 #000}
+#swatches{display:flex;flex:1 1 360px;min-width:0;gap:5px}
+.sw{flex:1 1 0;min-width:14px;max-width:58px;height:30px;padding:0;font-family:var(--px);font-size:9px;color:#fff;text-shadow:1px 1px 0 #000,-1px -1px 0 #000}
 .sw.on{outline:3px solid var(--y);background-color:transparent}
+@media(max-width:900px){#swatches{flex-wrap:wrap}.sw{flex:0 0 30px}}
 .colorbar .f{grid-template-columns:auto 140px 38px}
 .colorbar .chk{margin-left:auto}
 
@@ -925,6 +926,21 @@ const PALS = [
   ['Rainbow', ['#1a0033', '#0040ff', '#00ff80', '#ffee00', '#ff0040']],
   ['White', ['#000000', '#ffffff'], 'mono'],
   ['Camera color', ['#000000', '#ffffff'], 'cam'],
+  // gradings: sempre acrescentar no fim (cenas e MIDI guardam o índice); 'mono' = cor fixa, sem Hue nem Animated colors
+  ['Sunset', ['#1a0633', '#6b1d73', '#e0456b', '#ff9a4d', '#ffe9a8']],
+  ['Vaporwave', ['#160b33', '#5b3a8c', '#ff71ce', '#b967ff', '#01cdfe', '#fffb96']],
+  ['Cyberpunk', ['#05010d', '#2b0a57', '#ff0a7a', '#ffe600', '#00fff0']],
+  ['Teal & Orange', ['#021a1f', '#0d5c63', '#2a9d9f', '#f4a259', '#fff1d6']],
+  ['Toxic', ['#050800', '#1f4d00', '#8cff00', '#eaff00', '#ffffff']],
+  ['Lava', ['#0a0000', '#3d0000', '#c1121f', '#ff6d00', '#ffd6a0']],
+  ['Ocean', ['#000a14', '#012a4a', '#0f766e', '#2dd4bf', '#e0fffb']],
+  ['Blacklight', ['#05000f', '#2600a3', '#7b00ff', '#d000ff', '#9dfffb']],
+  ['Infrared', ['#000428', '#4b006e', '#d00057', '#ff5a36', '#fff3b0']],
+  ['Pastel', ['#2b2440', '#8e7dbe', '#ffafcc', '#bde0fe', '#fefae0']],
+  ['Blood', ['#000000', '#2a0000', '#8b0000', '#ff1a1a', '#ffd0d0']],
+  ['Gold', ['#0a0700', '#4a3200', '#b8860b', '#ffcf40', '#fff6d5'], 'mono'],
+  ['Sepia', ['#0f0a05', '#3b2a18', '#8a6a43', '#d9bf8f', '#fff5e1'], 'mono'],
+  ['Noir red', ['#000000', '#262626', '#9a9a9a', '#ffffff', '#ff003c'], 'mono'],
 ].map(([n, s, k]) => ({ n, s, hsl: s.map(h => rgb2hsl(...hex2rgb(h))), mono: !!k, cam: k === 'cam' }));
 
 // paleta como tabela de 256 cores; vira uma textura 256×1 na GPU
@@ -3177,7 +3193,7 @@ function initPanel() {
   const sws = PALS.map((p, i) => {
     const b = document.createElement('button'); b.className = 'sw'; b.title = p.n; b.style.background = grad(p);
     b.dataset.midi = 'pal' + i; b.dataset.label = 'Palette: ' + p.n;
-    b.textContent = p.cam ? 'CAM' : ''; b.onclick = () => { state.palette = i; showPal(); commit(); };
+    b.textContent = p.cam ? 'CAM' : ''; if (p.cam) b.style.order = 1; b.onclick = () => { state.palette = i; showPal(); commit(); };
     $('#swatches').appendChild(b); return b;
   });
   const showPal = () => {
