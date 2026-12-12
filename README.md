@@ -28,7 +28,7 @@
 ## Features
 
 - **70 styles**: ASCII, digital rain, neon edges, neon bloom, neon chroma, glitch, tunnel, VHS, pop art, terminal, hex dump, ANSI, infinite feedback, datamosh, terrain, contour map, hex mosaic, stained glass, oscilloscope, Lissajous, LED wall, video wall, tiny planet, op art, zoom blur, cel shade, pixel sort, starfield, synthwave, hologram, droste, shatter, night vision, block glitch…
-- **12 scenes, each with its own background**: click an empty slot to add a scene and pick its background (webcam, abstract shapes, a video or image file, or animated text), set it up live, and save it together with the style, image controls, colors and logo. Recall it with one click or a MIDI pad; ◀ ▶ (next to the Scenes), the arrow keys and auto-switch cycle the saved scenes
+- **24 scenes, each with its own background**: click an empty slot to add a scene and pick its background (webcam, abstract shapes, a video or image file, or animated text), set it up live, and save it together with the style, image controls, colors and logo. Recall it with one click or a MIDI pad; ◀ ▶ (next to the Scenes), the arrow keys and auto-switch cycle the saved scenes
 - **Audio-reactive**: mic/line-in beat detection, or manual BPM with tap tempo
 - **Image controls**: exposure, contrast and threshold for dim cameras or dark venues
 - **Strobe knob**: off → 1 bar → 1/32, locked to the beat

@@ -15,7 +15,7 @@ Visuais ao vivo para DJ, gerados a partir da webcam e reagindo ao som. Não prec
 ## A tela do painel
 
 - **Styles** (à esquerda): a galeria, como a caixa de ferramentas do Paint.
-- **Centro**: a prévia do que está no projetor, com as 12 cenas logo abaixo. A prévia se ajusta ao espaço que sobra, então a prévia e as cenas aparecem juntas, sem rolagem.
+- **Centro**: a prévia do que está no projetor, com as 24 cenas logo abaixo. A prévia se ajusta ao espaço que sobra, então a prévia e as cenas aparecem juntas, sem rolagem.
 - **Direita**: os ajustes *Visual*, *MIDI*, *Audio*, *Video & performance* e *Image / logo*. Clique no título de uma seção (ou use Enter/Espaço nele) para **recolher ou expandir**; o que você recolheu fica lembrado.
 - **Embaixo**: a caixa de cores com as paletas, o controle *Hue* e a barra de status (camera, audio, output, gpu, midi).
 - A barra de cima cabe numa linha só e **não troca mais de efeito**: a troca é toda pelas **cenas** (os botões ◀ ▶ ficam ao lado do título *Scenes*, embaixo da prévia). Em janelas mais estreitas ela esconde as teclas dos botões.
@@ -53,7 +53,7 @@ Visuais ao vivo para DJ, gerados a partir da webcam e reagindo ao som. Não prec
 - **Paletas** (caixa de cores), **Hue** e **Animated colors**: as cores. Na paleta **CAM**, os estilos usam as cores reais da imagem.
 - **Flash on beat** e **Switch every…**: deixam o show rodar no automático.
 - **Randomizar** (botão do dado na barra de cima, ou a tecla `R`): sorteia um efeito e embaralha o visual dele: Intensity, Detail, Exposure, Contrast, Threshold, paleta, Hue e Animated colors, sempre em faixas que mantêm a imagem visível. Ele **não mexe no fundo** (webcam, formas, vídeo ou texto, com as configurações de cada um), na imagem/logo, no Mirror, no Flash on beat, no Strobe, no BPM nem nas cenas. Se o **No FX** estiver ligado, ele é desligado para o efeito sorteado aparecer. Nunca repete o efeito anterior, e dá para mapear no MIDI Learn.
-- **Cenas** (12 slots abaixo da prévia): uma cena é uma "foto" completa do que está na tela, e **cada cena tem o próprio tipo de fundo**. Clique num slot vazio (**+**) para criar uma cena: abre uma janela para escolher o fundo (*Webcam*, *Abstract shapes*, *File* ou *Text*), com as opções dele funcionando ao vivo, e **Save scene** grava. Clique numa cena salva para chamá-la de volta. Veja *O fundo de cada cena* mais abaixo.
+- **Cenas** (24 slots abaixo da prévia): uma cena é uma "foto" completa do que está na tela, e **cada cena tem o próprio tipo de fundo**. Clique num slot vazio (**+**) para criar uma cena: abre uma janela para escolher o fundo (*Webcam*, *Abstract shapes*, *File* ou *Text*), com as opções dele funcionando ao vivo, e **Save scene** grava. Clique numa cena salva para chamá-la de volta. Veja *O fundo de cada cena* mais abaixo.
   - **O que entra na cena**: o tipo de fundo com as configurações dele (formas, texto ou o arquivo de vídeo/imagem), o estilo, Intensity, Detail, Exposure, Contrast e Threshold, paleta, Hue, Animated colors, Mirror, Flash on beat, o botão No FX e a imagem/logo (a imagem em si, tamanho, posição, opacidade e modo).
   - **O que não entra**: câmera/microfone/BPM, resolução, calibração do projetor (Keystone), Blackout e o Strobe manual.
   - Ao passar o mouse numa cena aparecem três botões: **⚙** edita o fundo dela (a mesma janela de criação), **↻** sobrescreve a cena com o que está na tela agora e **✕** apaga. Arrastar uma cena sobre outra troca as duas de lugar. **clear** apaga todas.
@@ -75,7 +75,7 @@ Dá para controlar o Virtual VJ com qualquer controlador MIDI USB (pads, knobs, 
 
 O que dá para mapear:
 - **Knobs e faders**: Intensity, Detail, Exposure, Contrast, Threshold, Strobe, Hue, Sensitivity e, da imagem, Size, Position X/Y e Opacity.
-- **Pads e botões**: cada um dos 70 estilos, as 12 cenas, ◀ e ▶ ao lado das cenas (cena anterior / próxima — ótimo em dois pads), cada paleta, Flash, Blackout, **No FX** (sem efeito), **Randomizar** (o dado), Grid, TAP, Flash on beat, Mirror, Switch every, Animated colors, Panel preview e Show (imagem).
+- **Pads e botões**: cada um dos 70 estilos, as 24 cenas, ◀ e ▶ ao lado das cenas (cena anterior / próxima — ótimo em dois pads), cada paleta, Flash, Blackout, **No FX** (sem efeito), **Randomizar** (o dado), Grid, TAP, Flash on beat, Mirror, Switch every, Animated colors, Panel preview e Show (imagem).
 
 Os mapeamentos ficam salvos e aparecem no painel **MIDI**, com ✕ para remover (**Clear mappings** apaga todos). O monitor mostra o último sinal recebido, o que ajuda a descobrir se o controlador está mandando algo.
 
@@ -151,7 +151,7 @@ Um PNG com fundo transparente dá o melhor resultado.
 
 Em **⚙ Settings → Project**:
 
-- **Save project…** (ou `Ctrl+S`) grava um arquivo `.vvj` com tudo: as 12 cenas com as miniaturas, os ajustes, o mapeamento do MIDI e todos os arquivos guardados (vídeos e imagens das cenas, logo e fontes). Bom para fazer backup, levar o set para outro computador ou ter um projeto por festa.
+- **Save project…** (ou `Ctrl+S`) grava um arquivo `.vvj` com tudo: as 24 cenas com as miniaturas, os ajustes, o mapeamento do MIDI e todos os arquivos guardados (vídeos e imagens das cenas, logo e fontes). Bom para fazer backup, levar o set para outro computador ou ter um projeto por festa.
 - **Open project…** (ou `Ctrl+O`, ou arrastar o `.vvj` para a janela) troca o projeto atual pelo do arquivo e recarrega o app. Antes ele pede confirmação, porque substitui as cenas, os ajustes, o MIDI, o logo e as fontes de agora; salve o atual primeiro se quiser guardá-lo.
 
 O estilo e o modo da interface não vão no projeto (são preferência da tela). Com vídeos nas cenas, o arquivo fica do tamanho deles somados. Se a janela do projetor estiver aberta, clique no **▶** de novo depois de abrir um projeto.

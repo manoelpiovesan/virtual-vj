@@ -121,8 +121,8 @@ input[type=range]::-moz-range-thumb{width:10px;height:20px;background:var(--y);b
 .slot-h .scn-nav{margin-left:auto;display:flex;gap:4px;flex:none}
 .slot-h b{color:var(--y);font-family:var(--px);font-weight:400;font-size:11px}
 .slot-h .mini{flex:none}
-.slots{display:grid;grid-template-columns:repeat(6,1fr);gap:7px 8px}
-.slot{position:relative;height:clamp(38px,6.5vh,58px);background:var(--well);border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);
+.slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.slot{position:relative;height:clamp(34px,5.6vh,54px);background:var(--well);border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);
   box-shadow:3px 3px 0 #000;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden}
 .slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85}
 .slot .ph{font-family:var(--px);font-size:18px;color:var(--mut);opacity:.6}
@@ -822,7 +822,7 @@ const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: tr
   source: 'cam', shapeSet: 'mix', shapeCount: 12, shapeSpeed: .4, shapeLine: 3, exposure: 0, contrast: 1, threshold: .12,
   text: 'VIRTUAL VJ', textMotion: 'auto', textFont: 'impact', textSize: .6, textSpeed: .5, textColor: '#ffffff', textLine: false,
   maskShape: 'off', maskX: .5, maskY: .5, maskW: .5, maskH: .5, maskR: .35,   // máscara da projeção (calibração, como os cantos: não entra nas cenas)
-  scenes: Array(12).fill(null),   // 12 cenas completas (instantâneo de tudo que está na tela); ◀ ▶ e a troca automática percorrem as salvas
+  scenes: Array(24).fill(null),   // 24 cenas completas (instantâneo de tudo que está na tela); ◀ ▶ e a troca automática percorrem as salvas
   fileName: '', fileScene: '',
   fonts: [] };   // fontes carregadas: { id, name } (o arquivo fica no IndexedDB em font_<id>)   // fundo "arquivo" (vídeo/imagem): nome mostrado e id da cena cujo arquivo está ativo (para reabrir)
 const FLAT = () => [[0, 0], [1, 0], [1, 1], [0, 1]];   // cantos: sup-esq, sup-dir, inf-dir, inf-esq (0..1)
@@ -2664,7 +2664,7 @@ function chooseType(t) {
 }
 async function sceneFromFile(file) {                           // vídeo solto na janela: cria uma cena nova com ele
   const i = state.scenes.findIndex(s => !s);
-  if (i < 0) { setChip('chCam', 'all 12 scenes are used: delete one first', 'bad'); return; }
+  if (i < 0) { setChip('chCam', 'all 24 scenes are used: delete one first', 'bad'); return; }
   if (await useFile(file)) await saveScene(i);
 }
 function initSceneDialog() {
@@ -3406,7 +3406,7 @@ async function init() {
   delete state.off;                                            // lista de estilos desligados (opção removida)
   delete state.slots;                                                                     // loop de estilos da versão anterior: substituído pelas cenas
   if (!Array.isArray(state.scenes)) state.scenes = [];
-  state.scenes = Array.from({ length: 12 }, (_, i) => { const s = state.scenes[i]; return s && s.id && EFFECTS[s.style] ? s : null; });
+  state.scenes = Array.from({ length: DEF.scenes.length }, (_, i) => { const s = state.scenes[i]; return s && s.id && EFFECTS[s.style] ? s : null; });
   if (state.source === 'file') state.source = 'video';          // por segurança: "arquivo" é só o nome do tipo no editor de cena
   initSettings(); initPanel(); initCollapse(); initMidi(); initOverlay(); initSceneDialog(); initFonts(); initProject(); setStyle(state.style);
   requestAnimationFrame(loop); startBgDriver();
