@@ -1346,6 +1346,7 @@ vec2 sobel(vec2 uv, float lod){                                                 
   #undef SL
   return vec2(tr + 2. * r + br - tl - 2. * l - bl, tl + 2. * t + tr - bl - 2. * b - br);
 }
+float obj(vec3 c){ return smoothstep(uBlk * .5, uBlk * .5 + .16, luma(c) * uExp); }  // 0 no fundo preto, 1 no objeto (Threshold e Exposure ajustam)
 float tri(float x){ return abs(fract(x) * 2. - 1.); }                              // vai e volta sem salto (paleta cíclica)
 `;
 
@@ -1378,6 +1379,35 @@ void main(){ o = vec4(vCol, 1); }`;
 
 /* ---------- efeitos (cada um é um fragment shader) ---------- */
 // fb: usa o quadro anterior (rastros); points: desenha partículas por cima
+/* funções dos estilos de HUD/rastreio */
+const HUD_GLSL = `
+vec4 anchor(float i, vec2 lo, vec2 hi){   // trava num pedaço do objeto dentro da região lo–hi: xy = centro, z = achou, w = quanto do entorno é objeto
+  float seed = floor(uSeed) * 7. + floor(uT * .35);
+  vec2 p = vec2(.5); float ok = 0.;
+  for (int k = 0; k < 14; k++) {
+    p = mix(lo, hi, vec2(h21(vec2(i * 7. + float(k), seed)), h21(vec2(seed + 3., i * 5. + float(k)))));
+    if (obj(textureLod(uCam, p, 4.).rgb) > .5) { ok = 1.; break; }
+  }
+  float w = 0.;
+  if (ok > .5) for (int r = 0; r < 2; r++) {
+    vec2 sum = vec2(0); w = 0.;
+    for (int j = 0; j < 8; j++) {
+      float a = float(j) * .785398;
+      vec2 q = p + vec2(cos(a), sin(a) * uRes.x / uRes.y) * (r == 0 ? .09 : .05);
+      float m = obj(textureLod(uCam, q, 4.).rgb); sum += q * m; w += m;
+    }
+    if (w > 0.) p = sum / w;
+  }
+  return vec4(p, ok, w / 8.);
+}
+float num(vec2 p, float cw, float v, float n){   // número de n dígitos
+  vec2 t = p / vec2(cw, cw * 1.7);
+  if (t.x < 0. || t.x >= n || t.y < 0. || t.y >= 1.) return 0.;
+  return glyph(chi(48. + mod(floor(v / pow(10., n - 1. - floor(t.x)) + .0005), 10.)), fract(t), cw);
+}
+float ln(float d, float w){ return smoothstep(w + .8, w - .8, d); }
+`;
+
 const EFFECTS = [
 { name: 'ASCII', fs: `
 void main(){
@@ -2268,6 +2298,778 @@ void main(){
   if (on > .5) c = md < .33 ? c.gbr : md < .66 ? 1. - c : floor(c * 3.) / 3.;
   if (uCamCol < .5) c = mix(c, pal(expo(luma(c), meanL())), .6);
   o = vec4(c, 1);
+}` },
+/* --- família "fundo preto": o preto continua preto e o efeito age no objeto (obj) e em volta dele --- */
+{ name: 'CGA DOS', fs: `
+void main(){
+  float px = uRes.x / floor(140. + uD * 260.);
+  vec2 cell = floor(gl_FragCoord.xy / px);
+  vec3 c = camL((cell + .5) * px / uRes, cellLod(px));
+  float l = clamp(pow(luma(c) * uExp, .9) * 1.15 * (1. + uPulse * .35 * uK), 0., 1.) * obj(c);   // brilho direto: a autoexposição estouraria para branco
+  float d = (mod(cell.x, 2.) * 2. + mod(cell.y, 2.) * 3. - mod(cell.x, 2.) * mod(cell.y, 2.) * 4.) / 4.;   // Bayer 2×2
+  float k = clamp(floor(l * 2.7 + d * .9 + .25 * obj(c)), 0., 3.);
+  bool alt = mod(floor(uSeed), 2.) > .5 && uK > .5;                                       // troca de paleta CGA nas batidas
+  vec3 col = k < .5 ? vec3(0) : uCamCol < .5 ? pal(k / 3.) : k < 1.5 ? (alt ? vec3(.33, 1, .33) : vec3(.33, 1, 1)) : k < 2.5 ? (alt ? vec3(1, .33, .33) : vec3(1, .33, 1)) : (alt ? vec3(1, 1, .33) : vec3(1));
+  o = vec4(col, 1);
+}` },
+
+{ name: 'Teletext', fs: `
+void main(){
+  float cw = uRes.x / floor(32. + uD * 64.), ch = cw * 1.5;
+  vec2 g = gl_FragCoord.xy / vec2(cw, ch), cell = floor(g), sub = floor(fract(g) * vec2(2., 3.)), sf = fract(fract(g) * vec2(2., 3.));
+  vec3 cs = camL((cell + (sub + .5) / vec2(2., 3.)) * vec2(cw, ch) / uRes, cellLod(cw * .5));
+  vec3 cc = camL((cell + .5) * vec2(cw, ch) / uRes, cellLod(cw));
+  float on = step(.16, expo(luma(cs), meanL()) * obj(cs));
+  float gap = uPulse > .4 * (1.2 - uK) ? step(.14, sf.x) * step(.1, sf.y) : 1.;            // "separated graphics" na batida
+  float mx = max(max(cc.r, cc.g), max(cc.b, .001));
+  vec3 col = uCamCol > .5 ? step(vec3(.55), cc / mx) : pal(.25 + floor(expo(luma(cc), meanL()) * 4.) / 4. * .75);
+  o = vec4(col * on * gap, 1);
+}` },
+
+{ name: 'Braille', fs: `
+void main(){
+  float cw = uRes.x / floor(50. + uD * 110.);
+  vec2 g = gl_FragCoord.xy / vec2(cw, cw * 2.), cell = floor(g), q = fract(g) * vec2(2., 4.), sub = floor(q);
+  vec2 uv = (cell + (sub + .5) / vec2(2., 4.)) * vec2(cw, cw * 2.) / uRes;
+  vec3 c = camL(uv, cellLod(cw * .5));
+  float l = clamp(expo(luma(c), meanL()) * (1. + uBass * .4 * uK), 0., 1.) * obj(c);
+  float on = step(.12 + h21(cell * 7. + sub) * .35, l);
+  float dotm = smoothstep(.46, .3, length(fract(q) - .5)) * (.8 + .5 * uPulse * uK);
+  vec3 col = uCamCol > .5 ? min(c * 1.6, 1.) : pal(.3 + l * .7);
+  o = vec4(col * on * dotm, 1);
+}` },
+
+{ name: 'Code Object', fs: `
+void main(){
+  float cols = floor(55. + uD * 110.), cw = uRes.x / cols, ch = cw * 1.7;
+  vec2 g = gl_FragCoord.xy / vec2(cw, ch), cell = floor(g), f = fract(g);
+  vec3 c = camL((cell + .5) * vec2(cw, ch) / uRes, cellLod(cw));
+  float l = clamp(expo(luma(c), meanL()), 0., 1.), m = obj(c);
+  float tick = floor(uT * (2. + 10. * uK) + h21(cell) * 7.);
+  float k = chi(33. + floor(h21(cell + tick * .37) * 94.));
+  float wave = fract(cell.y * ch / uRes.y + uFlow * (.02 + h21(vec2(cell.x, 3.)) * .03) + h21(vec2(cell.x, 8.)));   // gotas de luz descendo
+  float head = pow(wave, 12.);
+  vec3 col = uCamCol > .5 ? min(c * 1.7, 1.) : pal(.25 + l * .6);
+  col = col * (.45 + .55 * l + uPulse * .5 * uK) + head * .7;
+  float halo = obj(textureLod(uCam, (cell + .5) * vec2(cw, ch) / uRes, 4.).rgb) * (1. - m);   // poeira de código em volta
+  o = vec4(col * glyph(k, f, cw) * max(m, halo * step(.93 - uBass * .1, h21(cell + tick))), 1);
+}` },
+
+{ name: 'Echo Trails', fb: true, fs: `
+void main(){
+  float z = 1. - (.004 + .03 * uK * (.25 + uPulse + uBass * .5));
+  float a = sin(uT * .5) * .012 * uK;
+  vec2 p = vUv - .5; p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p * z;
+  vec3 prev = texture(uPrev, p + .5).rgb;
+  prev = max(mix(prev, prev.brg, .04 + uD * .16) * (.9 + uD * .07) - 2. / 255., 0.);   // o rastro vai mudando de cor
+  vec3 c = camL(vUv, 0.); float l = expo(luma(c), meanL());
+  vec3 cur = (uCamCol > .5 ? c : pal(.3 + l * .7)) * obj(c);
+  o = vec4(max(cur, prev), 1);
+}` },
+
+{ name: 'Fire Aura', fb: true, fs: `
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + 1.), f.x), f.y); }
+void main(){
+  vec2 n = vec2(vn(vUv * 14. + vec2(0, -uT * 3.)), vn(vUv * 22. + vec2(5, -uT * 4.))) - .5;
+  vec2 from = vUv + vec2(n.x * (.008 + .012 * uK), -(.004 + .012 * uK + .008 * uPulse) + n.y * .006);   // as chamas sobem
+  vec3 prev = max(texture(uPrev, from).rgb * (.9 + uD * .075) * vec3(1., .965, .93) - 2. / 255., 0.);
+  vec3 c = camL(vUv, 0.); float m = obj(c), edge = clamp(length(sobel(vUv, 1.)) * 1.5, 0., 1.);
+  vec3 flame = uCamCol > .5 ? mix(c, vec3(1, .55, .12), .6) : pal(.72);
+  vec3 body = (uCamCol > .5 ? c : pal(expo(luma(c), meanL()))) * m * .55;
+  o = vec4(max(prev, max(flame * edge * (.8 + uBass * .5), body)), 1);
+}` },
+
+{ name: 'Electric Arc', fs: `
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + 1.), f.x), f.y); }
+void main(){
+  vec3 c = camL(vUv, 0.); float m = obj(c);
+  vec3 col = (uCamCol > .5 ? c : pal(expo(luma(c), meanL()) * .6)) * m * (.25 + .35 * (1. - uK));
+  vec3 arc = uCamCol > .5 ? vec3(.35, .7, 1) : pal(.75);
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i), t = floor(uT * (14. + fi * 5.)) * 1.7;                            // o raio salta, não desliza
+    vec2 off = vec2(vn(vUv * (14. + fi * 9.) + t), vn(vUv * (14. + fi * 9.) - t + 31.)) - .5;
+    off *= (.012 + .06 * uK * (fi * .5 + .2)) * (1. + uPulse * 1.5 + uHigh);
+    float e = smoothstep(.25, 1., length(sobel(vUv + off, 1. + fi * .5)));
+    col += arc * e * (1. - fi * .28) + vec3(pow(e, 4.)) * .35 * step(fi, .5);
+  }
+  o = vec4(min(col, 1.), 1);
+}` },
+
+{ name: 'Aura Rings', fs: `
+void main(){
+  float f = 0.;                                                                            // campo suave em volta do objeto
+  for (int i = 0; i < 24; i++) {
+    float a = float(i) * 2.39996, r = .012 + .15 * sqrt((float(i) + .5) / 24.);
+    f += obj(textureLod(uCam, vUv + vec2(cos(a), sin(a) * uRes.x / uRes.y) * r, 5.).rgb);
+  }
+  f /= 24.;
+  vec3 c = camL(vUv, 0.); float m = obj(c);
+  float ph = fract(f * (2.5 + uD * 5.) + uFlow * .12);
+  float ring = smoothstep(.5, .65, ph) * smoothstep(1., .85, ph) * smoothstep(.01, .08, f) * (1. - m);
+  vec3 rc = uCamCol > .5 ? textureLod(uCam, vUv, 6.).rgb * 3. + .1 : pal(.25 + tri(f * 1.5 + uT * .1) * .7);
+  vec3 body = uCamCol > .5 ? c : pal(expo(luma(c), meanL()));
+  o = vec4(min(body * m + rc * ring * (.5 + uK * .7 + uPulse * .8), 1.), 1);
+}` },
+
+{ name: 'Laser Scan', fs: `
+void main(){
+  float n = floor(50. + uD * 130.), row = floor(vUv.y * n), yc = (row + .5) / n;
+  float l0 = luma(camL(vec2(vUv.x, yc), 1.));
+  float y = vUv.y - (l0 * obj(vec3(l0)) - .3) * (.01 + .05 * uK * (1. + uPulse)) * obj(vec3(l0));   // a linha "sobe" no relevo
+  vec3 c = camL(vec2(vUv.x, y), 1.); float l = expo(luma(c), meanL()), m = obj(c);
+  float line = smoothstep(.45, .15, abs(fract(y * n) - .5));
+  float scan = exp(-abs(vUv.y - (1. - fract(uFlow * .035))) * 28.);
+  float edge = clamp(length(sobel(vUv, 1.)), 0., 1.);
+  vec3 col = uCamCol > .5 ? min(c * 1.4, 1.) : pal(.2 + l * .7);
+  o = vec4(min(col * m * line * (.6 + scan * 1.8) + (uCamCol > .5 ? vec3(.3, 1, .9) : pal(.9)) * edge * scan * (.6 + uK), 1.), 1);
+}` },
+
+{ name: 'Clone Burst', fs: `
+void main(){
+  vec3 c = camL(vUv, 0.); vec3 col = (uCamCol > .5 ? c : pal(.3 + expo(luma(c), meanL()) * .7)) * obj(c);
+  float n = floor(3. + uD * 6.), r = (.1 + .3 * uK) * (.45 + .55 * exp(-uBeatAge * 2.5) + uBass * .2);
+  vec2 asp = vec2(uRes.x / uRes.y, 1.);
+  for (float i = 0.; i < 9.; i++) {
+    if (i >= n) break;
+    float a = i / n * 6.28318 + uT * .35;
+    vec2 q = (vUv - .5 - vec2(cos(a), sin(a)) * r / asp * 1.3) * (1.5 + uPulse * .2) + .5;   // cópias menores em volta
+    if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) continue;
+    vec3 s = camL(q, 1.);
+    vec3 tint = uCamCol > .5 ? .55 + .45 * cos(vec3(0, 2.1, 4.2) + i / n * 6.28318) : pal(.25 + i / n * .7);
+    col = max(col, tint * expo(luma(s), meanL()) * obj(s) * .75);
+  }
+  o = vec4(col, 1);
+}` },
+
+{ name: 'Light Rays', fs: `
+void main(){
+  vec2 center = vec2(.5 + sin(uT * .37) * .18 * uD, .5 + cos(uT * .29) * .14 * uD), dir = vUv - center;
+  vec3 acc = vec3(0); float w = 1., len = (.012 + .022 * uK) * (1. + uPulse * .9 + uBass * .4);
+  float j = h21(gl_FragCoord.xy);
+  for (int i = 1; i <= 28; i++) {
+    vec3 s = textureLod(uCam, center + dir * (1. - (float(i) - j) * len), 2.).rgb;
+    acc += s * obj(s) * w; w *= .91;
+  }
+  acc /= 12.;
+  vec3 c = camL(vUv, 0.); float m = obj(c);
+  vec3 ray = uCamCol > .5 ? acc * 1.2 : pal(clamp(luma(acc) * 1.4 + .15, 0., 1.)) * clamp(luma(acc) * 1.7, 0., 1.);
+  vec3 body = uCamCol > .5 ? c : pal(.3 + expo(luma(c), meanL()) * .7);
+  o = vec4(min(ray * (.35 + uK * .65) * (1. - m * .55) + body * m * .9, 1.), 1);
+}` },
+
+{ name: 'Signal Tear', fs: `
+void main(){
+  float t = floor(uT * 18.), rows = 20. + floor(uD * 70.), row = floor(vUv.y * rows);
+  float burst = .15 + exp(-uBeatAge * 4.) + uHigh * .5;
+  float tear = step(1. - (.08 + .35 * uK) * burst, h21(vec2(row, t)));
+  vec2 uv = vUv;
+  uv.x += tear * (h21(vec2(row + 9., t)) - .5) * (.05 + .3 * uK) + sin(vUv.y * 90. + uT * 20.) * .0015 * (1. + uK * 4. * burst);
+  uv.y = fract(uv.y + step(.985 - uPulse * .03 * uK, h21(vec2(floor(uT * 6.), 4.))) * .12);   // salto vertical do sinal
+  float sep = (.002 + .014 * uK) * (.5 + burst) * (1. + tear * 3.);
+  vec3 c = vec3(camL(uv + vec2(sep, 0), 0.).r, camL(uv, 0.).g, camL(uv - vec2(sep, 0), 0.).b);
+  float m = obj(c);
+  vec3 col = uCamCol > .5 ? c : mix(pal(expo(luma(c), meanL())), c, .25);
+  float snow = h21(gl_FragCoord.xy + t) * tear * obj(textureLod(uCam, uv, 4.).rgb);
+  float drop = 1. - step(.93, h21(floor(vUv * vec2(24., rows)) + t)) * burst * uK;
+  o = vec4(min((col * m + snow * .35) * drop * (mod(gl_FragCoord.y, 3.) < 1. ? .65 : 1.1), 1.), 1);
+}` },
+
+{ name: 'Pixel Dust', fs: `
+void main(){
+  vec2 n = vec2(1., uRes.y / uRes.x) * floor(60. + uD * 140.), cell = floor(vUv * n);
+  float amp = (.01 + .22 * uK) * (exp(-uBeatAge * 3.) + uBass * .15);
+  vec3 col = vec3(0);
+  for (int k = 0; k < 3; k++) {                                                           // três camadas de grãos voando
+    vec2 off = (vec2(h21(cell + float(k) * 17.), h21(cell + float(k) * 41. + 5.)) - .5) * amp * float(k);
+    off.y -= amp * float(k) * .25;
+    vec3 c = camL((cell + .5) / n - off, 1.);
+    float l = expo(luma(c), meanL()) * obj(c);
+    vec2 f = abs(fract(vUv * n) - .5);
+    float sq = step(max(f.x, f.y), k == 0 ? .42 : .24) * step(k == 0 ? .05 : .5 + h21(cell + float(k)) * .4, l);
+    col = max(col, (uCamCol > .5 ? c : pal(.25 + l * .75)) * sq * (k == 0 ? 1. - min(amp * 4., .6) : .8));
+  }
+  o = vec4(col, 1);
+}` },
+{ name: 'Edge ASCII', fs: `
+void main(){
+  float cw = uRes.x / floor(48. + uD * 100.), ch = cw * 1.7;
+  vec2 g = gl_FragCoord.xy / vec2(cw, ch), cell = floor(g), f = fract(g), uv = (cell + .5) * vec2(cw, ch) / uRes;
+  vec3 c = camL(uv, cellLod(cw));
+  vec2 gr = sobel(uv, cellLod(cw)); float e = length(gr), m = obj(c);
+  float o8 = mod(floor(atan(gr.y, gr.x) / .785398 + .5), 4.);                             // direção do contorno: | \ - /
+  float edge = step(.3 - uK * .18, e);
+  float code = edge > .5 ? (o8 < .5 ? 124. : o8 < 1.5 ? 92. : o8 < 2.5 ? 45. : 47.) : (h21(cell + floor(uT * 3.)) < .5 ? 46. : 58.);
+  vec3 cc = textureLod(uCam, uv, cellLod(cw) + 1.).rgb;
+  vec3 col = uCamCol > .5 ? min(cc / max(max(cc.r, cc.g), max(cc.b, .25)) * (.55 + .55 * edge), 1.) : pal(edge > .5 ? .9 : .55);   // cor cheia, sem escurecer na borda
+  o = vec4(min(col * glyph(chi(code), f, cw) * max(edge, m * (.8 + uPulse * .2)) * 1.5, 1.), 1);
+}` },
+
+{ name: 'Extrude 3D', fs: `
+void main(){
+  vec2 vp = vec2(.5 + sin(uT * .6) * .35, .5 + cos(uT * .47) * .3);                       // ponto de fuga passeando
+  float depth = (.06 + .3 * uK) * (1. + uPulse * .5 + uBass * .3), steps = floor(12. + uD * 28.);
+  vec3 c = camL(vUv, 0.); float m = obj(c);
+  vec3 col = (uCamCol > .5 ? c : pal(.55 + expo(luma(c), meanL()) * .45)) * m;
+  if (m < .5) for (float i = 1.; i <= 40.; i++) {
+    if (i > steps) break;
+    float z = i / steps;
+    vec2 q = vp + (vUv - vp) * (1. + z * depth);                                           // a lateral do objeto, camada por camada
+    vec3 s = camL(q, 1.);
+    if (obj(s) > .5) { col = (uCamCol > .5 ? s : pal(.6 - z * .35)) * (.7 - z * .55); break; }
+  }
+  o = vec4(col, 1);
+}` },
+
+{ name: 'Shockwave', fs: `
+void main(){
+  vec2 asp = vec2(uRes.x / uRes.y, 1.), p = (vUv - .5) * asp; float r = length(p) + 1e-4;
+  float w = 0.;
+  for (int i = 0; i < 3; i++) {                                                            // três ondas: a da batida e dois ecos
+    float age = uBeatAge - float(i) * .12;
+    if (age > 0.) { float d = r - age * (1. + uD); w += exp(-d * d * 220.) * sin(d * 60.) * exp(-age * 2.2); }
+  }
+  vec2 uv = vUv - p / r / asp * w * (.02 + .1 * uK);
+  float sep = abs(w) * (.006 + .02 * uK) + .001;
+  vec2 dir = p / r / asp;
+  vec3 c = vec3(camL(uv + dir * sep, 0.).r, camL(uv, 0.).g, camL(uv - dir * sep, 0.).b);
+  float m = obj(c), edge = clamp(length(sobel(uv, 1.)), 0., 1.);
+  vec3 col = uCamCol > .5 ? c : pal(.2 + expo(luma(c), meanL()) * .65);
+  o = vec4(min(col * m + (uCamCol > .5 ? vec3(.6, .9, 1) : pal(.9)) * edge * abs(w) * 3., 1.), 1);
+}` },
+
+{ name: 'Mandala', fs: `
+void main(){
+  float n = floor(3. + uD * 9.), seg = 6.28318 / n;
+  vec2 asp = vec2(uRes.x / uRes.y, 1.), p = (vUv - .5) * asp; float r = length(p);
+  float a = atan(p.y, p.x) + uT * .15;
+  a = abs(mod(a, seg) - seg * .5);
+  float zoom = 1. + .35 * uK * sin(uT * .5) - uPulse * .18 * uK;
+  vec2 q = vec2(cos(a), sin(a)) * r * zoom;
+  vec2 uv = q / asp + vec2(.5 - .22 * uK, .5 - .12 * uK) + vec2(sin(uT * .23), cos(uT * .19)) * .08;
+  vec3 c = camL(uv, .3); float m = obj(c) * step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.);
+  vec3 col = uCamCol > .5 ? c : pal(.15 + expo(luma(c), meanL()) * .55 + tri(r * 1.3 - uT * .12) * .3);
+  o = vec4(col * m, 1);
+}` },
+
+{ name: 'Light Drip', fb: true, fs: `
+void main(){
+  float col = floor(vUv.x * (80. + uD * 240.));
+  float speed = (.003 + .016 * uK * h21(vec2(col, 3.))) * (1. + uPulse * 1.5 + uBass);
+  vec3 prev = max(texture(uPrev, vUv + vec2(0, speed)).rgb * (.93 + h21(vec2(col, 7.)) * .055) - 2. / 255., 0.);   // a tinta escorre
+  vec3 c = camL(vUv, 0.); float l = expo(luma(c), meanL());
+  vec3 cur = (uCamCol > .5 ? c : pal(.3 + l * .7)) * obj(c);
+  o = vec4(max(cur, prev), 1);
+}` },
+
+{ name: 'Sparks', fb: true, fs: `
+void main(){
+  vec2 px = gl_FragCoord.xy;
+  float sway = (h21(floor(px / 9.) + floor(uT * 8.)) - .5) * .006;
+  vec3 prev = max(texture(uPrev, vUv + vec2(sway, -(.006 + .014 * uK))).rgb * vec3(.93, .88, .82) - 3. / 255., 0.);   // fagulhas sobem e esfriam
+  vec3 c = camL(vUv, 0.); float m = obj(c), edge = clamp(length(sobel(vUv, .5)) * 1.3, 0., 1.);
+  vec2 cell = floor(px / (3. * uRes.x / 1280.));
+  float spark = step(1. - (.012 + .05 * uD) * (1. + uPulse * 4. + uHigh * 2.), h21(cell + floor(uT * 30.))) * step(.35, edge);
+  vec3 hot = uCamCol > .5 ? mix(c, vec3(1, .8, .4), .5) : pal(.85);
+  vec3 body = (uCamCol > .5 ? c : pal(expo(luma(c), meanL()) * .8)) * m * .65;
+  o = vec4(min(max(prev, body) + hot * spark * 1.6, 1.), 1);
+}` },
+
+{ name: 'Liquid Chrome', fs: `
+float H(vec2 uv){ return luma(textureLod(uCam, uv, 2.5).rgb); }
+void main(){
+  vec2 px = vec2(5. / uCamW, 5. / uCamW * uRes.x / uRes.y);
+  vec2 w = vec2(sin(vUv.y * 14. + uT * 2.), cos(vUv.x * 11. - uT * 1.7)) * (.003 + .012 * uK) * (1. + uPulse);   // o metal ondula
+  vec2 uv = vUv + w;
+  vec3 nrm = normalize(vec3(H(uv - vec2(px.x, 0)) - H(uv + vec2(px.x, 0)), H(uv - vec2(0, px.y)) - H(uv + vec2(0, px.y)), .12 + .3 * (1. - uD)));
+  vec3 c = camL(uv, 0.); float m = obj(c);
+  float env = tri(nrm.x * 1.1 + nrm.y * .8 + uT * .15 + luma(c) * .6);
+  float spec = pow(max(dot(nrm, normalize(vec3(sin(uT), .6, .7))), 0.), 24.);
+  vec3 col = uCamCol > .5 ? mix(vec3(env), c, .45) : pal(env);
+  o = vec4(min(col * (.55 + env * .7) + spec * (.6 + uHigh), 1.) * m, 1);
+}` },
+
+{ name: 'Constellation', fs: `
+void main(){
+  float cs = uRes.x / floor(22. + uD * 46.);
+  vec2 g = gl_FragCoord.xy / cs, id = floor(g);
+  vec3 col = vec3(0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 a = id + vec2(x, y);
+    vec2 pa = a + .5 + .38 * vec2(sin(uT * 1.3 + h21(a) * 6.28), cos(uT + h21(a + 7.) * 6.28));
+    vec3 ca = textureLod(uCam, pa * cs / uRes, 2.).rgb; if (obj(ca) < .5) continue;
+    vec3 tint = uCamCol > .5 ? min(ca * 1.6 + .1, 1.) : pal(.35 + expo(luma(ca), meanL()) * .65);
+    float d = length(g - pa) * cs;
+    float r = (1.6 + 2.6 * expo(luma(ca), meanL()) + 4. * uPulse * uK) * uRes.x / 1280.;
+    col = max(col, tint * smoothstep(r + 1., r - 1., d));
+    for (int k = 0; k < 3; k++) {                                                          // liga aos vizinhos que também estão no objeto
+      vec2 b = a + (k == 0 ? vec2(1, 0) : k == 1 ? vec2(0, 1) : vec2(1, 1));
+      vec2 pb = b + .5 + .38 * vec2(sin(uT * 1.3 + h21(b) * 6.28), cos(uT + h21(b + 7.) * 6.28));
+      if (obj(textureLod(uCam, pb * cs / uRes, 2.).rgb) < .5) continue;
+      float ds = sdSeg(g, pa, pb) * cs;
+      col = max(col, tint * smoothstep(1.4 * uRes.x / 1280. + .5, 0., ds) * (.35 + .55 * uK + uBass * .2));
+    }
+  }
+  o = vec4(col, 1);
+}` },
+
+{ name: 'Anaglyph 3D', fs: `
+void main(){
+  float s = (.006 + .045 * uK) * (1. + uPulse * .8 + uBass * .3);
+  vec2 dir = vec2(cos(sin(uT * .5) * .5), sin(sin(uT * .5) * .5));
+  float z = luma(textureLod(uCam, vUv, 4.).rgb);                                           // o que é claro "salta" mais
+  vec2 off = dir * s * (.35 + z);
+  vec3 a = camL(vUv + off, 0.), b = camL(vUv - off, 0.);
+  float la = expo(luma(a), meanL()) * obj(a), lb = expo(luma(b), meanL()) * obj(b);
+  vec3 left = uCamCol > .5 ? vec3(1, .08, .18) : pal(.45), right = uCamCol > .5 ? vec3(0, .9, 1) : pal(.85);
+  float grid = mod(gl_FragCoord.y, 2. + floor(uD * 4.)) < 1. ? .65 : 1.;
+  o = vec4(min(left * la + right * lb, 1.) * grid, 1);
+}` },
+
+{ name: 'Neon Stripes', fs: `
+void main(){
+  vec3 c = camL(vUv, 0.); float m = obj(c), l = expo(luma(c), meanL());
+  float ang = .7 + floor(uSeed) * 1.5708 * step(.5, uK);                                   // as listras viram nas batidas
+  vec2 p = gl_FragCoord.xy / uRes.x;
+  float s = fract(dot(p, vec2(cos(ang), sin(ang))) * (25. + uD * 90.) - uFlow * .18 + l * 1.2);
+  float band = smoothstep(.08, .16, s) * smoothstep(.62, .54, s);
+  float edge = smoothstep(.2, .8, length(sobel(vUv, 1.)));
+  vec3 tint = uCamCol > .5 ? min(c * 1.5, 1.) : pal(.25 + l * .5 + tri(p.x + uT * .1) * .25);
+  o = vec4(min(tint * m * band * (.8 + uPulse * .5) + (uCamCol > .5 ? textureLod(uCam, vUv, 3.).rgb * 2. + .2 : pal(.95)) * edge, 1.), 1);
+}` },
+{ name: 'Pocket LCD', fs: `
+void main(){
+  float px = uRes.x / floor(110. + uD * 190.);
+  vec2 cell = floor(gl_FragCoord.xy / px), f = fract(gl_FragCoord.xy / px);
+  vec3 c = camL((cell + .5) * px / uRes, cellLod(px));
+  float l = clamp(pow(luma(c) * uExp, .85) * 1.1 * (1. + uPulse * .4 * uK), 0., 1.) * obj(c);
+  float d = (mod(cell.x, 2.) * 2. + mod(cell.y, 2.) * 3. - mod(cell.x, 2.) * mod(cell.y, 2.) * 4.) / 4.;
+  float k = clamp(floor(l * 2.6 + d * .9 + .2 * obj(c)), 0., 3.);
+  vec3 lcd = k < 1.5 ? vec3(.19, .38, .19) : k < 2.5 ? vec3(.55, .67, .06) : vec3(.8, .9, .3);   // os 4 tons esverdeados
+  vec3 col = uCamCol > .5 ? lcd : pal(k / 3.);
+  float grid = step(.12 * uK, f.x) * step(.12 * uK, f.y);
+  o = vec4(k < .5 ? vec3(0) : col * grid, 1);
+}` },
+
+{ name: 'ZX Clash', fs: `
+void main(){
+  float px = uRes.x / floor(128. + uD * 128.);
+  vec2 p = floor(gl_FragCoord.xy / px), blk = floor(p / 8.);
+  vec3 bc = camL((blk + .5) * 8. * px / uRes, cellLod(px * 8.) - .5);                     // uma cor só por bloco 8×8
+  vec3 c = camL((p + .5) * px / uRes, cellLod(px));
+  float th = h21(mod(p, 4.) + 3.) * .5 + .18;
+  float on = step(th, clamp(luma(c) * uExp * (1.2 + uPulse * uK), 0., 1.)) * obj(c);
+  float mx = max(max(bc.r, bc.g), max(bc.b, .06));
+  vec3 ink = step(vec3(.55), bc / mx); if (ink.r + ink.g + ink.b < .5) ink = vec3(1);
+  vec3 col = uCamCol > .5 ? ink : pal(.3 + floor(mod(blk.x + blk.y + floor(uSeed) * step(.5, uK), 4.)) * .23);
+  float bright = .75 + .25 * step(.35, luma(bc));
+  o = vec4(col * on * bright, 1);
+}` },
+
+{ name: 'DOS Windows', fs: `
+void main(){
+  float cw = uRes.x / floor(64. + uD * 90.), ch = cw * 1.8;
+  vec2 g = gl_FragCoord.xy / vec2(cw, ch), cell = floor(g), f = fract(g);
+  vec2 ws = vec2(14., 6.), wid = floor(cell / ws), in_ = cell - wid * ws;                  // janelas de 14×6 caracteres
+  vec3 wc = camL((wid + .5) * ws * vec2(cw, ch) / uRes, 5.);
+  vec3 c = camL((cell + .5) * vec2(cw, ch) / uRes, cellLod(cw));
+  float l = clamp(pow(luma(c) * uExp, .8), 0., 1.) * obj(c);
+  float open = step(.035, luma(wc) * uExp) * step(h21(wid + floor(uSeed) * 3.7), .25 + .55 * uK);
+  vec3 base = uCamCol > .5 ? vec3(.0, .66, .66) : pal(.45);
+  float shade = l > .08 ? (l < .35 ? 46. : l < .55 ? 43. : l < .75 ? 37. : 35.) : 32.;
+  vec3 col = (uCamCol > .5 ? min(c * 1.8 + .12 * step(.08, l), 1.) : pal(.4 + l * .6)) * min(glyph(chi(shade), f, cw) * step(.08, l) * 1.4 + .3 * step(.08, l), 1.);   // o atlas não tem espaço
+  if (open > .5 && in_.x < 13. && in_.y < 5.) {
+    float top = step(4., in_.y), side = step(in_.x, 0.) + step(12., in_.x) + step(in_.y, 0.);
+    if (top > .5) {                                                                        // barra de título
+      float k = in_.x > 1. && in_.x < 9. ? 65. + floor(h21(wid * 9. + in_.x) * 26.) : in_.x == 11. ? 88. : 32.;
+      col = mix(base, vec3(0), glyph(chi(k), f, cw) * step(33., k));
+    } else if (side > .5) {
+      float k = in_.y < .5 ? ((in_.x < .5 || in_.x > 11.5) ? 43. : 45.) : 124.;
+      col = base * glyph(chi(k), f, cw);
+    }
+  }
+  o = vec4(col, 1);
+}` },
+
+{ name: 'Circuit Board', fs: `
+void main(){
+  float cs = uRes.x / floor(30. + uD * 60.);
+  vec2 g = gl_FragCoord.xy / cs, id = floor(g), f = fract(g) - .5;
+  vec3 c = camL((id + .5) * cs / uRes, cellLod(cs)); float m = obj(c);
+  float h = h21(id);
+  float d = h < .34 ? abs(f.y) : h < .67 ? abs(f.x) : min(sdSeg(f, vec2(-.5, 0), vec2(0, 0)), sdSeg(f, vec2(0, 0), vec2(0, .5)));
+  float w = 1.2 * uRes.x / 1280. / cs;
+  float trace = smoothstep(w * 2., w * .6, d);
+  float pad = step(.78, h21(id + 4.)) * smoothstep(.06, .02, abs(length(f) - .2));
+  float along = h < .34 ? f.x + id.x : h < .67 ? f.y + id.y : f.x + f.y + id.x + id.y;
+  float cur = pow(fract(along * .13 - uFlow * .5 + h21(vec2(id.y, id.x) * .13)), 8.);        // corrente correndo na trilha
+  vec3 col = uCamCol > .5 ? min(c * 1.6, 1.) : pal(.35 + expo(luma(c), meanL()) * .4);
+  vec3 hot = uCamCol > .5 ? min(c * 1.5 + .5, 1.) : pal(.95);
+  float edge = smoothstep(.2, .8, length(sobel(vUv, 1.)));
+  o = vec4(min((col * max(trace, pad) + hot * trace * cur * (.8 + 2. * uK + uPulse)) * m + col * edge * .8, 1.), 1);
+}` },
+
+{ name: 'Target HUD', fs: `
+void main(){
+  float cs = uRes.x / floor(7. + uD * 14.);
+  vec2 g = gl_FragCoord.xy / cs, id = floor(g), f = fract(g);
+  float cw = 7. * uRes.x / 1280.;
+  vec3 c = camL(vUv, 0.); float l = expo(luma(c), meanL());
+  vec3 col = (uCamCol > .5 ? c : pal(l * .7)) * obj(c) * (.85 - .35 * uK);
+  vec3 ac = uCamCol > .5 ? vec3(.2, 1, .55) : pal(.9);
+  vec3 bc = textureLod(uCam, (id + .5) * cs / uRes, log2(max(cs * uCamW / uRes.x, 1.))).rgb;
+  float lock = step(.05, luma(bc) * uExp) * step(h21(id + floor(uSeed) * 7.), .45 + .4 * uK);
+  float t = 1.6 * uRes.x / 1280. / cs, pad = .08 + .06 * uPulse;
+  vec2 q = min(f - pad, 1. - pad - f);                                                     // cantos da caixa de rastreio
+  float corner = step(0., min(q.x, q.y)) * step(min(q.x, q.y), t) * step(max(q.x, q.y), .22);
+  vec2 tp = (f - vec2(pad, pad + .02)) * cs / vec2(cw, cw * 1.7);
+  float txt = 0.;
+  if (tp.x >= 0. && tp.x < 4. && tp.y >= 0. && tp.y < 1.)
+    txt = glyph(hexI(floor(h21(id * 3. + floor(tp.x) + floor(uT * 6.) * step(.5, h21(id))) * 16.)), fract(tp), cw);
+  float cross = step(.96, h21(id + floor(uSeed) * 7. + 1.)) * step(min(abs(f.x - .5), abs(f.y - .5)), t * .6);
+  float line = step(abs(vUv.y - fract(uFlow * .07)) * uRes.y, 1.) * .6;
+  o = vec4(min(col + ac * lock * max(max(corner, txt), cross) + ac * line * obj(c), 1.), 1);
+}` },
+
+{ name: 'Barcode', fs: `
+void main(){
+  float rows = floor(3. + uD * 12.), row = floor(vUv.y * rows), fy = fract(vUv.y * rows);
+  float bw = uRes.x / (150. + uD * 170.);
+  float x = gl_FragCoord.x / bw + floor(uFlow * 12. * (h21(vec2(row, 2.)) - .5));
+  float col_ = floor(gl_FragCoord.x / bw);
+  vec2 uv = vec2((col_ + .5) * bw / uRes.x, (row + .5) / rows);
+  uv.y += (fy - .5) / rows * .85;
+  vec3 c = camL(uv, 1.); float m = obj(c), l = expo(luma(c), meanL());
+  float th = h21(vec2(floor(x), row));                                                     // largura das barras segue o brilho
+  float on = step(th, clamp(luma(c) * uExp, 0., 1.) * (.45 + uK * .15) + .2 + uPulse * .2) * m;
+  float gap = step(.06 + .1 * uK, fy);
+  vec3 col = uCamCol > .5 ? min(c * 1.6, 1.) : pal(.3 + l * .7);
+  o = vec4(col * on * gap, 1);
+}` },
+
+{ name: 'Voxels', fs: `
+void main(){
+  float s = uRes.x / floor(30. + uD * 60.);
+  vec2 p = gl_FragCoord.xy, dir = vec2(.7, .7);
+  float maxH = s * (1. + 3. * uK) * (1. + uPulse * .6 + uBass * .4);
+  vec3 col = vec3(0);
+  for (int i = 16; i >= 0; i--) {                                                          // do topo para a base
+    float h = float(i) / 16. * maxH;
+    vec2 q = p - dir * h, id = floor(q / s), f = fract(q / s);
+    vec3 c = camL((id + .5) * s / uRes, cellLod(s));
+    float hh = luma(c) * uExp * maxH * obj(c);
+    if (hh > 0. && h <= hh) {
+      float top = step(hh - maxH / 16. - .5, h);
+      float edge = step(.08, f.x) * step(.08, f.y);
+      vec3 base = uCamCol > .5 ? c : pal(.25 + expo(luma(c), meanL()) * .7);
+      col = base * (top > .5 ? (edge > .5 ? 1.15 : .7) : (f.x < f.y ? .5 : .3));
+      break;
+    }
+  }
+  o = vec4(min(col, 1.), 1);
+}` },
+
+{ name: 'Point Cloud', fs: `
+void main(){
+  float n = floor(60. + uD * 100.);
+  vec2 asp = vec2(1., uRes.y / uRes.x), cells = vec2(n, floor(n * asp.y));
+  float ax = sin(uT * .6) * .09 * (.4 + uK), ay = cos(uT * .45) * .05 * (.4 + uK);          // a nuvem gira de leve
+  vec3 col = vec3(0);
+  for (int i = 0; i < 6; i++) {
+    float z = float(i) / 5. - .5;
+    vec2 q = vUv - vec2(ax, ay) * z * 2. * (1. + uPulse * .8);
+    vec2 g = q * cells, id = floor(g);
+    vec3 c = camL((id + .5) / cells, 1.);
+    float l = expo(luma(c), meanL()) * obj(c);
+    if (l < .02) continue;
+    float layer = floor(clamp(luma(c) * uExp, 0., .999) * 6.);                             // o brilho vira profundidade
+    if (layer != float(i)) continue;
+    float d = length((fract(g) - .5) * uRes / cells);
+    float r = (1.2 + 2.2 * l + uHigh * 2.) * uRes.x / 1280.;
+    col = max(col, (uCamCol > .5 ? min(c * 1.5 + .05, 1.) : pal(.2 + l * .8)) * smoothstep(r + 1., r - 1., d));
+  }
+  o = vec4(col, 1);
+}` },
+
+{ name: 'Plasma Fill', fs: `
+void main(){
+  vec3 c = camL(vUv, 0.); float m = obj(c), l = expo(luma(c), meanL());
+  vec2 p = (vUv - .5) * vec2(uRes.x / uRes.y, 1.) * (3. + uD * 9.);
+  float t = uFlow * .9;
+  float v = sin(p.x + t) + sin(p.y * 1.3 - t * .7) + sin((p.x + p.y) * .7 + t * 1.3) + sin(length(p + vec2(sin(t * .5), cos(t * .4)) * 2.) * 1.7 - t * 2.);
+  v = v * .25 + l * (1. - uK) + uPulse * .25;
+  vec3 pl = uCamCol > .5 ? .5 + .5 * cos(6.28318 * (v + vec3(0, .33, .67))) : pal(tri(v * .8));
+  vec3 col = pl * (.35 + .65 * mix(1., l, .6)) * m;
+  float edge = smoothstep(.2, .9, length(sobel(vUv, 1.)));
+  o = vec4(min(col + edge * (uCamCol > .5 ? vec3(1) : pal(.95)) * (.35 + uPulse * .5), 1.), 1);
+}` },
+
+{ name: 'Nebula Fill', fs: `
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + 1.), f.x), f.y); }
+void main(){
+  vec3 c = camL(vUv, 0.); float m = obj(c), l = expo(luma(c), meanL());
+  vec2 asp = vec2(uRes.x / uRes.y, 1.), p = (vUv - .5) * asp;
+  vec2 q = p * 3. + uT * .08;
+  float n = vn(q) * .55 + vn(q * 2.3 - uT * .1) * .3 + vn(q * 5.1 + uT * .15) * .15;
+  vec3 neb = uCamCol > .5 ? mix(vec3(.12, .02, .35), vec3(.95, .25, .55), n) + vec3(0, .3, .5) * pow(vn(q * 1.7 + 9.), 2.) : pal(.1 + n * .7);
+  float stars = 0.;
+  for (int k = 0; k < 3; k++) {                                                            // estrelas voando para fora, só dentro do objeto
+    float z = fract(uFlow * .12 + float(k) / 3.);
+    vec2 sp = p / (.15 + z * 1.6) * (14. + uD * 24.) + float(k) * 17.;
+    vec2 id = floor(sp), f = fract(sp) - .5;
+    stars += step(.9, h21(id)) * smoothstep(.22, .0, length(f)) * smoothstep(0., .3, z) * (1. + uPulse * 2.);
+  }
+  float edge = smoothstep(.2, .9, length(sobel(vUv, 1.)));
+  o = vec4(min((neb * (.3 + n) * (.5 + l * .6) + stars) * m + edge * neb * (.6 + uK), 1.), 1);
+}` },
+
+{ name: 'Slice Explode', fs: `
+void main(){
+  float n = floor(6. + uD * 34.);
+  float vert = step(1., mod(floor(uSeed), 2.)) * step(.5, uK);                             // alterna entre fatias deitadas e em pé
+  float axis = mix(vUv.y, vUv.x, vert), id = floor(axis * n);
+  float amp = uK * (.015 + .25 * exp(-uBeatAge * 4.) + uBass * .03);
+  float sh = (mod(id, 2.) * 2. - 1.) * amp * (.4 + h21(vec2(id, floor(uSeed))));
+  vec2 uv = vUv - (vert > .5 ? vec2(0, sh) : vec2(sh, 0));
+  if (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.) { o = vec4(0, 0, 0, 1); return; }
+  float gap = step(.04 + amp * .6, fract(axis * n));
+  vec3 c = camL(uv, 0.); float m = obj(c);
+  vec3 col = (uCamCol > .5 ? c : pal(.2 + expo(luma(c), meanL()) * .8)) * m;
+  o = vec4(col * gap, 1);
+}` },
+
+{ name: 'Mirror Floor', fs: `
+void main(){
+  float hz = .3;
+  vec2 uv; float fade = 1.;
+  if (vUv.y >= hz) uv = vec2(vUv.x, (vUv.y - hz) / (1. - hz));
+  else {                                                                                   // chão molhado refletindo o objeto
+    float d = hz - vUv.y;
+    uv = vec2(vUv.x, d / (1. - hz));
+    uv.x += sin(d * 140. / (.3 + d * 3.) - uT * 4.) * d * (.02 + .09 * uK) * (1. + uPulse + uBass);
+    fade = clamp(1. - d / hz * .8, 0., 1.) * .7;
+  }
+  vec3 c = camL(uv, vUv.y < hz ? (hz - vUv.y) * 8. * uD : 0.);
+  vec3 col = (uCamCol > .5 ? c : pal(.2 + expo(luma(c), meanL()) * .8)) * obj(c) * fade;
+  if (vUv.y < hz) {
+    float d = hz - vUv.y;
+    float gl = step(.985 - uHigh * .02, fract(1.4 / (d + .06) - uFlow * .6)) * .25 * d / hz;
+    col += (uCamCol > .5 ? vec3(.25, .55, 1) : pal(.7)) * gl;
+  }
+  o = vec4(col, 1);
+}` },
+
+{ name: 'Laser Web', fs: `
+void main(){
+  vec3 c = camL(vUv, 0.); float m = obj(c);
+  vec3 col = (uCamCol > .5 ? c : pal(.2 + expo(luma(c), meanL()) * .6)) * m * (.75 - .3 * uK);
+  vec2 asp = vec2(uRes.x / uRes.y, 1.);
+  for (int e = 0; e < 3; e++) {                                                            // três canhões passeando pela tela
+    float fe = float(e);
+    vec2 src = vec2(.5) + vec2(sin(uT * (.31 + fe * .17) + fe * 2.1), cos(uT * (.23 + fe * .11) + fe * 4.)) * .48;
+    vec2 d = (vUv - src) * asp; float len = length(d);
+    float n = 20. + floor(uD * 70.);
+    float a = atan(d.y, d.x) / 6.28318 * n + uT * (.6 + fe * .3);
+    float ray = floor(a), fr = abs(fract(a) - .5) * len * 6.28318 / n * uRes.y;
+    float beam_ = smoothstep(2.2 * uRes.x / 1280., 0., fr) * step(.6 - uPulse * .25, h21(vec2(ray, fe + floor(uT * 5.))));
+    float hit = 0.;
+    for (int k = 1; k <= 8; k++) hit = max(hit, obj(textureLod(uCam, mix(vUv, src, float(k) / 9.), 3.).rgb));   // o raio nasce no objeto
+    vec3 lc = uCamCol > .5 ? .55 + .45 * cos(fe * 2.1 + vec3(0, 2.1, 4.2)) : pal(.4 + fe * .25);
+    col += lc * beam_ * hit * (1. - m * .6) * (.45 + .55 * uK);
+  }
+  o = vec4(min(col, 1.), 1);
+}` },
+
+{ name: 'Bubbles', fs: `
+void main(){
+  float cs = uRes.x / floor(20. + uD * 55.);
+  vec2 g = gl_FragCoord.xy / cs;
+  vec3 col = vec3(0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 a = floor(g) + vec2(x, y); float h = h21(a);
+    vec2 p = a + .5 + .3 * vec2(sin(uT * (1. + h) + h * 6.28), cos(uT * .8 + h21(a + 3.) * 6.28));
+    vec3 ca = textureLod(uCam, p * cs / uRes, cellLod(cs)).rgb; float m = obj(ca);
+    if (m < .05) continue;
+    float l = expo(luma(ca), meanL());
+    float r = (.25 + l * .55 + h * .15) * m * (1. + uPulse * uK * .6 + uBass * .25);
+    float d = length(g - p);
+    float disc = smoothstep(r + 1.5 / cs, r - 1.5 / cs, d);
+    float rim = smoothstep(.45, 1., d / r) * disc;
+    float spec = smoothstep(r * .3, 0., length(g - p - vec2(-.3, .35) * r));
+    vec3 tint = uCamCol > .5 ? min(ca * 1.5, 1.) : pal(.3 + l * .65);
+    col = col * (1. - disc * .35) + tint * (rim * .9 + disc * (.3 - .2 * uK)) + spec * disc * .6;
+  }
+  o = vec4(min(col, 1.), 1);
+}` },
+
+{ name: 'EQ Fill', fs: `
+void main(){
+  float cols = floor(16. + uD * 64.), col_ = floor(vUv.x * cols), rows = floor(cols * uRes.y / uRes.x);
+  float row = floor(vUv.y * rows);
+  vec2 uv = (vec2(col_, row) + .5) / vec2(cols, rows);
+  vec3 c = camL(uv, cellLod(uRes.x / cols)); float m = step(.5, obj(c));
+  float band = col_ / cols;
+  float a = band < .33 ? uBass : band < .66 ? uMid : uHigh;
+  float lv = clamp(.2 + a * (.7 + uK * .6) + .25 * sin(uT * (2. + h21(vec2(col_, 1.)) * 4.) + col_) + uPulse * .3, .05, 1.);
+  float h = row / rows;
+  float lit = step(h, lv);                                                                 // barras sobem dentro do objeto
+  float peak = step(abs(h - min(lv + .12, .97)), .5 / rows);
+  vec2 f = fract(vUv * vec2(cols, rows));
+  float led = step(.1, f.x) * step(f.x, .9) * step(.15, f.y) * step(f.y, .85);
+  vec3 tint = uCamCol > .5 ? min(c * 1.6, 1.) : pal(.2 + h * .75);
+  o = vec4((tint * (lit + (1. - lit) * .12) + peak * vec3(1)) * led * m, 1);
+}` },
+{ name: 'Blob Tracker', fs: HUD_GLSL + `
+void main(){
+  vec2 P = gl_FragCoord.xy; float s = uRes.x / 1280.;
+  vec3 c = camL(vUv, 0.);
+  vec3 col = (uCamCol > .5 ? c : pal(expo(luma(c), meanL()) * .7)) * obj(c) * (.8 - .3 * uK);
+  vec3 ac = uCamCol > .5 ? vec3(1) : pal(.95);
+  float n = floor(3. + uD * 3.), hud = 0., box = 0.;
+  vec4 prev = vec4(0), first = vec4(0);
+  for (float i = 0.; i < 6.; i++) {
+    if (i >= n) break;
+    float gx = i < 3. ? i : 5. - i, gy = i < 3. ? 1. : 0.;
+    vec2 lo = vec2(gx / 3., gy * .5) + .03;
+    vec4 a = anchor(i, lo, lo + vec2(.27, .44)); if (a.z < .5) continue;
+    vec2 p = a.xy * uRes, d = abs(P - p);
+    float hs = (9. + 26. * a.w + 8. * uPulse) * s;
+    box = max(box, ln(abs(max(d.x, d.y) - hs), .8 * s));
+    box = max(box, ln(length(P - p), 2.5 * s));
+    hud = max(hud, num(P - p - vec2(hs + 5. * s, 2. * s), 10. * s, a.x * 999., 3.));
+    hud = max(hud, num(P - p - vec2(hs + 5. * s, -19. * s), 10. * s, a.y * 999., 3.));
+    if (prev.z > .5) hud = max(hud, ln(sdSeg(P, prev.xy * uRes, p), .5 * s) * .7);
+    if (first.z < .5) first = a;
+    prev = a;
+  }
+  if (prev.z > .5) hud = max(hud, ln(sdSeg(P, prev.xy * uRes, first.xy * uRes), .5 * s) * .4);
+  o = vec4(min(mix(col, ac, max(box, hud)), 1.), 1);
+}` },
+
+{ name: 'Reticle Lock', fs: HUD_GLSL + `
+void main(){
+  vec2 P = gl_FragCoord.xy; float s = uRes.x / 1280.;
+  vec3 c = camL(vUv, 0.);
+  vec3 col = (uCamCol > .5 ? c : pal(expo(luma(c), meanL()) * .7)) * obj(c) * (.85 - .3 * uK);
+  float n = floor(2. + uD * 2.9);
+  for (float i = 0.; i < 4.; i++) {
+    if (i >= n) break;
+    float x0 = .05 + .9 * i / n;
+    vec4 a = anchor(i + 11., vec2(x0, .1), vec2(x0 + .9 / n, .9)); if (a.z < .5) continue;
+    vec2 d = P - a.xy * uRes; float r = length(d);
+    float R = (45. + 90. * a.w) * s * (1. + exp(-uBeatAge * 5.) * .5 * uK + uBass * .08);
+    float an = atan(d.y, d.x) / 6.28318;
+    vec3 ac = uCamCol > .5 ? (mod(i, 2.) < .5 ? vec3(1, .22, .18) : vec3(.2, 1, .75)) : pal(mod(i, 2.) < .5 ? .9 : .65);
+    float m = ln(abs(r - R), 1.3 * s) * step(.45, fract(an * 3. + uT * .35 * (mod(i, 2.) * 2. - 1.)));   // anel girando
+    m = max(m, ln(abs(r - R * .72), .6 * s) * step(.5, fract(an * 36. - uT)));
+    float ax = min(abs(d.x), abs(d.y));
+    m = max(m, ln(ax, .8 * s) * step(R * .85, r) * step(r, R * 1.3));                       // marcas N S L O
+    m = max(m, ln(ax, .5 * s) * step(r, R * .2));
+    float pct = 60. + floor(a.w * 39.);
+    m = max(m, num(d - vec2(R * .8, R * .8), 13. * s, pct, 2.));
+    m = max(m, ln(sdSeg(d, vec2(R * .71), vec2(R * .8)), .6 * s));
+    col = mix(col, ac, clamp(m, 0., 1.));
+  }
+  o = vec4(col, 1);
+}` },
+
+{ name: 'Zoom Inspector', fs: HUD_GLSL + `
+void main(){
+  vec2 P = gl_FragCoord.xy; float s = uRes.x / 1280.;
+  vec3 c = camL(vUv, 0.);
+  vec3 col = (uCamCol > .5 ? c : pal(expo(luma(c), meanL()) * .7)) * obj(c) * .7;
+  vec3 ac = uCamCol > .5 ? vec3(.3, .85, 1) : pal(.9);
+  vec2 sz = vec2(.2, .26) * (.8 + uD * .35);
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i);
+    vec4 a = anchor(fi + 23., vec2(.04 + fi * .31, .08), vec2(.34 + fi * .31, .92)); if (a.z < .5) continue;
+    vec2 pc = i == 0 ? vec2(.03, .97 - sz.y) : i == 1 ? vec2(.5 - sz.x * .5, .03) : vec2(.97 - sz.x, .97 - sz.y);
+    vec2 src = sz / (1.15 + uK * 1.6);                                                        // área ampliada
+    vec2 d = abs(P - a.xy * uRes) - src * uRes * .5;
+    col = mix(col, ac, ln(abs(max(d.x, d.y)), .8 * s));
+    vec2 from = a.xy * uRes, to = (pc + sz * .5) * uRes;
+    vec2 e = abs(P - to) - sz * uRes * .5;
+    float outside = step(0., max(d.x, d.y)) * step(0., max(e.x, e.y));
+    col = mix(col, ac, ln(sdSeg(P, from, to), .5 * s) * outside * .8);
+    vec2 q = (vUv - pc) / sz;
+    if (q.x >= 0. && q.x <= 1. && q.y >= 0. && q.y <= 1.) {
+      vec3 z = camL(a.xy + (q - .5) * src, 0.);
+      col = (uCamCol > .5 ? z : pal(expo(luma(z), meanL()))) * obj(z) * (mod(P.y, 3. * s) < s ? .7 : 1.15);
+      col = mix(col, ac, ln(min(abs(q.x - .5) * sz.x * uRes.x, abs(q.y - .5) * sz.y * uRes.y), .4 * s) * step(.32, max(abs(q.x - .5), abs(q.y - .5))));
+    }
+    col = mix(col, ac, ln(abs(max(e.x, e.y)), 1. * s));
+    col = mix(col, ac, num(P - pc * uRes - vec2(6. * s, 5. * s), 9. * s, fi * 100. + floor(a.w * 99.), 3.));
+  }
+  o = vec4(min(col, 1.), 1);
+}` },
+
+{ name: 'Scan Metrics', fs: HUD_GLSL + `
+void main(){
+  vec2 P = gl_FragCoord.xy; float s = uRes.x / 1280.;
+  vec3 c = camL(vUv, 0.);
+  float edge = smoothstep(.15, .7, length(sobel(vUv, 1.)));
+  vec3 ac = uCamCol > .5 ? vec3(1, .75, .15) : pal(.9);
+  vec3 col = (uCamCol > .5 ? c : pal(expo(luma(c), meanL()) * .7)) * obj(c) * (.7 - .45 * uK) + (uCamCol > .5 ? min(c * 1.8 + .25, 1.) : pal(.65)) * edge;
+  float bw = (6. + (1. - uD) * 14.) * s;
+  float hx = 0., hy = 0., bx = (floor(P.x / bw) + .5) * bw / uRes.x, by = (floor(P.y / bw) + .5) * bw / uRes.y;
+  for (int k = 0; k < 20; k++) {                                                            // perfil do objeto por coluna e por linha
+    float t = (float(k) + .5) / 20.;
+    hx += obj(textureLod(uCam, vec2(bx, t), 3.).rgb);
+    hy += obj(textureLod(uCam, vec2(t, by), 3.).rgb);
+  }
+  hx /= 20.; hy /= 20.;
+  float gx = step(1.5 * s, mod(P.x, bw)), gy = step(1.5 * s, mod(P.y, bw));
+  float hist = max(step(P.y, hx * uRes.y * (.2 + uPulse * .06)) * gx, step(P.x, hy * uRes.x * (.11 + uPulse * .03)) * gy);
+  col = mix(col, ac, hist * .75);
+  float minor = 16. * s, tick = step(mod(P.x, minor), 1.2 * s) * step(uRes.y - P.y, (mod(P.x, minor * 5.) < minor ? 14. : 7.) * s);
+  tick = max(tick, step(mod(P.y, minor), 1.2 * s) * step(uRes.x - P.x, (mod(P.y, minor * 5.) < minor ? 14. : 7.) * s));
+  vec2 cur = vec2(.5 + sin(uT * .43) * .34, .5 + cos(uT * .31) * .3) * uRes;                // cursor medindo
+  float cross = max(ln(abs(P.x - cur.x), .5 * s), ln(abs(P.y - cur.y), .5 * s)) * step(.5, fract((P.x + P.y) / (10. * s)));
+  float txt = max(num(P - cur - vec2(8. * s, 8. * s), 10. * s, cur.x / uRes.x * 999., 3.),
+                  num(P - cur - vec2(8. * s, -24. * s), 10. * s, cur.y / uRes.y * 999., 3.));
+  col = mix(col, ac, max(max(tick * .8, cross * .7), txt));
+  o = vec4(min(col, 1.), 1);
+}` },
+
+{ name: 'Mesh Lock', fs: HUD_GLSL + `
+vec2 vert(vec2 id, float cs){   // vértice da malha (grade triangular) com leve tremor
+  vec2 p = vec2(id.x + mod(id.y, 2.) * .5, id.y * .866);
+  return (p + (vec2(h21(id), h21(id + 9.)) - .5) * .3 + .04 * vec2(sin(uT * 3. + h21(id) * 6.), cos(uT * 2.6 + id.x))) * cs;
+}
+void main(){
+  vec2 P = gl_FragCoord.xy; float s = uRes.x / 1280.;
+  float cs = uRes.x / floor(18. + uD * 40.);
+  float row = floor(P.y / (cs * .866)), column = floor(P.x / cs - mod(row, 2.) * .5);
+  float wire = 0., dots = 0.;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 id = vec2(column + float(x), row + float(y));
+    vec2 a = vert(id, cs);
+    if (obj(textureLod(uCam, a / uRes, 2.).rgb) < .5) continue;
+    dots = max(dots, ln(length(P - a), (1.8 + 2.5 * uPulse * uK) * s));
+    float sh = mod(id.y, 2.);
+    for (int k = 0; k < 3; k++) {
+      vec2 nb = id + (k == 0 ? vec2(1, 0) : k == 1 ? vec2(sh, 1) : vec2(sh - 1., 1));
+      vec2 b = vert(nb, cs);
+      if (obj(textureLod(uCam, b / uRes, 2.).rgb) < .5) continue;
+      wire = max(wire, ln(sdSeg(P, a, b), .5 * s));
+    }
+  }
+  vec3 c = camL(vUv, 0.); float m = obj(c);
+  float scanY = fract(uFlow * .09), band = exp(-abs(vUv.y - scanY) * 22.);
+  vec3 ac = uCamCol > .5 ? vec3(.35, 1, .9) : pal(.85);
+  vec3 col = (uCamCol > .5 ? c : pal(expo(luma(c), meanL()) * .6)) * m * (.6 - .35 * uK + band * .5);
+  col += ac * (wire * (.45 + band * 1.2 + uPulse * .4) + dots);
+  col += ac * ln(abs(P.y - scanY * uRes.y), 1. * s) * .8;
+  vec4 t = anchor(41., vec2(.15), vec2(.85));                                                                     // moldura no alvo principal
+  if (t.z > .5) {
+    vec2 q = abs(P - t.xy * uRes); float hs = (40. + 110. * t.w) * s;
+    float br = ln(abs(max(q.x, q.y) - hs), 1.2 * s) * step(hs * .6, min(q.x, q.y));
+    br = max(br, num(P - t.xy * uRes - vec2(-hs, hs + 4. * s), 10. * s, 1000. + floor(t.x * 999.) + floor(uT * 8.), 4.));
+    col = mix(col, ac, br);
+  }
+  o = vec4(min(col, 1.), 1);
 }` },
 ];
 
