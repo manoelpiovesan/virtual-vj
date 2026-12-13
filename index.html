@@ -3071,6 +3071,86 @@ void main(){
   }
   o = vec4(min(col, 1.), 1);
 }` },
+{ name: 'Brick Handheld', fs: `
+void main(){
+  float px = uRes.x / floor(56. + uD * 100.);
+  vec2 cell = floor(gl_FragCoord.xy / px), f = fract(gl_FragCoord.xy / px) - .5;
+  vec3 c = camL((cell + .5) * px / uRes, cellLod(px));
+  float m = step(.5, obj(c));
+  float l = clamp(pow(luma(c) * uExp, .8) * 1.1 * (1. + uPulse * .5 * uK), 0., 1.);
+  vec2 b = mod(cell, 2.);
+  float th = (b.x * 2. + b.y * 3. - b.x * b.y * 4.) / 4. * .6 + .12;
+  float d = max(abs(f.x), abs(f.y));
+  float brick = max(step(d, .43) * step(.3, d), step(d, .18));                             // moldura + miolo, como no brick game
+  vec3 ink = uCamCol > .5 ? vec3(.66, .78, .58) : pal(.35 + l * .55);
+  o = vec4(ink * brick * m * mix(.16, 1., step(th, l)), 1);                                // segmento apagado fica como "fantasma"
+}` },
+
+{ name: 'Virtual Red', fs: `
+float tone(vec2 cell, float px){
+  vec3 c = camL((cell + .5) * px / uRes, cellLod(px));
+  vec2 b = mod(cell, 2.);
+  float d = (b.x * 2. + b.y * 3. - b.x * b.y * 4.) / 4.;
+  float l = clamp(pow(luma(c) * uExp, .85) * 1.1, 0., 1.) * obj(c);
+  return clamp(floor(l * 2.6 + d * .9 + .2 * obj(c)), 0., 3.) / 3.;
+}
+void main(){
+  float px = uRes.x / floor(150. + uD * 230.);
+  vec2 cell = floor(gl_FragCoord.xy / px), f = fract(gl_FragCoord.xy / px);
+  float shift = floor(2. + uK * 6. + uPulse * uK * 10.);
+  float front = tone(cell, px), back = tone(cell + vec2(shift, 0), px) * .34;              // segunda camada ao fundo: sensação de 3D
+  float l = front > 0. ? front : back;
+  vec3 col = uCamCol > .5 ? vec3(1, .07, .04) * l : pal(l) * step(.01, l);
+  o = vec4(col * step(.22, f.y) * (1. + uPulse * .25), 1);                                 // linhas do visor
+}` },
+
+{ name: 'VFD Display', fs: `
+void main(){
+  float px = uRes.x / floor(90. + uD * 150.);
+  vec2 cell = floor(gl_FragCoord.xy / px), f = fract(gl_FragCoord.xy / px) - .5;
+  vec3 c = camL((cell + .5) * px / uRes, cellLod(px));
+  float l = clamp(pow(luma(c) * uExp, .9) * 1.15 * (1. + uPulse * .35 * uK), 0., 1.) * obj(c);
+  float lv = floor(l * 3. + .65 * obj(c)) / 3.;
+  float dotm = smoothstep(.46, .34, max(abs(f.x), abs(f.y * 1.15)));
+  vec3 teal = uCamCol > .5 ? vec3(.3, 1, .85) : pal(.55), hot = uCamCol > .5 ? vec3(1, .55, .15) : pal(.92);
+  vec3 ink = mix(teal, hot, step(.99, lv));                                                // os picos acendem em outra cor
+  vec3 g = textureLod(uCam, vUv, 4.).rgb;
+  float glow = clamp(luma(g) * uExp, 0., 1.) * obj(g) * (.12 + .3 * uK);                   // brilho do tubo em volta
+  float wire = 1. - .35 * step(mod(gl_FragCoord.x + gl_FragCoord.y, 7. * uRes.x / 1280.), 1.);
+  o = vec4(min((ink * lv * dotm + teal * glow) * wire, 1.), 1);
+}` },
+
+{ name: 'Plasma Panel', fb: true, fs: `
+void main(){
+  float px = uRes.x / floor(100. + uD * 160.);
+  vec2 cell = floor(gl_FragCoord.xy / px), f = fract(gl_FragCoord.xy / px) - .5;
+  vec3 c = camL((cell + .5) * px / uRes, cellLod(px));
+  float l = clamp(pow(luma(c) * uExp, .9) * 1.15 * (1. + uPulse * .3 * uK), 0., 1.) * obj(c);
+  float lv = floor(l * 6. + .9 * obj(c)) / 6.;
+  float d = length(f);
+  float dotm = smoothstep(.5, .28, d) + smoothstep(.75, .2, d) * .25 * lv;                 // gás aceso, com halo
+  vec3 ink = uCamCol > .5 ? mix(vec3(1, .28, .0), vec3(1, .72, .25), lv * lv) : pal(.3 + lv * .65);
+  vec3 cur = min(ink * lv * dotm, 1.);
+  vec3 prev = max(texture(uPrev, vUv).rgb * (.45 + .42 * uK) - 2. / 255., 0.);             // persistência da tela
+  o = vec4(max(cur, prev), 1);
+}` },
+
+{ name: 'Color Handheld', fs: `
+void main(){
+  float px = uRes.x / floor(90. + uD * 150.);
+  vec2 cell = floor(gl_FragCoord.xy / px), f = fract(gl_FragCoord.xy / px);
+  vec3 c = camL((cell + .5) * px / uRes, cellLod(px));
+  vec2 b = mod(cell, 2.);
+  float d = (b.x * 2. + b.y * 3. - b.x * b.y * 4.) / 4. - .375;
+  float m = obj(c);
+  vec3 v = uCamCol > .5 ? clamp(c * uExp * 1.15, 0., 1.) : pal(expo(luma(c), meanL()));
+  v = clamp(floor(v * 4. + .5 + d) / 4. * (1. + uPulse * .3 * uK), 0., 1.) * m;            // poucas cores, como num portátil colorido
+  float third = floor(f.x * 3.);
+  vec3 sub = third < .5 ? vec3(1, .2, .2) : third < 1.5 ? vec3(.2, 1, .2) : vec3(.25, .25, 1);
+  vec3 stripes = mix(vec3(1), sub * 1.7, .25 + .6 * uK);                                   // subpixels RGB do LCD
+  float grid = step(.1, f.x) * step(.12, f.y);
+  o = vec4(min(v * stripes * grid, 1.), 1);
+}` },
 ];
 
 /* ---------- engine WebGL2 ---------- */

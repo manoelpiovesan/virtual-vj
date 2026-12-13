@@ -2,7 +2,7 @@
 
 # Virtual VJ
 
-**Virtual VJ** turns your webcam and the music into live DJ visuals on a projector — 113 GPU styles, BPM-synced strobe, MIDI Learn. No install.
+**Virtual VJ** turns your webcam and the music into live DJ visuals on a projector — 118 GPU styles, BPM-synced strobe, MIDI Learn. No install.
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-online-ffd60a?style=for-the-badge&logo=githubpages&logoColor=black)](https://manoelpiovesan.github.io/virtual-vj/)
 [![Pages](https://img.shields.io/github/deployments/manoelpiovesan/virtual-vj/github-pages?style=for-the-badge&label=pages&logo=github)](https://github.com/manoelpiovesan/virtual-vj/actions)
@@ -27,8 +27,8 @@
 
 ## Features
 
-- **113 styles**: ASCII, digital rain, neon edges, neon bloom, neon chroma, glitch, tunnel, VHS, pop art, terminal, hex dump, ANSI, infinite feedback, datamosh, terrain, contour map, hex mosaic, stained glass, oscilloscope, Lissajous, LED wall, video wall, tiny planet, op art, zoom blur, cel shade, pixel sort, starfield, synthwave, hologram, droste, shatter, night vision, block glitch…
-- **Made for black-background loops**: CGA DOS, Teletext, Braille, Code Object, Echo Trails, Fire Aura, Electric Arc, Aura Rings, Laser Scan, Clone Burst, Light Rays, Signal Tear, Pixel Dust, Edge ASCII, Extrude 3D, Shockwave, Mandala, Light Drip, Sparks, Liquid Chrome, Constellation, Anaglyph 3D, Neon Stripes, Pocket LCD, ZX Clash, DOS Windows, Circuit Board, Target HUD, Barcode, Voxels, Point Cloud, Plasma Fill, Nebula Fill, Slice Explode, Mirror Floor, Laser Web, Bubbles, EQ Fill, Blob Tracker, Reticle Lock, Zoom Inspector, Scan Metrics and Mesh Lock keep black black and act on the object (tune with Threshold and Exposure)
+- **118 styles**: ASCII, digital rain, neon edges, neon bloom, neon chroma, glitch, tunnel, VHS, pop art, terminal, hex dump, ANSI, infinite feedback, datamosh, terrain, contour map, hex mosaic, stained glass, oscilloscope, Lissajous, LED wall, video wall, tiny planet, op art, zoom blur, cel shade, pixel sort, starfield, synthwave, hologram, droste, shatter, night vision, block glitch…
+- **Made for black-background loops**: CGA DOS, Teletext, Braille, Code Object, Echo Trails, Fire Aura, Electric Arc, Aura Rings, Laser Scan, Clone Burst, Light Rays, Signal Tear, Pixel Dust, Edge ASCII, Extrude 3D, Shockwave, Mandala, Light Drip, Sparks, Liquid Chrome, Constellation, Anaglyph 3D, Neon Stripes, Pocket LCD, ZX Clash, DOS Windows, Circuit Board, Target HUD, Barcode, Voxels, Point Cloud, Plasma Fill, Nebula Fill, Slice Explode, Mirror Floor, Laser Web, Bubbles, EQ Fill, Blob Tracker, Reticle Lock, Zoom Inspector, Scan Metrics, Mesh Lock, Brick Handheld, Virtual Red, VFD Display, Plasma Panel and Color Handheld keep black black and act on the object (tune with Threshold and Exposure)
 - **24 scenes, each with its own background**: click an empty slot to add a scene and pick its background (webcam, abstract shapes, a video or image file, or animated text), set it up live, and save it together with the style, image controls, colors and logo. Recall it with one click or a MIDI pad; ◀ ▶ (next to the Scenes), the arrow keys and auto-switch cycle the saved scenes
 - **21 color gradings**: Matrix, Neon, Fire, Ice, Rainbow, White, Sunset, Vaporwave, Cyberpunk, Teal & Orange, Toxic, Lava, Ocean, Blacklight, Infrared, Pastel, Blood, Gold, Sepia, Noir red and the real camera colors, with hue shift and animated colors
 - **Scene collections**: up to 12 named sets of 24 scenes each, switched with one click (or a MIDI pad) on the tabs above the slots; rename, add and delete them there
