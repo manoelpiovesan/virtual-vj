@@ -139,7 +139,7 @@ Escolha **Text**, digite o texto (nome do DJ, da festa, uma palavra para o drop�
 
 O vídeo roda em **loop** e passa pelos efeitos no lugar da câmera; a imagem é ampliada para preencher o quadro. O arquivo fica **guardado junto com a cena** (você pode apagar o original), e a janela do projetor recebe o fundo da cena ativa. Para trocar de clipe ao vivo, basta chamar outra cena (e cada cena é mapeável no MIDI Learn, então um pad troca de clipe).
 
-**Tamanho e posição** (no painel *File* da cena; para mudar depois, o **⚙** da cena): **Size** vai de 10% a 200% e **Position X/Y** move o vídeo ou a imagem; o que ficar fora do quadro dele fica preto (os efeitos passam por cima do conjunto). Duplo clique num controle volta ao padrão. Cada cena guarda os seus, e os três podem ir para knobs no MIDI Learn. O **Mirror** da barra também espelha o vídeo e a imagem.
+**Tamanho e posição** (no painel *File* da cena; para mudar depois, o **⚙** da cena): **Size** vai de 10% a 200% e **Position X/Y** move o vídeo ou a imagem; o que ficar fora do quadro dele fica preto (os efeitos passam por cima do conjunto). A 100% o arquivo cobre o quadro, e o **Position** percorre as partes que ficaram de fora (num vídeo vertical, o topo e a base). Diminuindo o **Size** você vê mais dele: um vídeo vertical 9:16 aparece inteiro em 32%. Duplo clique num controle volta ao padrão. Cada cena guarda os seus, e os três podem ir para knobs no MIDI Learn. O **Mirror** da barra também espelha o vídeo e a imagem.
 
 ## Imagem / logo por cima
 
@@ -167,7 +167,7 @@ Todos os efeitos rodam na **placa de vídeo** (WebGL2). O processador fica livre
 
 - O indicador **gpu** na barra de status mostra qual placa está sendo usada. Ele deve mostrar **NVIDIA**. Se mostrar *Intel*, vá em **Configurações do Windows → Sistema → Tela → Elementos gráficos**, adicione o Chrome (ou Edge) e escolha **Alto desempenho**.
 - **FPS limit = 30** deixa ainda mais folga para o rekordbox, e para projeção costuma ser suficiente.
-- Desmarque **Panel preview** durante o show, para a GPU desenhar uma imagem só.
+- Desmarque **Panel preview** durante o show, para a GPU desenhar uma imagem só. A prévia some e os slots de cenas passam a ocupar o centro, com miniaturas grandes.
 - A câmera só é enviada à placa de vídeo quando chega um quadro novo.
 
 ## Dicas
