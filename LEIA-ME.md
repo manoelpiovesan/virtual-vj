@@ -15,7 +15,7 @@ Visuais ao vivo para DJ, gerados a partir da webcam e reagindo ao som. Não prec
 ## A tela do painel
 
 - **Styles** (à esquerda): a galeria, como a caixa de ferramentas do Paint.
-- **Centro**: a prévia do que está no projetor, com as 24 cenas logo abaixo. A prévia se ajusta ao espaço que sobra, então a prévia e as cenas aparecem juntas, sem rolagem.
+- **Centro**: a prévia do que está no projetor, com as 24 cenas logo abaixo. A prévia se ajusta ao espaço que sobra, então a prévia e as cenas aparecem juntas, sem rolagem. Arraste a **alça** entre a prévia e as cenas para diminuir a prévia: os slots crescem e ocupam o espaço. O tamanho fica lembrado; duplo clique na alça (ou arrastar até embaixo) volta ao automático.
 - **Direita**: os ajustes *Visual*, *MIDI*, *Audio*, *Video & performance* e *Image / logo*. Clique no título de uma seção (ou use Enter/Espaço nele) para **recolher ou expandir**; o que você recolheu fica lembrado.
 - **Embaixo**: a caixa de cores com as paletas, o controle *Hue* e a barra de status (camera, audio, output, gpu, midi).
 - A barra de cima cabe numa linha só e **não troca mais de efeito**: a troca é toda pelas **cenas** (os botões ◀ ▶ ficam ao lado do título *Scenes*, embaixo da prévia). Em janelas mais estreitas ela esconde as teclas dos botões.
@@ -59,7 +59,8 @@ Visuais ao vivo para DJ, gerados a partir da webcam e reagindo ao som. Não prec
 - **Transição entre cenas**: no seletor **Transition**, acima dos slots, escolha *Cut* (corte seco, o padrão), *Fade*, *Dip to black*, *White flash*, *Wipe*, *Slide*, *Zoom*, *Circle*, *Blur* ou *Random* (sorteia a cada troca). O controle ao lado é a duração (0,15 a 2 s, mapeável no MIDI Learn). Vale para cliques, ◀ ▶, teclado, MIDI e troca automática, na prévia e no projetor; o quadro antigo fica na tela até o fundo da nova cena carregar.
   - **O que entra na cena**: o tipo de fundo com as configurações dele (formas, texto ou o arquivo de vídeo/imagem), o estilo, Intensity, Detail, Exposure, Contrast e Threshold, paleta, Hue, Animated colors, Mirror, Flash on beat, o botão No FX e a imagem/logo (a imagem em si, tamanho, posição, opacidade e modo).
   - **O que não entra**: câmera/microfone/BPM, resolução, calibração do projetor (Keystone), Blackout e o Strobe manual.
-  - Ao passar o mouse numa cena aparecem três botões: **⚙** edita o fundo dela (a mesma janela de criação), **↻** sobrescreve a cena com o que está na tela agora e **✕** apaga. Arrastar uma cena sobre outra troca as duas de lugar. **clear** apaga todas.
+  - Cada cena pode ter um **nome** (campo *Name* na janela da cena; para renomear, use o **lápis**). A miniatura mostra só o nome; sem nome, mostra o nome do efeito.
+  - Ao passar o mouse numa cena aparecem três botões na base dela: o **lápis** edita o fundo (a mesma janela de criação), o **disquete** sobrescreve a cena com o que está na tela agora e a **lixeira** apaga (os dois pedem confirmação). Arrastar uma cena sobre outra troca as duas de lugar. **clear** apaga todas.
   - As setas ◀ ▶ e o **Switch every** passam a percorrer só as cenas salvas, na ordem dos slots. Sem nenhuma cena salva, eles voltam a trocar de estilo.
   - Cada slot é mapeável no MIDI Learn: um pad chama a cena. Num slot vazio o pad não faz nada.
   - O arquivo de cada cena fica guardado junto com ela. Quem usava os antigos **6 slots de vídeo** não perde nada: cada cena que usava um deles ganha o próprio arquivo automaticamente (os pads mapeados nesses slots precisam ser mapeados de novo, agora nas cenas).
@@ -104,7 +105,7 @@ Na aba **Mask** você mostra só uma região da projeção e o **resto fica pret
 
 ## O fundo de cada cena
 
-O fundo não é mais uma opção do menu lateral: **cada cena tem o próprio**. Ao clicar num slot vazio (ou no **⚙** de uma cena salva), a janela da cena mostra os quatro tipos:
+O fundo não é mais uma opção do menu lateral: **cada cena tem o próprio**. Ao clicar num slot vazio (ou no **lápis** de uma cena salva), a janela da cena mostra os quatro tipos:
 
 - **Webcam**: a câmera ao vivo (a câmera usada é a escolhida em *Video & performance*).
 - **Abstract shapes**: formas geométricas desenhadas só com as arestas.
@@ -139,11 +140,11 @@ Escolha **Text**, digite o texto (nome do DJ, da festa, uma palavra para o drop�
 
 O vídeo roda em **loop** e passa pelos efeitos no lugar da câmera; a imagem é ampliada para preencher o quadro. O arquivo fica **guardado junto com a cena** (você pode apagar o original), e a janela do projetor recebe o fundo da cena ativa. Para trocar de clipe ao vivo, basta chamar outra cena (e cada cena é mapeável no MIDI Learn, então um pad troca de clipe).
 
-**Tamanho e posição** (no painel *File* da cena; para mudar depois, o **⚙** da cena): **Size** vai de 10% a 200% e **Position X/Y** move o vídeo ou a imagem; o que ficar fora do quadro dele fica preto (os efeitos passam por cima do conjunto). A 100% o arquivo cobre o quadro, e o **Position** percorre as partes que ficaram de fora (num vídeo vertical, o topo e a base). Diminuindo o **Size** você vê mais dele: um vídeo vertical 9:16 aparece inteiro em 32%. Duplo clique num controle volta ao padrão. Cada cena guarda os seus, e os três podem ir para knobs no MIDI Learn. O **Mirror** da barra também espelha o vídeo e a imagem.
+**Tamanho e posição** (no painel *File* da cena; para mudar depois, o **lápis** da cena): **Size** vai de 10% a 200% e **Position X/Y** move o vídeo ou a imagem; o que ficar fora do quadro dele fica preto (os efeitos passam por cima do conjunto). A 100% o arquivo cobre o quadro, e o **Position** percorre as partes que ficaram de fora (num vídeo vertical, o topo e a base). Diminuindo o **Size** você vê mais dele: um vídeo vertical 9:16 aparece inteiro em 32%. Duplo clique num controle volta ao padrão. Cada cena guarda os seus, e os três podem ir para knobs no MIDI Learn. O **Mirror** da barra também espelha o vídeo e a imagem.
 
 ## Imagem / logo por cima
 
-No painel **Image / logo**, clique em **Load…** (ou arraste o arquivo para a janela) e escolha um PNG, JPG, GIF ou WebP. A imagem fica salva para as próximas vezes.
+No painel **Image / logo**, clique em **Load…** (ou arraste o arquivo para a janela) e escolha um PNG, JPG, GIF ou WebP. A imagem fica salva para as próximas vezes. O **Mirror** da barra também espelha o logo (a posição dele não muda); se o logo tiver letras, desligue o Mirror para lê-las normalmente.
 
 - **On top of effects**: a imagem aparece nítida sobre o visual. Com **Pulse on beat**, ela cresce um pouco em cada batida.
 - **Into the camera (gets the effect)**: a imagem é misturada à câmera *antes* do efeito, então o logo também vira ASCII, glitch, feedback…

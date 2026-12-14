@@ -130,31 +130,37 @@ input[type=range]::-moz-range-thumb{width:10px;height:20px;background:var(--y);b
 .slot .ph{font-family:var(--px);font-size:18px;color:var(--mut);opacity:.6}
 .slot .lbl{position:absolute;left:0;right:0;bottom:0;z-index:1;font-family:var(--px);font-size:8px;line-height:1.25;color:#fff;background:linear-gradient(transparent,#000c);
   padding:8px 4px 2px;text-align:center;overflow:hidden}
-.slot .lbl b,.slot .lbl i{display:block;font-weight:400;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.slot .lbl i{color:var(--c);font-size:7px}
-.slot .upd{position:absolute;top:2px;right:19px;z-index:2;width:15px;height:15px;display:none;align-items:center;justify-content:center;
-  background:var(--c);color:#000;border:1px solid #000;font-size:10px;font-weight:700}
-.slot.filled:hover .upd{display:flex}
+.slot .lbl b{display:block;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slot .sn{position:absolute;top:2px;left:2px;z-index:2;background:var(--c);color:#000;font-family:var(--px);font-size:8px;line-height:1.3;padding:0 3px;border:1px solid #000}
-.slot .rm{position:absolute;top:2px;right:2px;z-index:2;width:15px;height:15px;display:none;align-items:center;justify-content:center;
-  background:var(--r);color:#000;border:1px solid #000;font-size:10px;font-weight:700}
-.slot.filled:hover .rm{display:flex}
+/* ações do slot: barra na base, com os botões do tema; aparece ao passar o mouse */
+.slot .acts{position:absolute;left:3px;right:3px;bottom:3px;z-index:2;display:none;gap:3px}
+.slot.filled:hover .acts,.slot.filled:focus-within .acts{display:flex}
+.slot.filled:hover .lbl,.slot.filled:focus-within .lbl{visibility:hidden}
+.slots .slot .acts button{flex:1;min-width:0;height:18px;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.slot .acts svg{width:12px;height:12px;flex:none;pointer-events:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.slots .slot .acts button.rm:hover{background:var(--r);border-color:var(--r);color:#000;text-shadow:none}
 .slot.active{outline:3px solid var(--p);outline-offset:-3px}
 .slot.over{outline:3px solid var(--y);outline-offset:-3px}
-/* sem prévia (Settings → Panel preview): os slots tomam a área toda, com miniaturas grandes */
-.workspace.nopv .pvwrap{display:none}
-.workspace.nopv .slotbar{flex:1;min-height:0}
-.workspace.nopv .slots{flex:1;min-height:0;overflow:hidden;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-rows:max-content;align-content:center;justify-content:center;gap:10px;padding:3px 6px 6px 3px}   /* as colunas são calculadas em fitSlots(): todos os slots cabem na tela */
-.workspace.nopv .slot{height:auto;aspect-ratio:16/9}
-.workspace.nopv .slot img{opacity:1}
-.workspace.nopv .slot .ph{font-size:34px}
-.workspace.nopv .slot .lbl{font-size:12px;padding:18px 6px 5px}
-.workspace.nopv .slot .lbl i{font-size:10px}
-.workspace.nopv .slot .sn{font-size:12px;padding:1px 6px;top:4px;left:4px}
-.workspace.nopv .slot :is(.rm,.upd){width:26px;height:26px;font-size:15px;top:4px}
-.workspace.nopv .slot .rm{right:4px}
-.workspace.nopv .slot .upd{right:34px}
-.workspace.nopv .slot .upd.edt{right:64px}
+/* alça entre a prévia e as cenas: arrastar redimensiona a prévia, duplo clique volta ao automático */
+.split{flex:none;height:10px;margin:-8px 0;position:relative;z-index:3;display:flex;align-items:center;justify-content:center;cursor:row-resize;touch-action:none}
+.split::after{content:'';width:64px;height:4px;border-radius:2px;background:var(--mut);opacity:.5}
+.split:hover::after,.split:active::after{background:var(--y);opacity:1}
+/* sem prévia (Settings → Panel preview) ou com a prévia reduzida: os slots tomam o espaço que sobra, com miniaturas maiores */
+.workspace.nopv :is(.pvwrap,.split){display:none}
+.workspace:is(.nopv,.sized) .slotbar{flex:1 1 0;min-height:0}
+.workspace.sized .slotbar{min-height:100px}
+.workspace:is(.nopv,.sized) .slots{flex:1;min-height:0;overflow:hidden;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-rows:max-content;align-content:center;justify-content:center;gap:10px;padding:3px 6px 6px 3px}   /* as colunas são calculadas em fitSlots(): todos os slots cabem na tela */
+.workspace:is(.nopv,.sized) .slot{height:auto;aspect-ratio:16/9}
+.workspace:is(.nopv,.sized) .slot img{opacity:1}
+/* rótulos e botões grandes só quando o slot é grande (classe posta por fitSlots) */
+.slots.big .slot .ph{font-size:34px}
+.workspace .slots.big .slot .lbl{font-size:12px;padding:18px 6px 5px}
+.workspace .slots.big .slot .sn{font-size:12px;padding:1px 6px;top:4px;left:4px}
+/* slot grande: botões maiores e o nome da cena continua visível, acima deles */
+.slots.big .slot .acts{left:6px;right:6px;bottom:6px;gap:6px}
+.slots.big .slot .acts button{height:28px}
+.slots.big .slot .acts svg{width:16px;height:16px}
+.workspace .slots.big .slot.filled:hover .lbl,.workspace .slots.big .slot.filled:focus-within .lbl{visibility:visible;padding-bottom:40px}
 .card[draggable=true]{cursor:grab}.card:active{cursor:grabbing}
 
 /* propriedades */
@@ -265,7 +271,6 @@ dialog.scene .ft{gap:8px}
 .sc-pane{display:flex;flex-direction:column;gap:10px}
 .sc-file{display:flex;align-items:center;gap:10px;min-width:0}
 .sc-file .hint2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.slot .upd.edt{right:36px}
 button.small{padding:3px 9px;font-size:12px;box-shadow:2px 2px 0 #000}
 
 /* imagem sobreposta (logo) */
@@ -286,6 +291,7 @@ body.dropping .window{outline-color:var(--y);outline-style:dashed}
   .workspace{overflow:visible;flex:none}
   .pvwrap{container-type:normal;display:block;flex:none;min-height:0}   /* layout empilhado: a página rola, a prévia volta a seguir a largura */
   .pv{width:100%}
+  .split{display:none}
   .props{grid-column:1/-1;border-left:0;border-top:2px solid var(--lo);display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));align-items:start}
 }
 @media(max-width:760px){
@@ -355,8 +361,7 @@ html[data-flat] .pv .hdl{display:none}
 html[data-flat] :is(.slot,.vslot){background:var(--well);overflow:hidden}
 html[data-flat] :is(.slot,.vslot) .ph{font-family:var(--ui);font-weight:300}
 html[data-flat] .slot .lbl{font-family:var(--ui);font-size:9px}
-html[data-flat] :is(.slot .rm,.slot .upd,.vslot .vrm){border:0;border-radius:4px}
-html[data-flat] .slot .upd{background:var(--p);color:var(--on)}
+html[data-flat] .vslot .vrm{border:0;border-radius:4px}
 html[data-flat] :is(.slot,.vslot).active{outline:2px solid var(--p);outline-offset:-2px}
 html[data-flat] :is(.slot,.vslot).over{outline:2px dashed var(--y);outline-offset:-2px}
 /* cores e status */
@@ -559,6 +564,9 @@ html[data-flat][data-theme=crate] .title .ic{background:var(--p);width:8px;heigh
 html[data-flat][data-theme=crate] ::-webkit-scrollbar-thumb{background:var(--bd);background-clip:padding-box;border-radius:0}
 
 /* seletor de tema (dentro do modal) */
+dialog.ask{width:min(92vw,360px)}
+dialog.ask .msg{padding:16px;line-height:1.45;overflow-wrap:anywhere}
+dialog.ask .ft{gap:8px}
 dialog.settings{width:min(92vw,580px);max-width:none}
 .set-in{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .set-in h3{margin:0;font-family:var(--px);font-size:11px;font-weight:400;color:var(--y)}
@@ -657,8 +665,9 @@ body.out:fullscreen,body.out :fullscreen{cursor:none}
     <section class="pane">
       <div class="workspace">
         <div class="pvwrap"><div class="pv" title="Keys: 1–0, Shift+1–0 and Alt+1–0 pick a style · ← → step (full list under ?)"><div class="pvc"><canvas id="pv" width="480" height="270"></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><i class="hdl r"></i><i class="hdl b"></i><i class="hdl rb"></i></div></div>
+        <div class="split" role="separator" aria-orientation="horizontal" title="Drag to resize the preview · double-click to reset"></div>
         <div class="slotbar">
-          <div class="slot-h" title="Click an empty slot to add a scene (pick its background, then save) · click a scene to recall it · ⚙ edits its background · ↻ overwrites it with what is on screen · ✕ deletes · drag to reorder · ◀ ▶ and auto-switch cycle the saved scenes"><b>Scenes</b><div class="banks" id="banks" role="tablist" aria-label="Scene collections"></div><button class="mini" id="bankAdd" title="New collection" aria-label="New collection">+</button><button class="mini" id="bankRen" title="Rename this collection (or double-click its tab)" aria-label="Rename collection">✎</button><button class="mini" id="bankDel" title="Delete this collection" aria-label="Delete collection">✕</button><span class="scn-nav"><span class="trn" title="How one scene turns into the next">Transition <select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="black">Dip to black</option><option value="flash">White flash</option><option value="wipe">Wipe</option><option value="slide">Slide</option><option value="zoom">Zoom</option><option value="iris">Circle</option><option value="blur">Blur</option><option value="random">Random</option></select><input type="range" id="transTime" min=".15" max="2" step=".05" data-midi="transTime" data-label="Transition time" aria-label="Transition time"><output id="transTimeV"></output></span><button id="btnPrev" class="mini" data-midi="prev" data-label="Previous scene" aria-label="Previous scene" title="Previous scene (←)">◀</button><button id="btnNext" class="mini" data-midi="next" data-label="Next scene" aria-label="Next scene" title="Next scene (→)">▶</button></span><button id="btnScenesClear" class="mini" title="Delete all scenes">clear</button></div>
+          <div class="slot-h" title="Click an empty slot to add a scene (pick its background, then save) · click a scene to recall it · hover a scene to edit its background, overwrite it with what is on screen or delete it · drag to reorder · ◀ ▶ and auto-switch cycle the saved scenes"><b>Scenes</b><div class="banks" id="banks" role="tablist" aria-label="Scene collections"></div><button class="mini" id="bankAdd" title="New collection" aria-label="New collection">+</button><button class="mini" id="bankRen" title="Rename this collection (or double-click its tab)" aria-label="Rename collection">✎</button><button class="mini" id="bankDel" title="Delete this collection" aria-label="Delete collection">✕</button><span class="scn-nav"><span class="trn" title="How one scene turns into the next">Transition <select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="black">Dip to black</option><option value="flash">White flash</option><option value="wipe">Wipe</option><option value="slide">Slide</option><option value="zoom">Zoom</option><option value="iris">Circle</option><option value="blur">Blur</option><option value="random">Random</option></select><input type="range" id="transTime" min=".15" max="2" step=".05" data-midi="transTime" data-label="Transition time" aria-label="Transition time"><output id="transTimeV"></output></span><button id="btnPrev" class="mini" data-midi="prev" data-label="Previous scene" aria-label="Previous scene" title="Previous scene (←)">◀</button><button id="btnNext" class="mini" data-midi="next" data-label="Next scene" aria-label="Next scene" title="Next scene (→)">▶</button></span><button id="btnScenesClear" class="mini" title="Delete all scenes">clear</button></div>
           <div class="slots" id="scenes"></div>
         </div>
       </div>
@@ -764,6 +773,8 @@ body.out:fullscreen,body.out :fullscreen{cursor:none}
 <dialog id="sceneDlg" class="scene">
   <div class="title"><span class="ic"></span><span class="name" id="scTitle">New scene</span><button id="scX" aria-label="Close">✕</button></div>
   <div class="set-in">
+    <h3>Name</h3>
+    <input type="text" id="scName" maxlength="32" spellcheck="false" autocomplete="off" aria-label="Scene name" placeholder="Optional: the effect name shows if empty">
     <h3>Background</h3>
     <div class="hint2">Every scene has its own background. Pick one, set it up (it shows live on the output), then save.</div>
     <div class="themes" id="scTypes">
@@ -804,6 +815,13 @@ body.out:fullscreen,body.out :fullscreen{cursor:none}
   <div class="ft"><button id="scCancel">Cancel</button><button id="scSave" class="primary">Save scene</button></div>
 </dialog>
 
+<dialog id="askDlg" class="ask" aria-labelledby="askTitle">
+  <form method="dialog">
+    <div class="title"><span class="ic"></span><span class="name" id="askTitle"></span><button value="" aria-label="Close">✕</button></div>
+    <div class="msg" id="askMsg"></div>
+    <div class="ft"><button value="" id="askNo" autofocus>Cancel</button><button value="ok" id="askYes" class="primary">Delete</button></div>
+  </form>
+</dialog>
 <dialog id="warpDlg" class="warp">
   <div class="title"><span class="ic"></span><span class="name">Projector keystone</span><button id="warpX">✕</button></div>
   <div class="warp-in">
@@ -843,7 +861,7 @@ if (isOut) document.body.classList.add('out');
 const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: true, mirror: true, strobe: false,
   blackout: false, bypass: false, auto: false, autoSec: 20, cam: '', mic: '', gain: 1.2, bpm: 124, audioMode: 'mic', quality: 1280,
   fpsCap: 60, preview: true, corners: null, calib: false, strobeRate: 0, strobeSync: true,
-  ovlOn: true, ovlMode: 'top', ovlBlend: 'normal', ovlScale: .3, ovlX: .5, ovlY: .5, ovlAlpha: 1, ovlPulse: true,
+  pvH: 0, ovlOn: true, ovlMode: 'top', ovlBlend: 'normal', ovlScale: .3, ovlX: .5, ovlY: .5, ovlAlpha: 1, ovlPulse: true,
   source: 'cam', shapeSet: 'mix', shapeCount: 12, shapeSpeed: .4, shapeLine: 3, exposure: 0, contrast: 1, threshold: .12,
   text: 'VIRTUAL VJ', textMotion: 'auto', textFont: 'impact', textSize: .6, textSpeed: .5, textColor: '#ffffff', textLine: false,
   maskShape: 'off', maskX: .5, maskY: .5, maskW: .5, maskH: .5, maskR: .35,   // máscara da projeção (calibração, como os cantos: não entra nas cenas)
@@ -1306,15 +1324,16 @@ void main(){ vUv = p * .5 + .5; gl_Position = vec4(p, 0, 1); }`;
 const CAM_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
-uniform sampler2D uVid, uOvl; uniform vec4 uCrop, uOvlR, uBox; uniform float uMirror, uOvlA, uOvlB, uExp, uCon;
+uniform sampler2D uVid, uOvl; uniform vec4 uCrop, uOvlR, uBox; uniform float uMirror, uOvlM, uOvlA, uOvlB, uExp, uCon;
 void main(){
   vec2 uv = (vUv - uBox.xy) / uBox.zw + .5;  // tamanho e posição do fundo de arquivo; fora do quadro dele fica preto
   float inside = step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.);
   if (uMirror > .5) uv.x = 1. - uv.x;
   vec3 c = inside * clamp(((texture(uVid, uCrop.xy + uv * uCrop.zw).rgb - .5) * uCon + .5) * uExp, 0., 1.);   // contraste e exposição do painel
-  if (uOvlA > 0.) {                       // imagem "junto da câmera": entra antes do efeito (sem espelhar)
+  if (uOvlA > 0.) {                       // imagem "junto da câmera": entra antes do efeito (o Mirror também vale para ela)
     vec2 q = (vUv - uOvlR.xy) / uOvlR.zw;
     if (q.x >= 0. && q.y >= 0. && q.x <= 1. && q.y <= 1.) {
+      if (uOvlM > .5) q.x = 1. - q.x;
       vec4 t = texture(uOvl, q);
       vec3 m = uOvlB < .5 ? t.rgb : uOvlB < 1.5 ? 1. - (1. - c) * (1. - t.rgb) : abs(c - t.rgb);
       c = mix(c, m, t.a * uOvlA);
@@ -3280,6 +3299,7 @@ function createEngine(canvas, wrap, opt = {}) {
     if (ovOn) {
       const w = state.ovlScale, h = w * ovlH / ovlW * W / H;   // mesma proporção do modo "por cima"
       U(P, 'uOvlR', [state.ovlX - w / 2, 1 - state.ovlY - h / 2, w, h]);
+      U(P, 'uOvlM', state.mirror ? 1 : 0);
       U(P, 'uOvlB', { normal: 0, screen: 1, difference: 2 }[state.ovlBlend] || 0);
     }
     return P;
@@ -3293,7 +3313,7 @@ function createEngine(canvas, wrap, opt = {}) {
       if (on) {
         const s = 1 + (state.ovlPulse ? aud.pulse * .15 : 0);
         ovEl.style.left = state.ovlX * 100 + '%'; ovEl.style.top = state.ovlY * 100 + '%'; ovEl.style.width = state.ovlScale * 100 + '%';
-        ovEl.style.transform = `translate(-50%,-50%) scale(${s.toFixed(3)})`; ovEl.style.opacity = state.ovlAlpha; ovEl.style.mixBlendMode = state.ovlBlend;
+        ovEl.style.transform = `translate(-50%,-50%) scale(${(state.mirror ? -s : s).toFixed(3)}, ${s.toFixed(3)})`; ovEl.style.opacity = state.ovlAlpha; ovEl.style.mixBlendMode = state.ovlBlend;
       }
     }
     if (fl) {   // flash = corte seco: acende na hora e apaga na hora, sem fade (o strobo também é liga/desliga)
@@ -3586,6 +3606,7 @@ function openSceneDialog(slot, mode) {                         // 'new' (slot va
   scEdit = { slot, mode, prev: lookSnapshot(), prevBlob: bgBlob, prevScene: curScene, saved: false, type: null };
   $('#scTitle').textContent = (mode === 'edit' ? 'Edit scene ' : 'New scene ') + (slot + 1);
   showScenePane(mode === 'edit' ? typeOf(state.source) : null);
+  $('#scName').value = state.scenes[slot]?.name || '';
   $('#sceneDlg').showModal();
 }
 async function useFile(file) {                                 // o arquivo escolhido vira o fundo ao vivo; a cena só o guarda quando você salvar
@@ -3612,7 +3633,8 @@ function initSceneDialog() {
   $('#scFileBtn').onclick = () => $('#scFile').click();
   $('#scFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) useFile(f); };
   $('#scX').onclick = $('#scCancel').onclick = () => dlg.close();
-  $('#scSave').onclick = async () => { if (!canSaveScene()) return; scEdit.saved = true; const i = scEdit.slot; await saveScene(i); dlg.close(); };
+  $('#scSave').onclick = async () => { if (!canSaveScene()) return; scEdit.saved = true; const i = scEdit.slot; await saveScene(i, $('#scName').value.trim()); dlg.close(); };
+  $('#scName').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#scSave').click(); } };
   dlg.addEventListener('close', () => {                         // fechar sem salvar desfaz o que foi mexido ao vivo
     const e = scEdit; scEdit = null; if (!e || e.saved) return;
     if (e.mode === 'edit') { recallScene(e.slot); return; }
@@ -3757,9 +3779,10 @@ const imgKey = sc => 'sceneimg_' + sc.id;
 function sceneLabel(sc) {
   return sc.source === 'cam' ? 'CAM' : sc.source === 'shapes' ? 'SHAPES' : sc.source === 'video' || sc.source === 'image' ? (sc.fileName || 'FILE').slice(0, 14) : '"' + (sc.text || '').slice(0, 9) + '"';
 }
-async function saveScene(i) {
+async function saveScene(i, name) {                           // sem name (↻ sobrescrever) a cena mantém o nome que tinha
   const list = state.scenes, old = list[i], sc = lookSnapshot();
   sc.id = old ? old.id : 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  sc.name = name ?? old?.name ?? '';
   sc.img = !!(ovlBlob && state.ovlOn);                       // a imagem (logo) só entra na cena se estiver aparecendo
   try { await idb('readwrite', s => sc.img ? s.put(ovlBlob, imgKey(sc)) : s.delete(imgKey(sc))); } catch (e) {}
   const isFile = (state.source === 'video' || state.source === 'image') && !!bgBlob;   // o arquivo de fundo também é da cena
@@ -3786,7 +3809,8 @@ function freezeFrame() {
   if (state.ovlOn && ovlImg && state.ovlMode === 'top') {      // logo por cima também sai junto com a cena antiga
     const w = state.ovlScale * c.width, hh = w * (ovlImg.naturalHeight || 1) / (ovlImg.naturalWidth || 1);
     x.globalAlpha = state.ovlAlpha; x.globalCompositeOperation = state.ovlBlend === 'normal' ? 'source-over' : state.ovlBlend;
-    x.drawImage(ovlImg, state.ovlX * c.width - w / 2, state.ovlY * c.height - hh / 2, w, hh);
+    x.save(); x.translate(state.ovlX * c.width, state.ovlY * c.height); if (state.mirror) x.scale(-1, 1);
+    x.drawImage(ovlImg, -w / 2, -hh / 2, w, hh); x.restore();
     x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
   }
   c.hidden = false;
@@ -3912,6 +3936,28 @@ function renderBanks(rebuild) {
   $('#bankDel').disabled = state.banks.length < 2;
   renderMidi();
 }
+// confirmação em <dialog>: o confirm() do navegador congelaria a janela do projetor
+function ask(title, msg, yes = 'Delete') {
+  const d = $('#askDlg'); if (d.open) return Promise.resolve(false);
+  $('#askTitle').textContent = title; $('#askMsg').textContent = msg; $('#askYes').textContent = yes; d.returnValue = ''; d.showModal();
+  return new Promise(res => d.addEventListener('close', () => res(d.returnValue === 'ok'), { once: true }));
+}
+async function confirmDelete(i) {
+  const list = state.scenes, sc = list[i]; if (!sc) return;
+  const name = EFFECTS[sc.style] ? EFFECTS[sc.style].name : '?';
+  if (await ask('Delete scene', 'Delete scene ' + (i + 1) + ' (' + (sc.name || name + ' · ' + sceneLabel(sc)) + ')? This cannot be undone.') && list[i] === sc) deleteScene(i, list);
+}
+async function confirmOverwrite(i) {
+  const list = state.scenes, sc = list[i]; if (!sc) return;
+  const name = sc.name || (EFFECTS[sc.style] ? EFFECTS[sc.style].name : '?');
+  if (await ask('Overwrite scene', 'Overwrite scene ' + (i + 1) + ' (' + name + ') with what is on screen now?', 'Overwrite') && list === state.scenes && list[i] === sc) saveScene(i);
+}
+const ICON = d => '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="' + d + '"/></svg>';
+const SLOT_ACTS = [
+  ['edt', "Edit this scene's background", 'M11 2.5l2.5 2.5L6 12.5l-3.3.8.8-3.3zM9.5 4l2.5 2.5'],
+  ['upd', 'Overwrite with what is on screen now', 'M2.5 2.5h9l2 2v9h-11zM5 2.5V6h5V2.5M4.5 13.5V9h7v4.5'],
+  ['rm', 'Delete scene', 'M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.6 6.5v4.5M9.4 6.5v4.5'],
+].map(([act, t, d]) => `<button type="button" class="${act}" data-act="${act}" title="${t}" aria-label="${t}">${ICON(d)}</button>`).join('');
 function renderScenes() {
   const host = $('#scenes'); if (!host) return;
   host.innerHTML = '';
@@ -3921,11 +3967,12 @@ function renderScenes() {
     el.draggable = !!sc;
     el.dataset.midi = 'scene' + i; el.dataset.label = 'Scene ' + (i + 1);   // mapeável no MIDI Learn
     if (sc) {
-      el.innerHTML = `<span class="sn">${i + 1}</span>${sceneThumbs[sc.id] ? '<img alt="">' : ''}<span class="lbl"><b></b><i></i></span><span class="upd edt" title="Edit this scene's background" aria-label="Edit background">⚙</span><span class="upd" title="Overwrite with what is on screen now">↻</span><span class="rm" title="Delete scene">✕</span>`;
+      el.innerHTML = `<span class="sn">${i + 1}</span>${sceneThumbs[sc.id] ? '<img alt="">' : ''}<span class="lbl"><b></b></span><span class="acts">${SLOT_ACTS}</span>`;
       if (sceneThumbs[sc.id]) el.querySelector('img').src = sceneThumbs[sc.id];
-      el.querySelector('b').textContent = EFFECTS[sc.style] ? EFFECTS[sc.style].name : '?';
-      el.querySelector('i').textContent = sceneLabel(sc);
+      el.querySelector('b').textContent = sc.name || (EFFECTS[sc.style] ? EFFECTS[sc.style].name : '?');
+      el.title = sc.name || '';                                // nome inteiro quando o slot corta
     } else el.innerHTML = `<span class="sn">${i + 1}</span><span class="ph">+</span>`;
+    el.onmousedown = e => { if (e.target.closest('[data-act]')) e.preventDefault(); };   // sem foco no botão: Espaço continua sendo o Flash
     el.ondragover = e => { e.preventDefault(); el.classList.add('over'); };
     el.ondragleave = () => el.classList.remove('over');
     el.ondrop = e => {                                         // arrastar uma cena sobre outra troca as duas de lugar
@@ -3938,9 +3985,11 @@ function renderScenes() {
     };
     el.ondragstart = e => { if (sc) { e.dataTransfer.setData('text/plain', 'scene:' + i); e.dataTransfer.effectAllowed = 'move'; } };
     el.onclick = e => {
-      if (e.target.classList.contains('rm')) return deleteScene(i);
-      if (e.target.classList.contains('edt')) return recallScene(i).then(() => openSceneDialog(i, 'edit'));
-      if (e.target.classList.contains('upd')) return saveScene(i);
+      const act = e.target.closest('[data-act]')?.dataset.act;
+      if (act === 'rm') return confirmDelete(i);
+      if (act === 'edt') return recallScene(i).then(() => openSceneDialog(i, 'edit'));
+      if (act === 'upd') return confirmOverwrite(i);
+      if (e.target.closest('.acts')) return;                  // clique no vão entre os botões não dispara a cena
       if (sc) recallScene(i);
       else if (e.isTrusted) openSceneDialog(i, 'new');         // slot vazio: escolher o tipo de fundo (um pad MIDI num slot vazio não abre nada)
     };
@@ -3948,11 +3997,12 @@ function renderScenes() {
   });
   renderMidi();                                                // reaplica o destaque "mapeado" nos slots recriados
 }
-// sem prévia: escolhe o número de colunas que deixa os slots (16:9) o maior possível, todos visíveis sem rolagem
+// prévia desligada ou reduzida: escolhe o número de colunas que deixa os slots (16:9) o maior possível, todos visíveis sem rolagem
 function fitSlots() {
   const box = $('#scenes'); if (!box) return;
   box.style.gridTemplateColumns = '';
-  if (state.preview || matchMedia('(max-width:1180px)').matches) return;   // layout empilhado: a página rola, vale o CSS
+  const stacked = matchMedia('(max-width:1180px)').matches;             // layout empilhado: a página rola, vale o CSS
+  if (stacked || !$('.workspace').matches('.nopv,.sized')) { box.classList.toggle('big', !state.preview); return; }
   const cs = getComputedStyle(box), gap = parseFloat(cs.columnGap) || 0, n = state.scenes.length;
   const W = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   let cols = 0, size = 0;
@@ -3961,7 +4011,30 @@ function fitSlots() {
     if (w > size) { size = w; cols = c; }
   }
   if (cols) box.style.gridTemplateColumns = 'repeat(' + cols + ',' + size + 'px)';
+  box.classList.toggle('big', size >= 130);
 }
+// pvH = altura da prévia como fração da área de trabalho; 0 = automática (ocupa o que os slots pequenos deixam)
+function layoutPv() {
+  const ws = $('.workspace'), sized = state.preview && state.pvH > 0 && !matchMedia('(max-width:1180px)').matches;
+  ws.classList.toggle('nopv', !state.preview); ws.classList.toggle('sized', sized);
+  $('.pvwrap').style.flex = sized ? '0 1 ' + (state.pvH * 100).toFixed(2) + '%' : '';
+  fitSlots();
+}
+matchMedia('(max-width:1180px)').addEventListener('change', layoutPv);
+$('.split').onpointerdown = e => {
+  if (e.button) return;
+  const split = e.currentTarget, ws = $('.workspace'), wrap = $('.pvwrap'), cs = getComputedStyle(ws);
+  const H = ws.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const y0 = e.clientY, h0 = $('.pv').offsetHeight + 14, byWidth = (wrap.clientWidth - 14) * 9 / 16 + 14;
+  const keep = state.pvH; state.pvH = 0; layoutPv(); const auto = wrap.offsetHeight; state.pvH = keep; layoutPv();
+  e.preventDefault(); split.setPointerCapture(e.pointerId);
+  split.onpointermove = ev => {
+    const h = h0 + ev.clientY - y0;
+    state.pvH = h >= auto - 4 ? 0 : Math.min(Math.max(h, 110), byWidth) / H; layoutPv();
+  };
+  split.onlostpointercapture = () => { split.onpointermove = null; save(); };
+};
+$('.split').ondblclick = () => { state.pvH = 0; layoutPv(); save(); };
 new ResizeObserver(fitSlots).observe($('#scenes'));
 function fillSelect(sel, items, cur, firstLabel) {
   sel.innerHTML = ''; const add = (v, l) => { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.appendChild(o); };
@@ -4175,7 +4248,7 @@ function initPanel() {
   ['ovlMode', 'ovlBlend'].forEach(k => field(k, k));
   $('#strobeSync').addEventListener('change', () => { $('#strobeRateV').textContent = strobeLabel(state.strobeRate); });
   const pv = $('#preview'); pv.checked = state.preview;
-  const pvShow = () => { $('.workspace').classList.toggle('nopv', !state.preview); fitSlots(); applyMask(); };
+  const pvShow = () => { layoutPv(); applyMask(); };
   pv.onchange = () => { state.preview = pv.checked; pvShow(); save(); }; pvShow();
   const as = $('#autoSec'); as.value = state.autoSec; as.onchange = () => { state.autoSec = clamp(+as.value || 20, 3, 300); commit(); };
   const bp = $('#bpm'); bp.value = state.bpm; bp.onchange = () => { state.bpm = clamp(+bp.value || 124, 40, 220); commit(); };
@@ -4303,7 +4376,7 @@ function initPanel() {
 
   addEventListener('keydown', e => {
     if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
-    if (help.open || $('#settings').open || $('#sceneDlg').open) return;
+    if (help.open || $('#settings').open || $('#sceneDlg').open || $('#askDlg').open) return;
     if (nudgeKey(e, (i, p) => { state.corners[i] = p; drawKz(); commit(); })) return;
     const k = e.key.toLowerCase(), dig = /^(Digit|Numpad)(\d)$/.exec(e.code);
     if (k === 'g') calib();

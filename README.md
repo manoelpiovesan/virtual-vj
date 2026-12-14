@@ -29,6 +29,8 @@
 
 - **118 styles**: ASCII, digital rain, neon edges, neon bloom, neon chroma, glitch, tunnel, VHS, pop art, terminal, hex dump, ANSI, infinite feedback, datamosh, terrain, contour map, hex mosaic, stained glass, oscilloscope, Lissajous, LED wall, video wall, tiny planet, op art, zoom blur, cel shade, pixel sort, starfield, synthwave, hologram, droste, shatter, night vision, block glitch…
 - **Made for black-background loops**: CGA DOS, Teletext, Braille, Code Object, Echo Trails, Fire Aura, Electric Arc, Aura Rings, Laser Scan, Clone Burst, Light Rays, Signal Tear, Pixel Dust, Edge ASCII, Extrude 3D, Shockwave, Mandala, Light Drip, Sparks, Liquid Chrome, Constellation, Anaglyph 3D, Neon Stripes, Pocket LCD, ZX Clash, DOS Windows, Circuit Board, Target HUD, Barcode, Voxels, Point Cloud, Plasma Fill, Nebula Fill, Slice Explode, Mirror Floor, Laser Web, Bubbles, EQ Fill, Blob Tracker, Reticle Lock, Zoom Inspector, Scan Metrics, Mesh Lock, Brick Handheld, Virtual Red, VFD Display, Plasma Panel and Color Handheld keep black black and act on the object (tune with Threshold and Exposure)
+- **Scene names**: name each scene in its dialog (pencil button to rename); the thumbnail shows the name
+- **Resizable preview**: drag the handle between the preview and the scenes to shrink the preview and get bigger scene thumbnails; double-click to go back to automatic
 - **24 scenes, each with its own background**: click an empty slot to add a scene and pick its background (webcam, abstract shapes, a video or image file, or animated text), set it up live, and save it together with the style, image controls, colors and logo. Recall it with one click or a MIDI pad; ◀ ▶ (next to the Scenes), the arrow keys and auto-switch cycle the saved scenes
 - **21 color gradings**: Matrix, Neon, Fire, Ice, Rainbow, White, Sunset, Vaporwave, Cyberpunk, Teal & Orange, Toxic, Lava, Ocean, Blacklight, Infrared, Pastel, Blood, Gold, Sepia, Noir red and the real camera colors, with hue shift and animated colors
 - **Scene collections**: up to 12 named sets of 24 scenes each, switched with one click (or a MIDI pad) on the tabs above the slots; rename, add and delete them there
@@ -47,7 +49,7 @@
 - **Projection mask** (inside Keystone → Mask): show only a rectangle, square or circle of the projection and keep the rest black — drag and resize it on a mini preview, live on the projector
 - **Abstract shapes background**: no webcam? Feed the effects with wireframe squares, diamonds, hexagons, stars or 3D cubes
 - **Video / image backgrounds**: a file per scene (videos loop, images fill the frame); drop a video on the window to create a scene for it, switch clips live by switching scenes. **Size and position** are adjustable per scene (the rest of the frame stays black) and MIDI-mappable
-- **Logo overlay**: drop a PNG on top of the visuals, or mix it into the camera so it gets the effect too
+- **Logo overlay**: drop a PNG on top of the visuals, or mix it into the camera so it gets the effect too; **Mirror** flips the logo along with the background
 - **Light**: one HTML file, WebGL2 shaders, ~0.1 ms CPU per frame
 
 ![Some of the styles](docs/styles.png)
