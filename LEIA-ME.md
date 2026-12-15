@@ -65,6 +65,7 @@ Visuais ao vivo para DJ, gerados a partir da webcam e reagindo ao som. Não prec
   - Cada slot é mapeável no MIDI Learn: um pad chama a cena. Num slot vazio o pad não faz nada.
   - O arquivo de cada cena fica guardado junto com ela. Quem usava os antigos **6 slots de vídeo** não perde nada: cada cena que usava um deles ganha o próprio arquivo automaticamente (os pads mapeados nesses slots precisam ser mapeados de novo, agora nas cenas).
 - **Strobe** (slider, ótimo num knob MIDI): em 0 não pisca. Girando, pisca cada vez mais rápido. Com **Strobe synced to BPM** marcado, ele segue a música em passos de 1 compasso → 2 tempos → 1 tempo → 1/8 → 1/16 → 1/32 (*1 BAR … 1/32*), travado nas batidas. É perfeito para ir subindo durante um build-up e zerar no drop. Desmarcado, vai de 1,5 a 15 piscadas por segundo, sem seguir a música.
+- **Opacity** (barra de ferramentas, ótimo num fader MIDI): opacidade da saída inteira (efeitos, vídeo, texto e logo). Em 0 a tela fica preta. Não entra nas cenas, volta a 100% ao reabrir o app e um duplo clique no controle também volta a 100%.
   - No modo *BPM only*, ele usa o BPM do campo (use o TAP). No modo microfone, ele estima o BPM sozinho pelas batidas detectadas.
 - **BPM only (no audio)**: se não houver microfone, as batidas seguem o BPM (use o TAP).
 
@@ -78,7 +79,7 @@ Dá para controlar o Virtual VJ com qualquer controlador MIDI USB (pads, knobs, 
 4. Repita para outros controles e aperte `Esc` ou clique de novo em **MIDI Learn** para sair.
 
 O que dá para mapear:
-- **Knobs e faders**: Intensity, Detail, Exposure, Contrast, Threshold, Strobe, Hue, Sensitivity e, da imagem, Size, Position X/Y e Opacity.
+- **Knobs e faders**: Intensity, Detail, Exposure, Contrast, Threshold, Strobe, Hue, Sensitivity, Opacity (da saída) e, da imagem, Size, Position X/Y e Opacity.
 - **Pads e botões**: cada um dos 118 estilos, as 24 cenas, ◀ e ▶ ao lado das cenas (cena anterior / próxima — ótimo em dois pads), cada paleta, Flash, Blackout, **No FX** (sem efeito), **Randomizar** (o dado), Grid, TAP, Flash on beat, Mirror, Switch every, Animated colors, Panel preview e Show (imagem).
 
 Os mapeamentos ficam salvos e aparecem no painel **MIDI**, com ✕ para remover (**Clear mappings** apaga todos). O monitor mostra o último sinal recebido, o que ajuda a descobrir se o controlador está mandando algo.

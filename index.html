@@ -179,6 +179,9 @@ legend{font-family:var(--px);font-size:10px;color:#000;background:var(--c);paddi
 .f label{color:var(--mut)}
 .f output{text-align:right;font-family:var(--px);font-size:10px}
 .strobe-row{grid-template-columns:88px 1fr 64px}
+.toolbar .master{display:flex;align-items:center;gap:6px}
+.toolbar .master input{width:110px}
+.toolbar .master output{min-width:4ch;text-align:right}
 .strobe-row output{color:var(--y)}
 .f.sel{grid-template-columns:88px minmax(0,1fr)}
 .chk{display:flex;flex-wrap:wrap;gap:6px 14px}
@@ -643,6 +646,7 @@ body.out:fullscreen,body.out :fullscreen{cursor:none}
     <button id="btnBlack" data-midi="blackout" data-label="Blackout">Blackout<kbd>B</kbd></button>
     <button id="btnBypass" data-midi="bypass" data-label="No effect (bypass)" title="Show the raw video / webcam with no effect applied">No FX<kbd>N</kbd></button>
     <button id="btnWarp" class="small" title="Adjust projector keystone">Keystone</button>
+    <label class="master" title="Opacity of the whole output (effects, video, text and logo): at 0 the screen is black. Double-click to reset">Opacity <input type="range" id="master" min="0" max="1" step=".01" data-midi="master" data-label="Output opacity"><output id="masterV"></output></label>
     <span class="sep"></span>
     <button id="btnRand" class="ico" data-midi="randomize" data-label="Randomize look" aria-label="Randomize" title="Randomize: picks an effect and shuffles its look (R). Keeps the background, logo and the rest"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.3" cy="5.3" r="1.25" fill="currentColor"/><circle cx="10.7" cy="5.3" r="1.25" fill="currentColor"/><circle cx="8" cy="8" r="1.25" fill="currentColor"/><circle cx="5.3" cy="10.7" r="1.25" fill="currentColor"/><circle cx="10.7" cy="10.7" r="1.25" fill="currentColor"/></svg></button>
     <span class="sep"></span>
@@ -860,7 +864,7 @@ if (isOut) document.body.classList.add('out');
 /* ---------- estado ---------- */
 const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: true, mirror: true, strobe: false,
   blackout: false, bypass: false, auto: false, autoSec: 20, cam: '', mic: '', gain: 1.2, bpm: 124, audioMode: 'mic', quality: 1280,
-  fpsCap: 60, preview: true, corners: null, calib: false, strobeRate: 0, strobeSync: true,
+  fpsCap: 60, preview: true, corners: null, calib: false, strobeRate: 0, strobeSync: true, master: 1,   // opacidade da saída inteira (global, não é da cena)
   pvH: 0, ovlOn: true, ovlMode: 'top', ovlBlend: 'normal', ovlScale: .3, ovlX: .5, ovlY: .5, ovlAlpha: 1, ovlPulse: true,
   source: 'cam', shapeSet: 'mix', shapeCount: 12, shapeSpeed: .4, shapeLine: 3, exposure: 0, contrast: 1, threshold: .12,
   text: 'VIRTUAL VJ', textMotion: 'auto', textFont: 'impact', textSize: .6, textSpeed: .5, textColor: '#ffffff', textLine: false,
@@ -873,7 +877,7 @@ const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: tr
   fonts: [] };   // fontes carregadas: { id, name } (o arquivo fica no IndexedDB em font_<id>)   // fundo "arquivo" (vídeo/imagem): nome mostrado e id da cena cujo arquivo está ativo (para reabrir)
 const FLAT = () => [[0, 0], [1, 0], [1, 1], [0, 1]];   // cantos: sup-esq, sup-dir, inf-dir, inf-esq (0..1)
 const state = { ...DEF, corners: FLAT() };
-if (!isOut) { try { Object.assign(state, JSON.parse(localStorage.getItem('visualdj') || '{}'), { blackout: false, calib: false, strobeRate: 0 }); } catch (e) {} }
+if (!isOut) { try { Object.assign(state, JSON.parse(localStorage.getItem('visualdj') || '{}'), { blackout: false, calib: false, strobeRate: 0, master: 1 }); } catch (e) {} }
 if (!Array.isArray(state.corners) || state.corners.length !== 4) state.corners = FLAT();
 
 /* ---------- perspectiva (corner pin) ---------- */
@@ -3321,7 +3325,7 @@ function createEngine(canvas, wrap, opt = {}) {
       fl.style.opacity = strobeOn ? 1 : flashT > 0 ? flash : 0;
       if (flashT > 0) { flashT -= dt; if (flashT <= 0) flash = 0; }   // o quadro em que nasce sempre aparece, mesmo com dt grande
     }
-    if (dk) dk.style.opacity = state.blackout ? 1 : Math.max(0, fade);
+    if (dk) dk.style.opacity = state.blackout ? 1 : Math.max(1 - state.master, fade, 0);
     fade -= dt * 3;
   }
 
@@ -4240,12 +4244,13 @@ function initPanel() {
   range('strobeRate', 'strobeRate', strobeLabel);
   range('exposure', 'exposure', v => (v > 0 ? '+' : '') + v.toFixed(1)); range('contrast', 'contrast', v => v.toFixed(1) + '×');
   range('threshold', 'threshold', v => Math.round(v * 100));
-  ['exposure', 'contrast', 'threshold', 'bgScale', 'bgX', 'bgY'].forEach(k => $('#' + k).addEventListener('dblclick', () => {   // duplo clique volta ao padrão
+  ['master', 'exposure', 'contrast', 'threshold', 'bgScale', 'bgX', 'bgY'].forEach(k => $('#' + k).addEventListener('dblclick', () => {   // duplo clique volta ao padrão
     $('#' + k).value = state[k] = DEF[k]; $('#' + k).dispatchEvent(new Event('input'));
   }));
   ['drift', 'mirror', 'strobe', 'auto', 'strobeSync', 'ovlOn', 'ovlPulse'].forEach(k => check(k, k));
   const pct = v => Math.round(v * 100);
   field('transition', 'transition'); range('transTime', 'transTime', v => v.toFixed(1) + 's'); range('bgScale', 'bgScale', pct); range('bgX', 'bgX', pct); range('bgY', 'bgY', pct); range('ovlScale', 'ovlScale', pct); range('ovlX', 'ovlX', pct); range('ovlY', 'ovlY', pct); range('ovlAlpha', 'ovlAlpha', pct);
+  range('master', 'master', v => pct(v) + '%');
   ['ovlMode', 'ovlBlend'].forEach(k => field(k, k));
   $('#strobeSync').addEventListener('change', () => { $('#strobeRateV').textContent = strobeLabel(state.strobeRate); });
   const pv = $('#preview'); pv.checked = state.preview;

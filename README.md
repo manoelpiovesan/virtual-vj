@@ -45,6 +45,7 @@
 - **Randomize** (dice button or `R`, MIDI-mappable): picks an effect and shuffles intensity, detail, exposure, contrast, threshold, palette, hue and animated colors, keeping the background, logo and everything else
 - **No FX / bypass**: a button (or `N`) to drop the effect and show the raw video / webcam
 - **MIDI Learn**: map any pad, knob or fader
+- **Output opacity**: a fader on the toolbar for the whole output (effects, video, text and logo), MIDI-mappable; it is not part of the scenes and goes back to 100% when the app is reopened
 - **Keystone**: drag 4 corners to fit a tilted projector
 - **Projection mask** (inside Keystone → Mask): show only a rectangle, square or circle of the projection and keep the rest black — drag and resize it on a mini preview, live on the projector
 - **Abstract shapes background**: no webcam? Feed the effects with wireframe squares, diamonds, hexagons, stars or 3D cubes
