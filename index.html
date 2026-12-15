@@ -3293,7 +3293,8 @@ function createEngine(canvas, wrap, opt = {}) {
     }
     const P = prog('cam', CAM_FS); gl.useProgram(P.p); U(P, 'uCrop', crop);
     U(P, 'uBox', box);
-    U(P, 'uMirror', state.mirror && state.source !== 'text' ? 1 : 0); U(P, 'uExp', 2 ** state.exposure); U(P, 'uCon', state.contrast);   // texto espelhado ficaria ilegível
+    U(P, 'uMirror', state.mirror ? 1 : 0);   // Mirror é global (não é da cena): vale para qualquer fundo, texto inclusive
+    U(P, 'uExp', 2 ** state.exposure); U(P, 'uCon', state.contrast);
     const ovOn = state.ovlOn && ovlW && state.ovlMode === 'cam';
     U(P, 'uOvlA', ovOn ? state.ovlAlpha : 0); bind(6, ovlTex);
     if (ovOn) {
@@ -3768,7 +3769,7 @@ function stepStyle(d) {
 /* ---------- cenas: 12 instantâneos completos do que está na tela ---------- */
 // tudo que define o "visual" (fonte, estilo, ajustes de imagem, cores, formas/texto/vídeo, logo). Fica de fora o que é do equipamento
 // (câmera/áudio/BPM/resolução), a calibração do projetor, o blackout e o strobo manual.
-const SCENE_KEYS = ['source', 'style', 'intensity', 'detail', 'exposure', 'contrast', 'threshold', 'palette', 'hue', 'drift', 'mirror', 'strobe', 'bypass',
+const SCENE_KEYS = ['source', 'style', 'intensity', 'detail', 'exposure', 'contrast', 'threshold', 'palette', 'hue', 'drift', 'strobe', 'bypass',
   'shapeSet', 'shapeCount', 'shapeSpeed', 'shapeLine', 'text', 'textMotion', 'textFont', 'textSize', 'textSpeed', 'textColor', 'textLine', 'fileName', 'bgScale', 'bgX', 'bgY',
   'ovlOn', 'ovlMode', 'ovlBlend', 'ovlScale', 'ovlX', 'ovlY', 'ovlAlpha', 'ovlPulse'];
 const lookSnapshot = () => { const o = {}; SCENE_KEYS.forEach(k => o[k] = state[k]); return o; };
