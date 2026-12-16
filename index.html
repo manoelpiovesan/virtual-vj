@@ -123,6 +123,10 @@ input[type=range]::-moz-range-thumb{width:10px;height:20px;background:var(--y);b
 .slot-h .banks input{width:110px;font-size:11px;padding:1px 4px}
 .slot-h b{color:var(--y);font-family:var(--px);font-weight:400;font-size:11px}
 .slot-h .mini{flex:none}
+.slot-h .bank-tools{display:flex;gap:4px;flex:none;padding-left:10px;border-left:1px solid var(--mut)}
+.slot-h #banks>.bank{padding:6px 14px;font-size:12px;min-height:30px;min-width:34px}
+.slot-h #banks input{min-height:30px}
+.slot-h #banks{padding:2px 2px 4px}
 .slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
 .slot{position:relative;height:clamp(34px,5.6vh,54px);background:var(--well);border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);
   box-shadow:3px 3px 0 #000;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden}
@@ -148,7 +152,7 @@ input[type=range]::-moz-range-thumb{width:10px;height:20px;background:var(--y);b
 /* sem prévia (Settings → Panel preview) ou com a prévia reduzida: os slots tomam o espaço que sobra, com miniaturas maiores */
 .workspace.nopv :is(.pvwrap,.split){display:none}
 .workspace:is(.nopv,.sized) .slotbar{flex:1 1 0;min-height:0}
-.workspace.sized .slotbar{min-height:100px}
+.workspace.sized .slotbar{min-height:130px}
 .workspace:is(.nopv,.sized) .slots{flex:1;min-height:0;overflow:hidden;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-rows:max-content;align-content:center;justify-content:center;gap:10px;padding:3px 6px 6px 3px}   /* as colunas são calculadas em fitSlots(): todos os slots cabem na tela */
 .workspace:is(.nopv,.sized) .slot{height:auto;aspect-ratio:16/9}
 .workspace:is(.nopv,.sized) .slot img{opacity:1}
@@ -671,7 +675,8 @@ body.out:fullscreen,body.out :fullscreen{cursor:none}
         <div class="pvwrap"><div class="pv" title="Keys: 1–0, Shift+1–0 and Alt+1–0 pick a style · ← → step (full list under ?)"><div class="pvc"><canvas id="pv" width="480" height="270"></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><i class="hdl r"></i><i class="hdl b"></i><i class="hdl rb"></i></div></div>
         <div class="split" role="separator" aria-orientation="horizontal" title="Drag to resize the preview · double-click to reset"></div>
         <div class="slotbar">
-          <div class="slot-h" title="Click an empty slot to add a scene (pick its background, then save) · click a scene to recall it · hover a scene to edit its background, overwrite it with what is on screen or delete it · drag to reorder · ◀ ▶ and auto-switch cycle the saved scenes"><b>Scenes</b><div class="banks" id="banks" role="tablist" aria-label="Scene collections"></div><button class="mini" id="bankAdd" title="New collection" aria-label="New collection">+</button><button class="mini" id="bankRen" title="Rename this collection (or double-click its tab)" aria-label="Rename collection">✎</button><button class="mini" id="bankDel" title="Delete this collection" aria-label="Delete collection">✕</button><span class="scn-nav"><span class="trn" title="How one scene turns into the next">Transition <select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="black">Dip to black</option><option value="flash">White flash</option><option value="wipe">Wipe</option><option value="slide">Slide</option><option value="zoom">Zoom</option><option value="iris">Circle</option><option value="blur">Blur</option><option value="random">Random</option></select><input type="range" id="transTime" min=".15" max="2" step=".05" data-midi="transTime" data-label="Transition time" aria-label="Transition time"><output id="transTimeV"></output></span><button id="btnPrev" class="mini" data-midi="prev" data-label="Previous scene" aria-label="Previous scene" title="Previous scene (←)">◀</button><button id="btnNext" class="mini" data-midi="next" data-label="Next scene" aria-label="Next scene" title="Next scene (→)">▶</button></span><button id="btnScenesClear" class="mini" title="Delete all scenes">clear</button></div>
+          <div class="slot-h" title="Click an empty slot to add a scene (pick its background, then save) · click a scene to recall it · hover a scene to edit its background, overwrite it with what is on screen or delete it · drag to reorder · ◀ ▶ and auto-switch cycle the saved scenes"><b>Scenes</b><div class="banks" id="banks" role="tablist" aria-label="Scene collections"></div></div>
+          <div class="slot-h trn-row"><span class="trn" title="How one scene turns into the next. Each collection keeps its own transition">Transition <select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="black">Dip to black</option><option value="flash">White flash</option><option value="wipe">Wipe</option><option value="slide">Slide</option><option value="zoom">Zoom</option><option value="iris">Circle</option><option value="blur">Blur</option><option value="random">Random</option></select><input type="range" id="transTime" min=".15" max="2" step=".05" data-midi="transTime" data-label="Transition time" aria-label="Transition time"><output id="transTimeV"></output></span><span class="scn-nav"><button id="btnPrev" class="mini" data-midi="prev" data-label="Previous scene" aria-label="Previous scene" title="Previous scene (←)">◀</button><button id="btnNext" class="mini" data-midi="next" data-label="Next scene" aria-label="Next scene" title="Next scene (→)">▶</button></span><span class="bank-tools"><button class="mini" id="bankAdd" title="New collection" aria-label="New collection">+</button><button class="mini" id="bankRen" title="Rename this collection (or double-click its tab)" aria-label="Rename collection">✎</button><button class="mini" id="bankDel" title="Delete this collection" aria-label="Delete collection">✕</button><button id="btnScenesClear" class="mini" title="Delete all scenes of this collection">clear</button></span></div>
           <div class="slots" id="scenes"></div>
         </div>
       </div>
@@ -3876,12 +3881,18 @@ async function clearScenes(list = state.scenes) { for (let i = 0; i < list.lengt
 const MAX_BANKS = 12;                                          // as miniaturas ficam no localStorage, que é pequeno
 let liveId = null, recallRun = 0;                              // cena que está no ar (mesmo que seja de outra coleção) e a última chamada
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const newBank = (name, scenes = []) => ({ id: newId('b'), name, scenes: Array.from({ length: DEF.scenes.length }, (_, i) => { const s = scenes[i]; return s && s.id && EFFECTS[s.style] ? s : null; }) });
+const newBank = (name, scenes = []) => ({ id: newId('b'), name, transition: state.transition, transTime: state.transTime, scenes: Array.from({ length: DEF.scenes.length }, (_, i) => { const s = scenes[i]; return s && s.id && EFFECTS[s.style] ? s : null; }) });
+function loadBankTr() {                                       // cada coleção tem a sua transição; a ativa vai para o state e para o painel
+  const b = state.banks[state.bank]; state.transition = b.transition; state.transTime = b.transTime; syncPanel();
+}
 function initBanks() {                                         // normaliza o que veio salvo; quem só tinha cenas vira a coleção "Set 1"
   const saved = Array.isArray(state.banks) && state.banks.length ? state.banks : [{ name: 'Set 1', scenes: state.scenes }];
-  state.banks = saved.map((b, i) => ({ ...newBank(String(b.name || 'Set ' + (i + 1)), Array.isArray(b.scenes) ? b.scenes : []), ...(b.id ? { id: b.id } : {}) }));
+  state.banks = saved.map((b, i) => ({ ...newBank(String(b.name || 'Set ' + (i + 1)), Array.isArray(b.scenes) ? b.scenes : []), ...(b.id ? { id: b.id } : {}), ...(b.transition ? { transition: b.transition } : {}), ...(b.transTime ? { transTime: b.transTime } : {}) }));
   state.bank = clamp(state.bank | 0, 0, state.banks.length - 1);
   state.scenes = state.banks[state.bank].scenes;
+  const keepTr = () => { const b = state.banks[state.bank]; b.transition = $('#transition').value; b.transTime = +$('#transTime').value; save(); };
+  $('#transition').addEventListener('change', keepTr); $('#transTime').addEventListener('input', keepTr);
+  loadBankTr();
   $('#bankAdd').onclick = () => addBank();
   $('#bankRen').onclick = () => renameBank();
   $('#bankDel').onclick = () => removeBank();
@@ -3892,7 +3903,7 @@ function switchBank(i) {                                       // só troca os s
   if (curScene >= 0 && state.scenes[curScene]) liveId = state.scenes[curScene].id;
   state.bank = i; state.scenes = state.banks[i].scenes;
   curScene = state.scenes.findIndex(s => s && s.id === liveId);
-  lastAuto = performance.now(); save(); renderBanks(); renderScenes();
+  loadBankTr(); lastAuto = performance.now(); save(); renderBanks(); renderScenes();
 }
 function addBank() {
   if (state.banks.length >= MAX_BANKS || scEdit) return;
@@ -3909,7 +3920,7 @@ async function removeBank() {
   state.banks.splice(k, 1);
   state.bank = Math.min(k, state.banks.length - 1); state.scenes = state.banks[state.bank].scenes;
   curScene = state.scenes.findIndex(s => s && s.id === liveId);
-  save(); renderBanks(); renderScenes();
+  loadBankTr(); save(); renderBanks(); renderScenes();
 }
 function renameBank() {                                        // o nome é editado na própria aba: Enter confirma, Esc cancela
   const tab = $('#banks').children[state.bank], b = state.banks[state.bank];
