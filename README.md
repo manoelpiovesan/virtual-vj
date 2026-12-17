@@ -57,13 +57,21 @@ Here is what you get:
 
 ### Run it
 
-You can run Virtual VJ in two ways:
+You can run Virtual VJ in three ways:
 
-- **Online:** open the [live demo](https://manoelpiovesan.github.io/virtual-vj/).
-- **Offline on Windows:** download the [latest release](https://github.com/manoelpiovesan/virtual-vj/releases/latest), unzip it, and double-click `Iniciar Virtual VJ.bat`.
+- **Windows app:** download `VirtualVJ.exe` from the [latest release](https://github.com/manoelpiovesan/virtual-vj/releases/latest) and double-click it. It is one file and you do not install anything. It opens the app in Edge or Chrome. It also includes the [phone remote](#phone-remote).
+- **Online:** open the [live demo](https://manoelpiovesan.github.io/virtual-vj/). This version has no phone remote.
+- **Offline from the folder:** download the source code from the latest release, unzip it, and double-click `Iniciar Virtual VJ.bat`. This version has no phone remote either.
 
 > [!TIP]
-> The `.bat` file opens Chrome or Edge in a small app window. It also gives the app camera and microphone access without asking each time. Because of this, it is the best way to run a show.
+> The Windows app and the `.bat` file both open Chrome or Edge in a small app window. They also give the app camera and microphone access without asking each time. Because of this, they are the best ways to run a show.
+
+> [!NOTE]
+> Things to know about `VirtualVJ.exe`:
+> - The file is not signed, so Windows may show a blue "Windows protected your PC" screen. Click **More info**, then **Run anyway**.
+> - The first time, Windows Firewall asks if the app can use the network. Allow **private networks**. The phone remote needs this.
+> - Your scenes and settings are saved in `%LOCALAPPDATA%\Virtual VJ`. To keep them next to the file instead, for example on a USB stick, start the app with `--portable`.
+> - It needs Edge or Chrome. Edge comes with Windows 10 and 11.
 
 ### Your first show
 
@@ -148,6 +156,25 @@ Click **⚙** to open the settings.
 - **Interface style**: choose one of six looks, each with a dark and a light mode. The default is *Hardware*. This changes only the control panel, never the projector.
 - **Project**: **Save project…** writes everything to one `.vvj` file. This includes scenes, settings, MIDI mappings, videos, images, the logo and fonts. **Open project…** loads such a file and replaces the current project. You can also drop a `.vvj` file on the window.
 
+### Phone remote
+
+You can control Virtual VJ from your phone over Wi-Fi. The phone shows your scenes, the main buttons and some faders.
+
+> [!NOTE]
+> The remote works in the **Windows app**, which has the server built in. On macOS or Linux, run the small helper `remote_server.py` instead (Python 3, nothing else to install). The online demo and the `.bat` version do not have the remote, and the **Remote** button does not show there. A web page on the internet cannot reach a phone on your home network, so the app needs a small server on your computer.
+
+1. Connect the computer and the phone to the **same Wi-Fi**.
+2. Open `VirtualVJ.exe`. (On macOS or Linux: run `python3 remote_server.py` in the app folder, then open `http://localhost:8765/` in Chrome.)
+3. Click **Remote** in the top bar. Scan the QR code with the phone camera. If the code does not scan, type the address shown under it.
+
+On the phone you can pick scenes and collections, press Flash, Blackout, No FX, Randomize, Prev, Next and TAP, and move the faders for Intensity, Detail, Strobe, Opacity, Hue and Exposure. The phone cannot save, open or delete anything.
+
+> [!WARNING]
+> Anyone on the same Wi-Fi who has the link can control your visuals. The link holds a secret code that changes each time you start the app. At events, use your phone hotspot or a private network.
+
+> [!TIP]
+> Some venue Wi-Fi networks stop devices from seeing each other. If the phone cannot connect, turn on the hotspot on your phone and connect the computer to it. Also, if the page does not open, allow the app through the firewall of your computer.
+
 ## Performance tips
 
 - Look at the **gpu** label in the status bar. On a laptop with two graphics cards, it should name the strong one, for example NVIDIA. If it says *Intel*, open **Windows Settings → System → Display → Graphics**. Add Chrome or Edge and set it to **High performance**.
@@ -161,6 +188,9 @@ Click **⚙** to open the settings.
 |---|---|
 | `index.html` | The whole app: HTML, CSS, JavaScript and WebGL2 shaders in one file. |
 | `Iniciar Virtual VJ.bat` | Windows launcher. It starts Chrome or Edge in app mode with its own profile. ("Iniciar" means "Start" in Portuguese.) |
+| `remote_server.py` | Phone remote helper for macOS and Linux (Python 3). The Windows app already has this built in. |
+| `launcher/` | The source of `VirtualVJ.exe`. It is a small Go program that holds the app, runs the phone remote server and opens Edge or Chrome. |
+| `.github/workflows/build-windows.yml` | Builds `VirtualVJ.exe` on GitHub. It runs when you push a tag like `v1.28.0`, or when you start it by hand. |
 | `LEIA-ME.md` | The full user guide in Portuguese. ("Leia-me" means "Read me".) |
 | `docs/` | Images used by this README and the app icon. |
 | `.nojekyll` | Tells GitHub Pages to serve the files as they are. |
@@ -178,8 +208,21 @@ The camera and microphone need a secure page. A `file://` page works in Chrome a
 
 Bug reports and ideas are welcome in [Issues](https://github.com/manoelpiovesan/virtual-vj/issues). Pull requests are welcome too. Please keep the app in one file and test it in Chrome or Edge.
 
+### Build the Windows app
+
+GitHub builds `VirtualVJ.exe` for you. Push a tag that starts with `v`, for example `v1.28.0`, and the file appears in that release. You can also run **Build Windows app** by hand in the Actions tab and download the file from the run page.
+
+To build it on your own computer, install Go 1.22 or newer. Then run:
+
+```bash
+cp index.html launcher/assets/index.html
+cd launcher
+go test ./...
+GOOS=windows go build -ldflags "-H=windowsgui -s -w" -o ../dist/VirtualVJ.exe .
+```
+
 > [!IMPORTANT]
-> The app needs **WebGL2** and the **Web MIDI API**. Chrome and Edge support both. Other browsers may not work well, so test there first. Also, the `.bat` launcher works only on Windows. On macOS or Linux, open `index.html` in Chrome yourself.
+> The app needs **WebGL2** and the **Web MIDI API**. Chrome and Edge support both. Other browsers may not work well, so test there first. Also, the Windows app and the `.bat` launcher work only on Windows. On macOS or Linux, open `index.html` in Chrome yourself.
 
 ## Support the project
 
