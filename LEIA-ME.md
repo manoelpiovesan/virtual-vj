@@ -164,6 +164,21 @@ Em **⚙ Settings → Project**:
 
 O estilo e o modo da interface não vão no projeto (são preferência da tela). Com vídeos nas cenas, o arquivo fica do tamanho deles somados. Se a janela do projetor estiver aberta, clique no **▶** de novo depois de abrir um projeto.
 
+## Controle remoto pelo celular
+
+Dá para trocar de cena e mexer nos faders pelo celular, pelo Wi-Fi. Isso precisa do **`remote_server.py`**, um pequeno programa que acompanha o app e só usa o Python 3 (sem instalar nada extra). A demonstração online não tem o controle remoto: uma página na internet não alcança o celular na sua rede.
+
+1. Ligue o computador e o celular na **mesma rede Wi-Fi**.
+2. Na pasta do app, rode `python3 remote_server.py`.
+3. No computador, abra `http://localhost:8765/` no Chrome ou no Edge.
+4. Clique em **Remote** na barra de cima e aponte a câmera do celular para o QR code. Se não ler, digite no celular o endereço que aparece embaixo do código.
+
+No celular você escolhe **cenas** e **coleções**, aperta **Flash**, **Blackout**, **No FX**, **Random**, **Prev**, **Next** e **TAP**, e mexe nos faders de *Intensity*, *Detail*, *Strobe*, *Opacity*, *Hue* e *Exposure*. O celular não salva, não abre e não apaga nada.
+
+- **Segurança:** quem estiver na mesma rede e tiver o link controla seus visuais. O link leva um código secreto que muda toda vez que o `remote_server.py` é iniciado. Em eventos, use o hotspot do próprio celular ou uma rede privada.
+- **Se o celular não conectar:** algumas redes (de balada, hotel, empresa) impedem os aparelhos de se enxergarem. Ligue o hotspot do celular e conecte o computador nele. Se a página nem abrir, libere o Python no firewall do computador.
+- O servidor precisa ficar com a janela aberta durante o show (Ctrl+C para parar).
+
 ## Desempenho (para rodar junto com o rekordbox)
 
 Todos os efeitos rodam na **placa de vídeo** (WebGL2). O processador fica livre para o rekordbox, e o custo de CPU dos visuais é de cerca de 0,1 ms por quadro.

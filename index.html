@@ -643,6 +643,32 @@ body.calib #outwrap .hd{display:block}
 body.out #app{display:none}
 body.out #outwrap{display:block}
 body.out:fullscreen,body.out :fullscreen{cursor:none}
+/* controle remoto: o QR no painel e a página que abre no celular (#remote=…) */
+#rmQr{display:block;width:min(100%,280px);height:auto;margin:10px auto;background:#fff;image-rendering:pixelated}
+#rmUrl{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all;padding:6px 8px;user-select:all}
+#rmt{display:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body.remote{position:fixed;inset:0;overflow:auto;overscroll-behavior:contain}
+body.remote #app{display:none}
+body.remote #rmt{display:block;max-width:560px;margin:0 auto;padding:12px 14px 48px}
+#rmt header{display:flex;align-items:center;gap:8px;padding:2px 0 12px;font-size:16px}
+#rmt .dot{width:10px;height:10px;border-radius:50%;background:var(--r);margin-left:auto}
+#rmt .dot.ok{background:var(--g)}
+#rmt #rmSt{color:var(--mut);font-size:12px}
+#rmt button{min-height:56px;padding:6px 8px;font-size:16px;background:var(--face);color:var(--tx);border:2px solid var(--hi);border-radius:8px}
+#rmt button:active,#rmt button.on{background:var(--y);color:#000;border-color:var(--y)}
+#rmt .rbtn{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+#rmt .rbtn.r3{grid-template-columns:repeat(3,1fr);margin-bottom:14px}
+#rmt .rbanks{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+#rmt .rbanks button{min-height:40px;font-size:14px;white-space:nowrap;flex:none}
+#rmt .rscenes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+#rmt .rscenes button{position:relative;aspect-ratio:16/9;min-height:0;padding:0;overflow:hidden;background:var(--well) center/cover no-repeat}
+#rmt .rscenes button.empty{opacity:.25;pointer-events:none}
+#rmt .rscenes button.cur{border-color:var(--g);box-shadow:0 0 0 2px var(--g)}
+#rmt .rscenes button i{position:absolute;left:0;right:0;bottom:0;padding:2px 4px;background:#000b;color:#fff;font:600 11px/1.2 Tahoma,sans-serif;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rmt .rscenes button b{position:absolute;left:4px;top:2px;font:600 11px Tahoma,sans-serif;color:#fff;text-shadow:0 0 3px #000}
+#rmt .rsl{display:grid;grid-template-columns:1fr auto;align-items:center;margin-bottom:6px}
+#rmt .rsl output{color:var(--mut);font-size:13px}
+#rmt .rsl input{grid-column:1/3;width:100%;height:40px;margin:0}
 </style>
 </head>
 <body>
@@ -661,6 +687,7 @@ body.out:fullscreen,body.out :fullscreen{cursor:none}
     <label><input type="checkbox" id="mirror" data-midi="mirror" data-label="Mirror"> Mirror</label>
     <span class="sep"></span>
     <label><input type="checkbox" id="auto" data-midi="auto" data-label="Auto switch"> Switch every</label><input type="number" id="autoSec" min="3" max="300"> s
+    <button id="btnRemote" class="small" title="Control the app from your phone (needs remote_server.py)">Remote</button>
     <button id="btnLearn" class="learn-btn" title="Toggle MIDI Learn">MIDI Learn</button>
     <button id="btnSettings" class="q" title="Settings">⚙</button>
     <button id="btnHelp" class="q" title="Shortcuts">?</button>
@@ -752,6 +779,25 @@ body.out:fullscreen,body.out :fullscreen{cursor:none}
 
   <div class="status"><span id="chCam" class="chip">camera…</span><span id="chMic" class="chip">audio…</span><span id="chOut" class="chip">output: closed</span><span id="chGpu" class="chip">gpu…</span><span id="chMidi" class="chip">midi…</span></div>
 </div></div>
+
+<div id="rmt"></div>
+
+<dialog id="remoteDlg" class="scene">
+  <div class="title"><span class="ic"></span><span class="name">Phone remote</span><button id="rmX" aria-label="Close">✕</button></div>
+  <div class="set-in">
+    <div id="rmOff" hidden>
+      <div class="hint2">The phone remote needs the small helper that comes with the app. It serves this page on your Wi-Fi and passes your taps to the app.</div>
+      <div class="hint2"><br>1. Close this page and run <b>python3 remote_server.py</b> in the app folder.<br>2. Open <b>http://localhost:8765/</b> in Chrome or Edge.<br>3. Click <b>Remote</b> again.</div>
+    </div>
+    <div id="rmOn" hidden>
+      <div class="hint2">Connect your phone to the <b>same Wi-Fi</b> as this computer, then scan this code with its camera.</div>
+      <canvas id="rmQr" aria-label="QR code with the remote link"></canvas>
+      <div class="well" id="rmUrl"></div>
+      <div class="hint2" id="rmPeers"></div>
+    </div>
+  </div>
+  <div class="ft"><button id="rmOk" class="primary">Done</button></div>
+</dialog>
 
 <dialog id="help">
   <div class="title"><span class="ic"></span><span class="name">Shortcuts</span><button id="helpX">✕</button></div>
@@ -874,6 +920,9 @@ const $ = s => document.querySelector(s);
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const isOut = location.hash === '#out';
 if (isOut) document.body.classList.add('out');
+const rmtToken = (location.hash.match(/remote=([\w-]+)/) || [])[1] || '';   // a página aberta pelo QR do celular: só os controles, sem câmera nem efeitos
+const isRemote = !!rmtToken && !isOut;
+if (isRemote) document.body.classList.add('remote');
 
 /* ---------- estado ---------- */
 const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: true, mirror: true, strobe: false,
@@ -3817,7 +3866,7 @@ function loop(now) {
     fpsN++;
     if (now - fpsT > 1000) { if (window.opener) window.opener.postMessage({ t: 'fps', fps: fpsN }, '*'); fpsN = 0; fpsT = now; }
   } else {
-    driveAudio(dt, now);
+    driveAudio(dt, now); remoteTick(now);
     if (state.source === 'shapes') drawShapes(dt, audio); else if (state.source === 'text') drawText(dt, audio);
     // a prévia roda a meia taxa: é só para conferir
     if (pvEng && (thumbReq || (state.preview && (pvTick++ & 1) === 0))) {
@@ -4681,8 +4730,196 @@ function gpuName() {
   } catch (e) { return ''; }
 }
 
+/* ---------- QR code (versões 1–6, correção L, modo bytes): só para mostrar o link do controle remoto ---------- */
+const QR = (() => {
+  const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+  for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
+  for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+  const mul = (a, b) => a && b ? EXP[LOG[a] + LOG[b]] : 0;
+  const VER = [null, [7, 1, 19], [10, 1, 34], [15, 1, 55], [20, 1, 80], [26, 1, 108], [18, 2, 68]];   // por versão: bytes de correção por bloco, blocos, bytes de dados por bloco
+  const MASKS = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x, y) => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+    (x, y) => ((x / 3 | 0) + (y >> 1)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0, (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+  function rs(data, n) {                                      // resto da divisão pelo polinômio gerador (código Reed-Solomon)
+    let g = [1];
+    for (let i = 0; i < n; i++) { const r = new Array(g.length + 1).fill(0); g.forEach((c, j) => { r[j] ^= c; r[j + 1] ^= mul(c, EXP[i]); }); g = r; }
+    const r = new Array(n).fill(0);
+    for (const d of data) { const f = d ^ r.shift(); r.push(0); if (f) for (let i = 0; i < n; i++) r[i] ^= mul(g[i + 1], f); }
+    return r;
+  }
+  function penalty(M, n) {                                    // as quatro regras da norma: escolhe a máscara mais fácil de ler
+    let p = 0, dark = 0;
+    for (let t = 0; t < 2; t++) for (let a = 0; a < n; a++) {
+      let run = 1, s = '';
+      for (let b = 0; b < n; b++) {
+        const c = t ? M[b][a] : M[a][b]; s += c ? 1 : 0;
+        if (b && c === (t ? M[b - 1][a] : M[a][b - 1])) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1;
+      }
+      p += 40 * (s.match(/10111010000|00001011101/g) || []).length;
+    }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      if (M[y][x]) dark++;
+      if (y < n - 1 && x < n - 1 && M[y][x] === M[y][x + 1] && M[y][x] === M[y + 1][x] && M[y][x] === M[y + 1][x + 1]) p += 3;
+    }
+    return p + 10 * Math.floor(Math.abs(dark * 20 - n * n * 10) / (n * n));
+  }
+  function make(text) {
+    const bytes = new TextEncoder().encode(text);
+    let v = 1; while (v <= 6 && bytes.length > VER[v][1] * VER[v][2] - 2) v++;
+    if (v > 6) return null;                                   // link longo demais para esta versão reduzida
+    const [eccLen, nb, dlen] = VER[v], cap = nb * dlen, bits = [];
+    const put = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push(val >> i & 1); };
+    put(4, 4); put(bytes.length, 8); bytes.forEach(b => put(b, 8));
+    for (let i = 0; i < 4 && bits.length < cap * 8; i++) bits.push(0);
+    while (bits.length % 8) bits.push(0);
+    const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+    for (let p = 0xec; data.length < cap; p ^= 0xec ^ 0x11) data.push(p);
+    const blocks = [], ecc = [], all = [];
+    for (let b = 0; b < nb; b++) { const d = data.slice(b * dlen, (b + 1) * dlen); blocks.push(d); ecc.push(rs(d, eccLen)); }
+    for (let i = 0; i < dlen; i++) blocks.forEach(b => all.push(b[i]));
+    for (let i = 0; i < eccLen; i++) ecc.forEach(e => all.push(e[i]));
+    const n = 17 + 4 * v, M = Array.from({ length: n }, () => new Array(n).fill(false)), F = Array.from({ length: n }, () => new Array(n).fill(false));
+    const fn = (x, y, d) => { M[y][x] = d; F[y][x] = true; };
+    for (let i = 0; i < n; i++) { fn(6, i, i % 2 === 0); fn(i, 6, i % 2 === 0); }
+    const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy)); if (x >= 0 && x < n && y >= 0 && y < n) fn(x, y, d !== 2 && d !== 4); } };
+    finder(3, 3); finder(n - 4, 3); finder(3, n - 4);
+    if (v > 1) { const c = 4 * v + 10; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) fn(c + dx, c + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }
+    const format = mask => {                                  // 5 bits (nível L + máscara) + 10 bits de correção, em duas cópias
+      const d = 8 | mask; let rem = d; for (let i = 0; i < 10; i++) rem = rem << 1 ^ (rem >>> 9) * 0x537;
+      const bits = (d << 10 | rem) ^ 0x5412, b = i => (bits >>> i & 1) === 1;
+      for (let i = 0; i <= 5; i++) fn(8, i, b(i)); fn(8, 7, b(6)); fn(8, 8, b(7)); fn(7, 8, b(8));
+      for (let i = 9; i < 15; i++) fn(14 - i, 8, b(i));
+      for (let i = 0; i < 8; i++) fn(n - 1 - i, 8, b(i)); for (let i = 8; i < 15; i++) fn(8, n - 15 + i, b(i));
+      fn(8, n - 8, true);
+    };
+    format(0);
+    let k = 0;
+    for (let right = n - 1; right >= 1; right -= 2) {          // dados em zigue-zague, de baixo para cima, em colunas de duas
+      if (right === 6) right = 5;
+      for (let vert = 0; vert < n; vert++) for (let j = 0; j < 2; j++) {
+        const x = right - j, y = ((right + 1) & 2) === 0 ? n - 1 - vert : vert;
+        if (!F[y][x] && k < all.length * 8) { M[y][x] = (all[k >> 3] >> (7 - (k & 7)) & 1) === 1; k++; }
+      }
+    }
+    const apply = m => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!F[y][x] && MASKS[m](x, y)) M[y][x] = !M[y][x]; };
+    let best = 0, bp = Infinity;
+    for (let m = 0; m < 8; m++) { apply(m); format(m); const p = penalty(M, n); if (p < bp) { bp = p; best = m; } apply(m); }
+    apply(best); format(best);
+    return M;
+  }
+  function draw(cv, text, px = 6) {
+    const M = make(text); if (!M) return false;
+    const n = M.length, q = 4; cv.width = cv.height = (n + 2 * q) * px;
+    const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = '#000';
+    M.forEach((r, y) => r.forEach((d, x) => { if (d) c.fillRect((x + q) * px, (y + q) * px, px, px); }));
+    return true;
+  }
+  return { make, draw };
+})();
+
+/* ---------- controle remoto pelo celular ----------
+   O remote_server.py serve o app na rede local e repassa mensagens entre o painel (role "app") e o celular (role "phone").
+   O celular manda { t: 'cmd', id, v? } com o mesmo id do MIDI Learn (data-midi); o painel responde com a lista de cenas e o estado. */
+const REMOTE_IDS = /^(scene\d+|bank\d+|flash|blackout|bypass|randomize|tap|prev|next|intensity|detail|strobeRate|master|hue|exposure)$/;   // lista fechada: o celular não salva, abre nem apaga nada
+const REMOTE_RANGES = ['intensity', 'detail', 'strobeRate', 'master', 'hue', 'exposure'];
+const remote = { on: false, token: '', url: '', peers: 0, tick: 0, list: '', live: '' };
+const remotePost = (to, m, token = remote.token) => fetch('/remote/send?to=' + to + '&token=' + token, { method: 'POST', body: JSON.stringify(m) }).catch(() => {});
+function remoteCmd(m) {
+  if (typeof m.id !== 'string' || !REMOTE_IDS.test(m.id) || scEdit) return;
+  const el = midiEl(m.id); if (!el) return;
+  if (el.type === 'range') { if (typeof m.v === 'number') { el.value = +el.min + clamp(m.v) * (el.max - el.min); el.dispatchEvent(new Event('input')); } }
+  else el.click();
+}
+async function remoteConnect() {
+  if (remote.on) return true;
+  try {
+    const r = await fetch('/remote/info', { cache: 'no-store' }); if (!r.ok) return false;
+    Object.assign(remote, await r.json());
+  } catch (e) { return false; }                               // aberto pelo GitHub Pages ou por arquivo: não há servidor
+  const es = new EventSource('/remote/stream?role=app&token=' + remote.token);
+  es.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+    if (m.t === 'peers') { remote.peers = m.n; remote.list = remote.live = ''; remoteShow(); }   // celular novo: manda tudo de novo
+    else if (m.t === 'cmd') remoteCmd(m);
+  };
+  remote.on = true; $('#btnRemote').classList.add('on'); return true;
+}
+function remoteTick(now) {                                    // chamado a cada quadro do painel; só manda o que mudou
+  if (!remote.on || !remote.peers || now - remote.tick < 150) return; remote.tick = now;
+  const name = s => s.name || (EFFECTS[s.style] ? EFFECTS[s.style].name : '?');
+  const list = JSON.stringify([state.bank, state.banks.map(b => b.name), state.scenes.map(s => s ? [name(s), (sceneThumbs[s.id] || '').length] : 0)]);
+  if (list !== remote.list) {
+    remote.list = list;
+    remotePost('phone', { t: 'list', bank: state.bank, banks: state.banks.map(b => b.name), scenes: state.scenes.map(s => s ? { n: name(s), img: sceneThumbs[s.id] || '' } : null) });
+  }
+  const live = { t: 'live', cur: curScene, black: state.blackout, byp: state.bypass,
+    v: REMOTE_RANGES.map(k => { const el = $('#' + k); return +((state[k] - el.min) / (el.max - el.min)).toFixed(3); }),
+    s: REMOTE_RANGES.map(k => $('#' + k + 'V').textContent) };
+  const j = JSON.stringify(live);
+  if (j !== remote.live) { remote.live = j; remotePost('phone', live); }
+}
+function remoteShow() {
+  const on = remote.on; $('#rmOff').hidden = on; $('#rmOn').hidden = !on; if (!on) return;
+  $('#rmUrl').textContent = remote.url; $('#rmQr').hidden = !QR.draw($('#rmQr'), remote.url);
+  $('#rmPeers').textContent = remote.peers ? remote.peers + ' phone' + (remote.peers > 1 ? 's' : '') + ' connected.' : 'No phone connected yet. If the code does not scan, type the address above in the phone browser.';
+}
+function initRemote() {
+  const dlg = $('#remoteDlg');
+  $('#btnRemote').onclick = async () => { await remoteConnect(); remoteShow(); dlg.showModal(); };
+  $('#rmX').onclick = $('#rmOk').onclick = () => dlg.close();
+  remoteConnect().then(remoteShow);
+}
+// a página do celular: aberta pelo QR (…/#remote=TOKEN). Só botões, cenas e sliders; nada de câmera, áudio ou GPU
+function initRemotePhone() {
+  document.title = 'VJ remote';
+  const SL = [['intensity', 'Intensity'], ['detail', 'Detail'], ['strobeRate', 'Strobe'], ['master', 'Opacity'], ['hue', 'Hue'], ['exposure', 'Exposure']];
+  const BT = [['flash', 'Flash'], ['blackout', 'Blackout'], ['bypass', 'No FX'], ['randomize', 'Random']];
+  $('#rmt').innerHTML = `<header><b>Virtual VJ</b><span id="rmSt">connecting…</span><span class="dot" id="rmDot"></span></header>
+    <div class="rbtn">${BT.map(([id, t]) => `<button data-id="${id}">${t}</button>`).join('')}</div>
+    <div class="rbtn r3"><button data-id="prev">◀ Prev</button><button data-id="tap">TAP</button><button data-id="next">Next ▶</button></div>
+    <div class="rbanks" id="rmBanks"></div><div class="rscenes" id="rmScenes"></div>
+    <div id="rmSl">${SL.map(([id, t]) => `<div class="rsl"><label for="rs_${id}">${t}</label><output id="ro_${id}"></output><input type="range" id="rs_${id}" min="0" max="1" step=".005"></div>`).join('')}</div>`;
+  const send = (id, v) => remotePost('app', { t: 'cmd', id, v }, rmtToken);
+  const tap = (id, v) => { if (navigator.vibrate) navigator.vibrate(8); send(id, v); };
+  document.querySelectorAll('#rmt .rbtn button').forEach(b => { b.onclick = () => tap(b.dataset.id); });
+  const pend = {}, touched = {}; let timer = 0;
+  const flush = () => { timer = 0; for (const id in pend) { send(id, pend[id]); delete pend[id]; } };
+  SL.forEach(([id]) => {
+    const el = $('#rs_' + id);
+    el.oninput = () => { touched[id] = Date.now(); pend[id] = +el.value; if (!timer) timer = setTimeout(flush, 50); };
+    el.onchange = () => { clearTimeout(timer); flush(); };
+  });
+  const setConn = ok => { $('#rmDot').classList.toggle('ok', ok); $('#rmSt').textContent = ok ? 'connected' : 'disconnected, retrying…'; };
+  let cur = -1;
+  const mark = () => document.querySelectorAll('#rmScenes button').forEach((b, i) => b.classList.toggle('cur', i === cur));
+  const es = new EventSource('/remote/stream?role=phone&token=' + rmtToken);
+  es.onopen = () => setConn(true); es.onerror = () => setConn(false);
+  es.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+    if (m.t === 'list') {
+      $('#rmBanks').innerHTML = ''; $('#rmScenes').innerHTML = '';
+      m.banks.forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.classList.toggle('on', i === m.bank); b.onclick = () => tap('bank' + i); $('#rmBanks').appendChild(b); });
+      m.scenes.forEach((s, i) => {
+        const b = document.createElement('button'); b.className = s ? '' : 'empty';
+        b.innerHTML = '<b></b>' + (s ? '<i></i>' : ''); b.firstChild.textContent = i + 1;
+        if (s) { b.lastChild.textContent = s.n; if (s.img) b.style.backgroundImage = 'url(' + s.img + ')'; b.onclick = () => tap('scene' + i); }
+        $('#rmScenes').appendChild(b);
+      });
+      mark();
+    } else if (m.t === 'live') {
+      cur = m.cur; mark();
+      document.querySelector('[data-id="blackout"]').classList.toggle('on', !!m.black);
+      document.querySelector('[data-id="bypass"]').classList.toggle('on', !!m.byp);
+      SL.forEach(([id], i) => {                               // o dedo manda: ignora o eco do painel enquanto você mexe
+        if (Date.now() - (touched[id] || 0) > 700) $('#rs_' + id).value = m.v[i];
+        $('#ro_' + id).textContent = m.s[i];
+      });
+    }
+  };
+}
+
 /* ---------- inicialização ---------- */
 async function init() {
+  if (isRemote) return initRemotePhone();
   if (isOut) {
     const cv = $('#out'); outEng = createEngine(cv, $('#stage')); prewarm(outEng);
     if (!outEng) { $('#hint').textContent = 'This browser does not support WebGL2. Update Chrome/Edge or your graphics drivers.'; return; }
@@ -4729,7 +4966,7 @@ async function init() {
   delete state.slots;                                                                     // loop de estilos da versão anterior: substituído pelas cenas
   initBanks();
   if (state.source === 'file') state.source = 'video';          // por segurança: "arquivo" é só o nome do tipo no editor de cena
-  initSettings(); initPanel(); initCollapse(); initMidi(); initOverlay(); initSceneDialog(); initFonts(); initProject(); setStyle(state.style);
+  initSettings(); initPanel(); initCollapse(); initMidi(); initOverlay(); initSceneDialog(); initFonts(); initProject(); initRemote(); setStyle(state.style);
   requestAnimationFrame(loop); startBgDriver();
   // nada aqui espera pelo outro: uma permissão pendente não pode travar as miniaturas
   const camP = applySource().then(() => listDevices());

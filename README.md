@@ -148,6 +148,26 @@ Click **⚙** to open the settings.
 - **Interface style**: choose one of six looks, each with a dark and a light mode. The default is *Hardware*. This changes only the control panel, never the projector.
 - **Project**: **Save project…** writes everything to one `.vvj` file. This includes scenes, settings, MIDI mappings, videos, images, the logo and fonts. **Open project…** loads such a file and replaces the current project. You can also drop a `.vvj` file on the window.
 
+### Phone remote
+
+You can control Virtual VJ from your phone over Wi-Fi. The phone shows your scenes, the main buttons and some faders.
+
+> [!NOTE]
+> The remote needs a small helper, `remote_server.py`. It uses Python 3 and nothing else to install. The online demo cannot use the remote, because a web page on the internet cannot reach a phone on your home network.
+
+1. Connect the computer and the phone to the **same Wi-Fi**.
+2. In the app folder, run `python3 remote_server.py`.
+3. Open `http://localhost:8765/` in Chrome or Edge on the computer.
+4. Click **Remote** in the top bar. Scan the QR code with the phone camera. If the code does not scan, type the address shown under it.
+
+On the phone you can pick scenes and collections, press Flash, Blackout, No FX, Randomize, Prev, Next and TAP, and move the faders for Intensity, Detail, Strobe, Opacity, Hue and Exposure. The phone cannot save, open or delete anything.
+
+> [!WARNING]
+> Anyone on the same Wi-Fi who has the link can control your visuals. The link holds a secret code that changes each time you start the helper. At events, use your phone hotspot or a private network.
+
+> [!TIP]
+> Some venue Wi-Fi networks stop devices from seeing each other. If the phone cannot connect, turn on the hotspot on your phone and connect the computer to it. Also, if the page does not open, allow Python through the firewall of your computer.
+
 ## Performance tips
 
 - Look at the **gpu** label in the status bar. On a laptop with two graphics cards, it should name the strong one, for example NVIDIA. If it says *Intel*, open **Windows Settings → System → Display → Graphics**. Add Chrome or Edge and set it to **High performance**.
@@ -161,6 +181,7 @@ Click **⚙** to open the settings.
 |---|---|
 | `index.html` | The whole app: HTML, CSS, JavaScript and WebGL2 shaders in one file. |
 | `Iniciar Virtual VJ.bat` | Windows launcher. It starts Chrome or Edge in app mode with its own profile. ("Iniciar" means "Start" in Portuguese.) |
+| `remote_server.py` | Optional helper for the phone remote. It serves the app on your Wi-Fi and passes the taps from the phone to the app. |
 | `LEIA-ME.md` | The full user guide in Portuguese. ("Leia-me" means "Read me".) |
 | `docs/` | Images used by this README and the app icon. |
 | `.nojekyll` | Tells GitHub Pages to serve the files as they are. |
