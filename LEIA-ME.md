@@ -164,20 +164,29 @@ Em **⚙ Settings → Project**:
 
 O estilo e o modo da interface não vão no projeto (são preferência da tela). Com vídeos nas cenas, o arquivo fica do tamanho deles somados. Se a janela do projetor estiver aberta, clique no **▶** de novo depois de abrir um projeto.
 
+## Aplicativo para Windows (VirtualVJ.exe)
+
+Na página de [Releases](https://github.com/manoelpiovesan/virtual-vj/releases/latest) há o **`VirtualVJ.exe`**: um arquivo só, sem instalar nada. Dê dois cliques e o app abre numa janela do Edge ou do Chrome (o Edge já vem no Windows 10 e 11). Fechar a janela encerra o programa.
+
+- **Aviso azul do Windows** ("O Windows protegeu o computador"): o arquivo não é assinado. Clique em **Mais informações** e depois em **Executar assim mesmo**.
+- **Firewall:** na primeira vez o Windows pergunta se o app pode usar a rede. Permita nas **redes privadas**; o controle remoto pelo celular precisa disso.
+- **Seus dados** (cenas, ajustes, MIDI, logo, fontes) ficam em `%LOCALAPPDATA%\Virtual VJ`. Para guardá-los numa pasta `perfil` ao lado do arquivo (bom para levar o set no pendrive), abra com o parâmetro `--portable` (por exemplo, num atalho: `VirtualVJ.exe --portable`).
+- Se a porta 8765 já estiver em uso, ele avisa. Dá para trocar com `--port 8800`, mas as cenas salvas pertencem à porta, então mantenha sempre a mesma.
+- O `Iniciar Virtual VJ.bat` continua funcionando para quem usa a pasta do código-fonte, mas só o `.exe` tem o controle remoto.
+
 ## Controle remoto pelo celular
 
-Dá para trocar de cena e mexer nos faders pelo celular, pelo Wi-Fi. Isso precisa do **`remote_server.py`**, um pequeno programa que acompanha o app e só usa o Python 3 (sem instalar nada extra). A demonstração online não tem o controle remoto: uma página na internet não alcança o celular na sua rede.
+Dá para trocar de cena e mexer nos faders pelo celular, pelo Wi-Fi. Isso funciona no **aplicativo para Windows (`VirtualVJ.exe`)**, que já traz o servidor embutido. No macOS ou no Linux, use o **`remote_server.py`** (Python 3, sem instalar nada extra). A demonstração online e o `Iniciar Virtual VJ.bat` não têm o controle remoto, e o botão **Remote** nem aparece neles: uma página na internet não alcança o celular na sua rede, então o app precisa de um pequeno servidor no seu computador.
 
 1. Ligue o computador e o celular na **mesma rede Wi-Fi**.
-2. Na pasta do app, rode `python3 remote_server.py`.
-3. No computador, abra `http://localhost:8765/` no Chrome ou no Edge.
-4. Clique em **Remote** na barra de cima e aponte a câmera do celular para o QR code. Se não ler, digite no celular o endereço que aparece embaixo do código.
+2. Abra o `VirtualVJ.exe`. (No macOS ou Linux: na pasta do app, rode `python3 remote_server.py` e abra `http://localhost:8765/` no Chrome.)
+3. Clique em **Remote** na barra de cima e aponte a câmera do celular para o QR code. Se não ler, digite no celular o endereço que aparece embaixo do código.
 
 No celular você escolhe **cenas** e **coleções**, aperta **Flash**, **Blackout**, **No FX**, **Random**, **Prev**, **Next** e **TAP**, e mexe nos faders de *Intensity*, *Detail*, *Strobe*, *Opacity*, *Hue* e *Exposure*. O celular não salva, não abre e não apaga nada.
 
-- **Segurança:** quem estiver na mesma rede e tiver o link controla seus visuais. O link leva um código secreto que muda toda vez que o `remote_server.py` é iniciado. Em eventos, use o hotspot do próprio celular ou uma rede privada.
-- **Se o celular não conectar:** algumas redes (de balada, hotel, empresa) impedem os aparelhos de se enxergarem. Ligue o hotspot do celular e conecte o computador nele. Se a página nem abrir, libere o Python no firewall do computador.
-- O servidor precisa ficar com a janela aberta durante o show (Ctrl+C para parar).
+- **Segurança:** quem estiver na mesma rede e tiver o link controla seus visuais. O link leva um código secreto que muda toda vez que o app é aberto. Em eventos, use o hotspot do próprio celular ou uma rede privada.
+- **Se o celular não conectar:** algumas redes (de balada, hotel, empresa) impedem os aparelhos de se enxergarem. Ligue o hotspot do celular e conecte o computador nele. Se a página nem abrir, libere o app no firewall do computador.
+- No `remote_server.py`, a janela do terminal precisa ficar aberta durante o show (Ctrl+C para parar).
 
 ## Desempenho (para rodar junto com o rekordbox)
 

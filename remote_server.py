@@ -100,7 +100,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if url.path == '/remote/info':
             if not self.own_connection():
                 return self.reply(403, b'forbidden')
-            body = json.dumps({'token': TOKEN, 'url': 'http://%s:%d/#remote=%s' % (LAN, PORT, TOKEN)}).encode()
+            # the address is read on every call: it changes if you join another Wi-Fi (or your phone hotspot) after starting
+            body = json.dumps({'token': TOKEN, 'url': 'http://%s:%d/#remote=%s' % (lan_ip(), PORT, TOKEN)}).encode()
             return self.reply(200, body, 'application/json')
         if url.path == '/remote/stream':
             role = query.get('role', [''])[0]

@@ -1,0 +1,58 @@
+name: Build Windows app
+
+# Builds VirtualVJ.exe: the app, the phone-remote server and a launcher that opens Edge or Chrome, in one file.
+# - push a tag like v1.28.0 and the .exe is attached to that release
+# - or run it by hand (Actions tab > Build Windows app > Run workflow) and download the .exe from the run page
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # lets the job attach the .exe to a release
+
+jobs:
+  windows-exe:
+    runs-on: ubuntu-latest # Go builds Windows programs from Linux, so no Windows runner is needed
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: launcher/go.mod
+
+      - name: Copy the app into the launcher
+        run: |
+          mkdir -p launcher/assets
+          cp index.html launcher/assets/index.html
+
+      - name: Check and test
+        working-directory: launcher
+        run: |
+          go vet ./...
+          GOOS=windows GOARCH=amd64 go vet ./...
+          go test ./...
+
+      - name: Build VirtualVJ.exe
+        working-directory: launcher
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: |
+          VERSION="dev-${GITHUB_SHA::7}"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then VERSION="${GITHUB_REF_NAME}"; fi
+          mkdir -p ../dist
+          go build -trimpath -ldflags "-H=windowsgui -s -w -X main.version=${VERSION}" -o ../dist/VirtualVJ.exe .
+          ls -l ../dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VirtualVJ-windows
+          path: dist/VirtualVJ.exe
+
+      - name: Attach to the release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/VirtualVJ.exe

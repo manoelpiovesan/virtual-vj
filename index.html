@@ -644,6 +644,7 @@ body.out #app{display:none}
 body.out #outwrap{display:block}
 body.out:fullscreen,body.out :fullscreen{cursor:none}
 /* controle remoto: o QR no painel e a página que abre no celular (#remote=…) */
+#btnRemote[hidden]{display:none}
 #rmQr{display:block;width:min(100%,280px);height:auto;margin:10px auto;background:#fff;image-rendering:pixelated}
 #rmUrl{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all;padding:6px 8px;user-select:all}
 #rmt{display:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -687,7 +688,7 @@ body.remote #rmt{display:block;max-width:560px;margin:0 auto;padding:12px 14px 4
     <label><input type="checkbox" id="mirror" data-midi="mirror" data-label="Mirror"> Mirror</label>
     <span class="sep"></span>
     <label><input type="checkbox" id="auto" data-midi="auto" data-label="Auto switch"> Switch every</label><input type="number" id="autoSec" min="3" max="300"> s
-    <button id="btnRemote" class="small" title="Control the app from your phone (needs remote_server.py)">Remote</button>
+    <button id="btnRemote" class="small" hidden title="Control the app from your phone over Wi-Fi">Remote</button>
     <button id="btnLearn" class="learn-btn" title="Toggle MIDI Learn">MIDI Learn</button>
     <button id="btnSettings" class="q" title="Settings">⚙</button>
     <button id="btnHelp" class="q" title="Shortcuts">?</button>
@@ -785,11 +786,7 @@ body.remote #rmt{display:block;max-width:560px;margin:0 auto;padding:12px 14px 4
 <dialog id="remoteDlg" class="scene">
   <div class="title"><span class="ic"></span><span class="name">Phone remote</span><button id="rmX" aria-label="Close">✕</button></div>
   <div class="set-in">
-    <div id="rmOff" hidden>
-      <div class="hint2">The phone remote needs the small helper that comes with the app. It serves this page on your Wi-Fi and passes your taps to the app.</div>
-      <div class="hint2"><br>1. Close this page and run <b>python3 remote_server.py</b> in the app folder.<br>2. Open <b>http://localhost:8765/</b> in Chrome or Edge.<br>3. Click <b>Remote</b> again.</div>
-    </div>
-    <div id="rmOn" hidden>
+    <div id="rmOn">
       <div class="hint2">Connect your phone to the <b>same Wi-Fi</b> as this computer, then scan this code with its camera.</div>
       <canvas id="rmQr" aria-label="QR code with the remote link"></canvas>
       <div class="well" id="rmUrl"></div>
@@ -4841,7 +4838,7 @@ async function remoteConnect() {
     if (m.t === 'peers') { remote.peers = m.n; remote.list = remote.live = ''; remoteShow(); }   // celular novo: manda tudo de novo
     else if (m.t === 'cmd') remoteCmd(m);
   };
-  remote.on = true; $('#btnRemote').classList.add('on'); return true;
+  remote.on = true; $('#btnRemote').hidden = false; return true;   // a versão web (GitHub Pages, arquivo solto) não tem o relay: o botão nem aparece
 }
 function remoteTick(now) {                                    // chamado a cada quadro do painel; só manda o que mudou
   if (!remote.on || !remote.peers || now - remote.tick < 150) return; remote.tick = now;
@@ -4858,13 +4855,13 @@ function remoteTick(now) {                                    // chamado a cada 
   if (j !== remote.live) { remote.live = j; remotePost('phone', live); }
 }
 function remoteShow() {
-  const on = remote.on; $('#rmOff').hidden = on; $('#rmOn').hidden = !on; if (!on) return;
+  if (!remote.on) return;
   $('#rmUrl').textContent = remote.url; $('#rmQr').hidden = !QR.draw($('#rmQr'), remote.url);
   $('#rmPeers').textContent = remote.peers ? remote.peers + ' phone' + (remote.peers > 1 ? 's' : '') + ' connected.' : 'No phone connected yet. If the code does not scan, type the address above in the phone browser.';
 }
 function initRemote() {
   const dlg = $('#remoteDlg');
-  $('#btnRemote').onclick = async () => { await remoteConnect(); remoteShow(); dlg.showModal(); };
+  $('#btnRemote').onclick = () => { remoteShow(); dlg.showModal(); };
   $('#rmX').onclick = $('#rmOk').onclick = () => dlg.close();
   remoteConnect().then(remoteShow);
 }

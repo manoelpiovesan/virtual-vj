@@ -3,3 +3,10 @@ perfil/
 
 # configurações locais de ferramentas
 .claude/
+
+# cópia do app para embutir no launcher (feita pelo workflow ou à mão)
+launcher/assets/*
+!launcher/assets/.gitkeep
+
+# executáveis gerados
+dist/
