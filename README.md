@@ -1,81 +1,190 @@
 <div align="center">
 
+<img src="docs/icon.png" alt="Virtual VJ icon" width="96">
+
 # Virtual VJ
 
-**Virtual VJ** turns your webcam and the music into live DJ visuals on a projector — 123 GPU styles, BPM-synced strobe, MIDI Learn. No install.
+**Live visuals for DJs, right in your browser.**
+
+Point a webcam at the crowd or load a video. Virtual VJ turns it into visuals on a projector that move with the music. You do not need to install anything.
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-online-ffd60a?style=for-the-badge&logo=githubpages&logoColor=black)](https://manoelpiovesan.github.io/virtual-vj/)
-[![Pages](https://img.shields.io/github/deployments/manoelpiovesan/virtual-vj/github-pages?style=for-the-badge&label=pages&logo=github)](https://github.com/manoelpiovesan/virtual-vj/actions)
 [![Latest Release](https://img.shields.io/github/v/release/manoelpiovesan/virtual-vj?style=for-the-badge)](https://github.com/manoelpiovesan/virtual-vj/releases/latest)
 [![WebGL2](https://img.shields.io/badge/WebGL-2.0-990000?style=for-the-badge&logo=webgl&logoColor=white)](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext)
-[![JavaScript](https://img.shields.io/badge/JavaScript-no%20build-f7df1e?style=for-the-badge&logo=javascript&logoColor=black)](index.html)
 [![No install](https://img.shields.io/badge/Install-none-3cf2ff?style=for-the-badge)](https://manoelpiovesan.github.io/virtual-vj/)
-[![Platform](https://img.shields.io/badge/Platform-Chrome%20%7C%20Edge%20%7C%20Windows-black?style=for-the-badge)](https://github.com/manoelpiovesan/virtual-vj/releases/latest)
 [![Ko-Fi](https://img.shields.io/badge/Support-Ko--Fi-ff5f5f?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/L3L61SRB88)
-
-<br>
 
 [Live demo](https://manoelpiovesan.github.io/virtual-vj/) •
 [Download](https://github.com/manoelpiovesan/virtual-vj/releases/latest) •
-[Usage](#usage) •
-[Guia em português](LEIA-ME.md) •
-[Support](#support-the-project)
+[Quick start](#quick-start) •
+[Guia em português](LEIA-ME.md)
 
 </div>
 
-![Virtual VJ control panel](docs/interface.png)
+![The Virtual VJ control panel](docs/interface.png)
 
-## Features
+## Why use it
 
-- **123 styles**: ASCII, digital rain, neon edges, neon bloom, neon chroma, glitch, tunnel, VHS, pop art, terminal, hex dump, ANSI, infinite feedback, datamosh, terrain, contour map, hex mosaic, stained glass, oscilloscope, Lissajous, LED wall, video wall, tiny planet, op art, zoom blur, cel shade, pixel sort, starfield, synthwave, hologram, droste, shatter, night vision, block glitch, fine-line sketch…
-- **Made for black-background loops**: CGA DOS, Teletext, Braille, Code Object, Echo Trails, Fire Aura, Electric Arc, Aura Rings, Laser Scan, Clone Burst, Light Rays, Signal Tear, Pixel Dust, Edge ASCII, Extrude 3D, Shockwave, Mandala, Light Drip, Sparks, Liquid Chrome, Constellation, Anaglyph 3D, Neon Stripes, Pocket LCD, ZX Clash, DOS Windows, Circuit Board, Target HUD, Barcode, Voxels, Point Cloud, Plasma Fill, Nebula Fill, Slice Explode, Mirror Floor, Laser Web, Bubbles, EQ Fill, Blob Tracker, Reticle Lock, Zoom Inspector, Scan Metrics, Mesh Lock, Brick Handheld, Virtual Red, VFD Display, Plasma Panel and Color Handheld keep black black and act on the object (tune with Threshold and Exposure)
-- **Scene names**: name each scene in its dialog (pencil button to rename); the thumbnail shows the name
-- **Resizable preview**: drag the handle between the preview and the scenes to shrink the preview and get bigger scene thumbnails; double-click to go back to automatic
-- **24 scenes, each with its own background**: click an empty slot to add a scene and pick its background (webcam, abstract shapes, a video or image file, or animated text), set it up live, and save it together with the style, image controls, colors and logo. Recall it with one click or a MIDI pad; ◀ ▶ (next to the Scenes), the arrow keys and auto-switch cycle the saved scenes
-- **21 color gradings**: Matrix, Neon, Fire, Ice, Rainbow, White, Sunset, Vaporwave, Cyberpunk, Teal & Orange, Toxic, Lava, Ocean, Blacklight, Infrared, Pastel, Blood, Gold, Sepia, Noir red and the real camera colors, with hue shift and animated colors
-- **Scene collections**: up to 12 named sets of 24 scenes each, switched with one click (or a MIDI pad) on the tabs above the slots; rename, add and delete them there
-- **Scene transitions**: cut, fade, dip to black, white flash, wipe (sideways or up), slide (sideways or up), zoom, shrink, spin, flip, circle, diamond, doors, clock, blinds, blocks, pixelate, glitch, blur or random, with adjustable time (MIDI-mappable), saved per collection; the outgoing frame holds until the next background has loaded
-- **Audio-reactive**: mic/line-in beat detection, or manual BPM with tap tempo
-- **Image controls**: exposure, contrast and threshold for dim cameras or dark venues
-- **Strobe knob**: off → 1 bar → 1/32, locked to the beat
-- **Text background**: type a word, a name or a drop message and run it through any style with 23 beat-reactive motions (glitch, VHS, typo wall, diagonal wall, poster, slit shift, cut, grid flash, echo, 3D extrude / carousel / runway / spin, plus pulse, slam, word flash, wave, bounce, scatter, orbit, tunnel, flip, marquee) or let **Auto** cycle them. Load your own font (`.ttf`, `.otf`, `.woff`, `.woff2`): it is kept in the app, sent to the projector and remembered per scene
-- **Compact panel**: preview and scenes fit without scrolling (the preview shrinks to the space left; turn **Panel preview** off and the scene slots fill that area with all 24 as large thumbnails, no scrolling), one-line toolbar, and collapsible sections in the right column
-- **Project files** (⚙ Settings → Project, `Ctrl+S` / `Ctrl+O`): save everything — scenes, settings, MIDI map, scene videos and images, logo and fonts — into one `.vvj` file and open it later or on another computer (or drop it on the window)
-- **Interface styles** (⚙ Settings): six real looks, not just colors, each with a **dark and a light mode** (or follow the system) — **Hardware** (the default: rack gear with metal, screws, amber LCD and faders), Retro Paint (neo-brutalist, the original), Studio (flat dark, pro app), Terminal (green-phosphor monospace console), Booth (inspired by rekordbox: charcoal panels with title bars, ticked faders, blue and cue orange) and Crate (inspired by Serato: pure black, borderless, playhead sliders, red and cyan). The projector output is never affected
-- **Randomize** (dice button or `R`, MIDI-mappable): picks an effect and shuffles intensity, detail, exposure, contrast, threshold, palette, hue and animated colors, keeping the background, logo and everything else
-- **No FX / bypass**: a button (or `N`) to drop the effect and show the raw video / webcam
-- **MIDI Learn**: map any pad, knob or fader
-- **Output opacity**: a fader on the toolbar for the whole output (effects, video, text and logo), MIDI-mappable; it is not part of the scenes and goes back to 100% when the app is reopened
-- **Keystone**: drag 4 corners to fit a tilted projector
-- **Projection mask** (inside Keystone → Mask): show only a rectangle, square or circle of the projection and keep the rest black — drag and resize it on a mini preview, live on the projector
-- **Abstract shapes background**: no webcam? Feed the effects with wireframe squares, diamonds, hexagons, stars or 3D cubes
-- **Video / image backgrounds**: a file per scene (videos loop, images fill the frame); drop a video on the window to create a scene for it, switch clips live by switching scenes. **Size and position** are adjustable per scene (the rest of the frame stays black) and MIDI-mappable
-- **Logo overlay**: drop a PNG on top of the visuals, or mix it into the camera so it gets the effect too, and animate it (spin 360° continuously or on every beat, pump, breathe, bounce, shake, blink, wobble, float, orbit, flip) with a MIDI-mappable speed; **Mirror** flips the logo along with the background
-- **Light**: one HTML file, WebGL2 shaders, ~0.1 ms CPU per frame
+Most VJ software costs money, needs a strong computer, or takes hours to learn. Virtual VJ is different:
+
+- **It is free and runs in Chrome or Edge.** Open the web page, or copy the folder to a USB stick and run it offline.
+- **It follows the beat.** It listens to a microphone or line-in, finds the beat, and makes the visuals pulse, flash and change with it. You can also tap the tempo by hand.
+- **It is light.** All effects run on the graphics card (GPU). The app uses about 0.1 ms of CPU time per frame, so your DJ software keeps the processor.
+- **You can play it like an instrument.** Connect any USB MIDI controller and map its pads, knobs and faders to the app in a few clicks.
+
+Here is what you get:
+
+| | |
+|---|---|
+| **123 styles** | ASCII, digital rain, neon edges, glitch, VHS, tunnel, feedback, datamosh, pixel sort, synthwave, hologram and many more. 48 of them are made for videos with a black background. |
+| **24 scenes per collection** | A scene saves a full look: background, style, colors and logo. You can keep up to 12 collections. |
+| **4 kinds of background** | Webcam, abstract shapes, a video or image file, or animated text. |
+| **21 color palettes** | Matrix, Neon, Fire, Vaporwave, Cyberpunk, the real camera colors, and more. |
+| **Scene transitions** | Cut, fade, wipe, slide, zoom, glitch, blur and others, about 20 in total. |
+| **Projector tools** | Fix a tilted projector with 4 corners. Show only a rectangle or circle and keep the rest black. |
+| **Logo overlay** | Put your logo on top of the visuals, or mix it into the image so it gets the effect too. |
+| **Project files** | Save all your scenes, settings and media into one `.vvj` file. |
 
 ![Some of the styles](docs/styles.png)
 
-## Usage
+## Quick start
 
-1. Extend your desktop to the projector (`Win + P`).
-2. Open the [live demo](https://manoelpiovesan.github.io/virtual-vj/), or double-click `Iniciar Virtual VJ.bat` to run offline (Chrome/Edge).
-3. Click the **▶ play button** (top right, "Open output"), move the window to the projector and press `F` for fullscreen.
+### What you need
 
-| Key | Action |
+- Google Chrome or Microsoft Edge with WebGL2. Most computers from the last ten years have it.
+- A projector or a second screen.
+- A webcam and a microphone (or line-in). Both are optional. Without a camera, the app shows a demo animation.
+
+### Run it
+
+You can run Virtual VJ in two ways:
+
+- **Online:** open the [live demo](https://manoelpiovesan.github.io/virtual-vj/).
+- **Offline on Windows:** download the [latest release](https://github.com/manoelpiovesan/virtual-vj/releases/latest), unzip it, and double-click `Iniciar Virtual VJ.bat`.
+
+> [!TIP]
+> The `.bat` file opens Chrome or Edge in a small app window. It also gives the app camera and microphone access without asking each time. Because of this, it is the best way to run a show.
+
+### Your first show
+
+1. Connect the projector as an **extended** screen. On Windows, press `Win + P` and choose *Extend*.
+2. Open the app. The control panel appears on your laptop.
+3. Click the **▶ play button** at the top right ("Open output"). The output window opens and tries to move to the second screen. If it does not move, drag it to the projector.
+4. Click once in the output window, or press `F`, to make it full screen.
+5. Under *Video & performance*, pick your camera. Under *Audio*, pick the microphone or line-in.
+6. Click an empty scene slot (**+**) to make your first scene. Then choose a style on the left.
+
+### Keyboard shortcuts
+
+Use these keys in the control panel. The **?** button in the app shows the same list.
+
+| Key | What it does |
 |---|---|
-| `1`–`0`, `Shift`/`Alt` + number | Pick a style |
-| `Space` / `B` | Flash / blackout |
-| `T` | Tap tempo |
-| `G` | Keystone grid |
+| `1`–`9`, `0` | Pick styles 1 to 10 |
+| `Shift` + number | Pick styles 11 to 20 |
+| `Alt` + number | Pick styles 21 to 30 |
+| `←` / `→` | Go to the previous or next scene |
+| `Space` | Flash |
+| `B` | Blackout |
+| `N` | No FX: show the raw video with no effect |
+| `R` | Randomize the effect and its settings |
+| `T` | Tap the tempo |
+| `G` | Show the keystone grid |
+| `F` | Full screen (in the output window) |
+| `Ctrl+S` / `Ctrl+O` | Save or open a project |
 
-> The interface screenshot shows the default Hardware style with the abstract shapes background; with a webcam the visuals follow you.
+## Main controls
 
-## Support the Project
+### Scenes and collections
 
-If you enjoy the project and want to support future development:
+A **scene** is a snapshot of the whole look. It stores the background, the style, the image controls, the colors and the logo. Click a saved scene, press a MIDI pad, or use the arrow keys to bring it back.
 
-<p align="left">
-  <a href="https://ko-fi.com/L3L61SRB88">
-    <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-Fi">
-  </a>
-</p>
+The tabs above the slots are **collections**. Each one holds 24 scenes and its own transition. For example, you can keep one collection for each part of the night.
+
+The **Transition** menu sets how one scene changes into the next. The knob next to it sets the time, from 0.15 to 2 seconds.
+
+### Backgrounds
+
+Each scene has its own background. The style is drawn on top of it.
+
+- **Webcam**: the live camera.
+- **Abstract shapes**: outlines of squares, stars, hexagons or 3D cubes. They grow on the beat. This is useful when you have no camera.
+- **File**: a video that loops, or an image. You can change its size and position. Drop a video on the window to make a new scene with it.
+- **Text**: type a word, like your DJ name. Choose one of 23 motions that follow the beat, or choose **Auto** to cycle through them. You can load your own font file (`.ttf`, `.otf`, `.woff` or `.woff2`).
+
+### Look and feel
+
+- **Intensity** sets how hard the visuals react to the beat. **Detail** sets the size of the characters, dots or blocks.
+- **Exposure**, **Contrast** and **Threshold** help when the room or the camera is dark. Double-click any slider to reset it.
+- **Strobe** flashes in time with the beat, from once per bar up to 1/32 notes.
+- **Opacity** on the toolbar fades the whole output. It is not saved in scenes.
+
+> [!NOTE]
+> The 48 black-background styles keep black areas black and only change the object. If the background is not fully black, raise **Threshold**. If the object disappears, raise **Exposure**.
+
+### MIDI controller
+
+1. Connect the controller **before** you open the app, or click **↻ Rescan** in the MIDI panel. Allow MIDI access when the browser asks.
+2. Click **MIDI Learn**. Every control you can map gets a yellow outline.
+3. Click a control on the screen. Then press a pad or turn a knob on your controller.
+4. Press `Esc` when you are done.
+
+You can map knobs to sliders such as Intensity, Hue and Strobe. You can also map pads to styles, scenes, collections, Flash, Blackout, No FX and Randomize.
+
+> [!WARNING]
+> On Windows, only one program at a time can usually use a MIDI device. Suppose you use the same controller as rekordbox, such as a Pioneer DDJ. In that case, Virtual VJ may show **"midi: in use by another app"**. Therefore, use a second small controller for the visuals, for example an Akai LPD8 or a Korg nanoKONTROL.
+
+### Projector setup
+
+- **Keystone → Corners**: drag the 4 corners until the grid looks square on the wall. Use the arrow keys for small steps.
+- **Keystone → Mask**: show only a rectangle, square or circle. The rest stays black. This is useful for a screen, a door or an object.
+
+The keystone and the mask belong to your room setup. Because of this, they are saved, but they are not part of scenes.
+
+### Settings and projects
+
+Click **⚙** to open the settings.
+
+- **Interface style**: choose one of six looks, each with a dark and a light mode. The default is *Hardware*. This changes only the control panel, never the projector.
+- **Project**: **Save project…** writes everything to one `.vvj` file. This includes scenes, settings, MIDI mappings, videos, images, the logo and fonts. **Open project…** loads such a file and replaces the current project. You can also drop a `.vvj` file on the window.
+
+## Performance tips
+
+- Look at the **gpu** label in the status bar. On a laptop with two graphics cards, it should name the strong one, for example NVIDIA. If it says *Intel*, open **Windows Settings → System → Display → Graphics**. Add Chrome or Edge and set it to **High performance**.
+- Set **FPS limit** to 30. This leaves more room for your DJ software, and 30 FPS is usually enough for a projector.
+- Turn off **Panel preview** during the show. Then the GPU draws only one image. The scene slots grow to fill the space.
+- If the app is still slow, set **Resolution** to *Medium* or *Light*.
+
+## Files in this repository
+
+| Path | What it is |
+|---|---|
+| `index.html` | The whole app: HTML, CSS, JavaScript and WebGL2 shaders in one file. |
+| `Iniciar Virtual VJ.bat` | Windows launcher. It starts Chrome or Edge in app mode with its own profile. ("Iniciar" means "Start" in Portuguese.) |
+| `LEIA-ME.md` | The full user guide in Portuguese. ("Leia-me" means "Read me".) |
+| `docs/` | Images used by this README and the app icon. |
+| `.nojekyll` | Tells GitHub Pages to serve the files as they are. |
+| `perfil/` | Not in the repository. The launcher creates it to store the browser profile ("perfil" means "profile"). You can delete it at any time. |
+
+## Contributing
+
+There is no build step and there are no dependencies. To work on the app:
+
+1. Fork and clone the repository.
+2. Open `index.html` in Chrome or Edge.
+3. Edit `index.html` and reload the page.
+
+The camera and microphone need a secure page. A `file://` page works in Chrome and Edge. However, if you serve the folder over your local network, use `https` or `localhost`.
+
+Bug reports and ideas are welcome in [Issues](https://github.com/manoelpiovesan/virtual-vj/issues). Pull requests are welcome too. Please keep the app in one file and test it in Chrome or Edge.
+
+> [!IMPORTANT]
+> The app needs **WebGL2** and the **Web MIDI API**. Chrome and Edge support both. Other browsers may not work well, so test there first. Also, the `.bat` launcher works only on Windows. On macOS or Linux, open `index.html` in Chrome yourself.
+
+## Support the project
+
+If you enjoy Virtual VJ and want to help it grow, you can support it on Ko-fi:
+
+<a href="https://ko-fi.com/L3L61SRB88">
+  <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi">
+</a>
