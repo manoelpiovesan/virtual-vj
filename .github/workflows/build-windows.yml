@@ -1,11 +1,14 @@
 name: Build Windows app
 
 # Builds VirtualVJ.exe: the app, the phone-remote server and a launcher that opens Edge or Chrome, in one file.
-# - push a tag like v1.28.0 and the .exe is attached to that release
-# - or run it by hand (Actions tab > Build Windows app > Run workflow) and download the .exe from the run page
+# - push a tag like v1.28.0 and the .exe is attached to that release (a tag like v1.28.0-rc1 makes a pre-release)
+# - open a pull request and the .exe is built and tested; download it from the run page (Artifacts), no release is made
+# - or run it by hand (Actions tab > Build Windows app > Run workflow)
 on:
   push:
     tags: ["v*"]
+  pull_request:
+    paths: ["index.html", "launcher/**", ".github/workflows/build-windows.yml"]
   workflow_dispatch:
 
 permissions:
@@ -56,3 +59,4 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist/VirtualVJ.exe
+          prerelease: ${{ contains(github.ref_name, '-') }}
