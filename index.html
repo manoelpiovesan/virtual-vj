@@ -679,7 +679,7 @@ body.out:fullscreen,body.out :fullscreen{cursor:none}
         <div class="split" role="separator" aria-orientation="horizontal" title="Drag to resize the preview · double-click to reset"></div>
         <div class="slotbar">
           <div class="slot-h" title="Click an empty slot to add a scene (pick its background, then save) · click a scene to recall it · hover a scene to edit its background, overwrite it with what is on screen or delete it · drag to reorder · ◀ ▶ and auto-switch cycle the saved scenes"><b>Scenes</b><div class="banks" id="banks" role="tablist" aria-label="Scene collections"></div></div>
-          <div class="slot-h trn-row"><span class="trn" title="How one scene turns into the next. Each collection keeps its own transition">Transition <select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="black">Dip to black</option><option value="flash">White flash</option><option value="wipe">Wipe</option><option value="slide">Slide</option><option value="zoom">Zoom</option><option value="iris">Circle</option><option value="blur">Blur</option><option value="random">Random</option></select><input type="range" id="transTime" min=".15" max="2" step=".05" data-midi="transTime" data-label="Transition time" aria-label="Transition time"><output id="transTimeV"></output></span><span class="scn-nav"><button id="btnPrev" class="mini" data-midi="prev" data-label="Previous scene" aria-label="Previous scene" title="Previous scene (←)">◀</button><button id="btnNext" class="mini" data-midi="next" data-label="Next scene" aria-label="Next scene" title="Next scene (→)">▶</button></span><span class="bank-tools"><button class="mini" id="bankAdd" title="New collection" aria-label="New collection">+</button><button class="mini" id="bankRen" title="Rename this collection (or double-click its tab)" aria-label="Rename collection">✎</button><button class="mini" id="bankDel" title="Delete this collection" aria-label="Delete collection">✕</button><button id="btnScenesClear" class="mini" title="Delete all scenes of this collection">clear</button></span></div>
+          <div class="slot-h trn-row"><span class="trn" title="How one scene turns into the next. Each collection keeps its own transition">Transition <select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="black">Dip to black</option><option value="flash">White flash</option><option value="wipe">Wipe</option><option value="wipeup">Wipe up</option><option value="slide">Slide</option><option value="slideup">Slide up</option><option value="zoom">Zoom</option><option value="shrink">Shrink</option><option value="spin">Spin</option><option value="flip">Flip</option><option value="iris">Circle</option><option value="diamond">Diamond</option><option value="doors">Doors</option><option value="clock">Clock</option><option value="blinds">Blinds</option><option value="blocks">Blocks</option><option value="pixelate">Pixelate</option><option value="glitch">Glitch</option><option value="blur">Blur</option><option value="random">Random</option></select><input type="range" id="transTime" min=".15" max="2" step=".05" data-midi="transTime" data-label="Transition time" aria-label="Transition time"><output id="transTimeV"></output></span><span class="scn-nav"><button id="btnPrev" class="mini" data-midi="prev" data-label="Previous scene" aria-label="Previous scene" title="Previous scene (←)">◀</button><button id="btnNext" class="mini" data-midi="next" data-label="Next scene" aria-label="Next scene" title="Next scene (→)">▶</button></span><span class="bank-tools"><button class="mini" id="bankAdd" title="New collection" aria-label="New collection">+</button><button class="mini" id="bankRen" title="Rename this collection (or double-click its tab)" aria-label="Rename collection">✎</button><button class="mini" id="bankDel" title="Delete this collection" aria-label="Delete collection">✕</button><button id="btnScenesClear" class="mini" title="Delete all scenes of this collection">clear</button></span></div>
           <div class="slots" id="scenes"></div>
         </div>
       </div>
@@ -726,6 +726,12 @@ body.out:fullscreen,body.out :fullscreen{cursor:none}
           <label><input type="checkbox" id="ovlOn" data-midi="ovlOn" data-label="Show image"> Show</label>
           <label><input type="checkbox" id="ovlPulse" data-midi="ovlPulse" data-label="Image pulses on beat"> Pulse on beat</label>
         </div>
+        <div class="f sel"><label for="ovlFx">Animation</label><select id="ovlFx">
+          <option value="none">None</option><option value="spin">Spin 360° (continuous)</option><option value="spinbeat">Spin 360° on each beat</option>
+          <option value="pump">Pump (kick on beat)</option><option value="breathe">Breathe (slow pulse)</option><option value="bounce">Bounce on beat</option>
+          <option value="shake">Shake on beat</option><option value="blink">Blink on beat</option><option value="wobble">Wobble</option>
+          <option value="float">Float</option><option value="orbit">Orbit</option><option value="flip">Flip (turns around)</option></select></div>
+        <div class="f"><label for="ovlSpeed">Anim speed</label><input type="range" id="ovlSpeed" min=".2" max="3" step=".05" data-midi="ovlSpeed" data-label="Image animation speed"><output id="ovlSpeedV"></output></div>
         <div class="f sel"><label for="ovlMode">Mode</label><select id="ovlMode"><option value="top">On top of effects</option><option value="cam">Into the camera (gets the effect)</option></select></div>
         <div class="f sel"><label for="ovlBlend">Blend</label><select id="ovlBlend"><option value="normal">Normal</option><option value="screen">Screen (black disappears)</option><option value="difference">Difference</option></select></div>
         <div class="f"><label for="ovlScale">Size</label><input type="range" id="ovlScale" min=".05" max="1" step=".01" data-midi="ovlScale" data-label="Image size"><output id="ovlScaleV"></output></div>
@@ -873,7 +879,7 @@ if (isOut) document.body.classList.add('out');
 const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: true, mirror: true, strobe: false,
   blackout: false, bypass: false, auto: false, autoSec: 20, cam: '', mic: '', gain: 1.2, bpm: 124, audioMode: 'mic', quality: 1280,
   fpsCap: 60, preview: true, corners: null, calib: false, strobeRate: 0, strobeSync: true, master: 1,   // opacidade da saída inteira (global, não é da cena)
-  pvH: 0, ovlOn: true, ovlMode: 'top', ovlBlend: 'normal', ovlScale: .3, ovlX: .5, ovlY: .5, ovlAlpha: 1, ovlPulse: true,
+  pvH: 0, ovlOn: true, ovlMode: 'top', ovlBlend: 'normal', ovlScale: .3, ovlX: .5, ovlY: .5, ovlAlpha: 1, ovlPulse: true, ovlFx: 'none', ovlSpeed: 1,
   source: 'cam', shapeSet: 'mix', shapeCount: 12, shapeSpeed: .4, shapeLine: 3, exposure: 0, contrast: 1, threshold: .12,
   text: 'VIRTUAL VJ', textMotion: 'auto', textFont: 'impact', textSize: .6, textSpeed: .5, textColor: '#ffffff', textLine: false,
   maskShape: 'off', maskX: .5, maskY: .5, maskW: .5, maskH: .5, maskR: .35,   // máscara da projeção (calibração, como os cantos: não entra nas cenas)
@@ -1336,14 +1342,16 @@ void main(){ vUv = p * .5 + .5; gl_Position = vec4(p, 0, 1); }`;
 const CAM_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
-uniform sampler2D uVid, uOvl; uniform vec4 uCrop, uOvlR, uBox; uniform float uMirror, uOvlM, uOvlA, uOvlB, uExp, uCon;
+uniform sampler2D uVid, uOvl; uniform vec4 uCrop, uOvlR, uBox, uOvlT; uniform vec2 uOvlS; uniform float uMirror, uOvlM, uOvlA, uOvlB, uExp, uCon;
 void main(){
   vec2 uv = (vUv - uBox.xy) / uBox.zw + .5;  // tamanho e posição do fundo de arquivo; fora do quadro dele fica preto
   float inside = step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.);
   if (uMirror > .5) uv.x = 1. - uv.x;
   vec3 c = inside * clamp(((texture(uVid, uCrop.xy + uv * uCrop.zw).rgb - .5) * uCon + .5) * uExp, 0., 1.);   // contraste e exposição do painel
   if (uOvlA > 0.) {                       // imagem "junto da câmera": entra antes do efeito (o Mirror também vale para ela)
-    vec2 q = (vUv - uOvlR.xy) / uOvlR.zw;
+    vec2 p = vUv - (uOvlR.xy + uOvlR.zw * .5) - uOvlT.xy;      // animação: desloca, gira (em pixels, não em uv) e escala em volta do centro
+    p.x *= uOvlT.w; float cs = cos(uOvlT.z), sn = sin(uOvlT.z); p = vec2(cs * p.x - sn * p.y, sn * p.x + cs * p.y); p.x /= uOvlT.w;
+    vec2 q = p / uOvlS / uOvlR.zw + .5;
     if (q.x >= 0. && q.y >= 0. && q.x <= 1. && q.y <= 1.) {
       if (uOvlM > .5) q.x = 1. - q.x;
       vec4 t = texture(uOvl, q);
@@ -1390,6 +1398,16 @@ vec2 sobel(vec2 uv, float lod){                                                 
   return vec2(tr + 2. * r + br - tl - 2. * l - bl, tl + 2. * t + tr - bl - 2. * b - br);
 }
 float obj(vec3 c){ return smoothstep(uBlk * .5, uBlk * .5 + .16, luma(c) * uExp); }  // 0 no fundo preto, 1 no objeto (Threshold e Exposure ajustam)
+float fio(vec2 uv, float lod, float w, float gain){     // contorno de 1 traço: só a crista do gradiente, com w pixels de meia largura em 1280
+  vec2 g = sobel(uv, lod); float m = length(g);
+  if (m * gain < .35) return 0.;
+  vec2 ts = vec2(textureSize(uCam, 0)), d = g / m * exp2(lod) / ts;
+  float a = length(sobel(uv + d, lod)), b = length(sobel(uv - d, lod)), k = a - 2. * m + b;
+  if (k > -1e-5) return 0.;
+  float dist = abs(.5 * (b - a) / k) * exp2(lod) * uRes.x / ts.x, hw = w * uRes.x / 1280.;   // distância até a crista, em pixels da tela
+  return smoothstep(hw + .7, hw - .5, dist) * smoothstep(.35, .9, m * gain);
+}
+float flashBeat(){ return .8 + .8 * uPulse + .9 * exp(-uBeatAge * 7.) * uK; }   // o traço pisca na batida
 float tri(float x){ return abs(fract(x) * 2. - 1.); }                              // vai e volta sem salto (paleta cíclica)
 `;
 
@@ -3194,7 +3212,80 @@ void main(){
   float grid = step(.1, f.x) * step(.12, f.y);
   o = vec4(min(v * stripes * grid, 1.), 1);
 }` },
+
+/* --- traço fino, piscando na batida --- */
+{ name: 'Fine Sketch', fs: `
+void main(){
+  float lod = mix(1.5, .3, uD), gain = (1.5 + uK * 3.) * (1. + uPulse * .8), fr = floor(uT * 8.);
+  vec3 col = vec3(0);
+  for (int i = 0; i < 3; i++) {                                                       // três passadas tremidas de caneta fina
+    float s = float(i) + fr * 3.;
+    vec2 j = (vec2(h21(vec2(s, 1.3)), h21(vec2(s, 7.1))) - .5) * (.004 + .012 * uK);
+    vec2 w = vec2(sin(vUv.y * 40. + s * 3.), cos(vUv.x * 35. + s * 2.)) * .002;
+    col += (uCamCol > .5 ? min(camL(vUv, lod) * 1.6, 1.) : pal(.35 + .25 * float(i))) * fio(vUv + j + w, lod, .55, gain);
+  }
+  o = vec4(min(col * flashBeat(), 1.), 1);
+}` },
+
+{ name: 'Fine Neon', fs: `
+void main(){
+  float lod = mix(1.5, .3, uD), gain = (1.5 + uK * 3.) * (1. + uPulse * .8);
+  vec2 g = sobel(vUv, lod);
+  vec3 tint = uCamCol > .5 ? min(camL(vUv, lod) * 1.6, 1.) : pal(.3 + .7 * tri(atan(g.y, g.x) / 6.2832 + uFlow * .004));
+  float line = fio(vUv, lod, .6, gain), halo = clamp(length(sobel(vUv, lod + 2.)) * gain * .25, 0., 1.);
+  o = vec4(min((tint * (line + halo * halo * .15) + line * .2) * flashBeat(), 1.), 1);
+}` },
+
+{ name: 'Fine Echo', fb: true, fs: `
+void main(){
+  float lod = mix(1.5, .3, uD), gain = (1.5 + uK * 3.) * (1. + uPulse * .8);
+  vec3 tint = uCamCol > .5 ? min(camL(vUv, lod) * 1.6, 1.) : pal(.35 + .65 * tri(uFlow * .006));
+  float z = 1. - (.006 + .025 * uK * (.3 + uBass + uPulse));                          // cópias finas se afastando do centro
+  vec3 prev = max(texture(uPrev, (vUv - .5) * z + .5).rgb * (.8 + .1 * uK) - 2. / 255., 0.);
+  o = vec4(max(prev, min(tint * fio(vUv, lod, .55, gain) * flashBeat(), 1.)), 1);
+}` },
+
+{ name: 'Fine Chroma', fs: `
+void main(){
+  float lod = mix(1.5, .3, uD), gain = (1.5 + uK * 3.) * (1. + uPulse * .8);
+  float a = uT * .7, sp = .002 + uK * (.004 * uBass + .014 * exp(-uBeatAge * 5.));    // as três cores se abrem na batida
+  vec2 sh = vec2(cos(a), sin(a)) * sp;
+  float r = fio(vUv + sh, lod, .6, gain), gr = fio(vUv, lod, .6, gain), b = fio(vUv - sh, lod, .6, gain);
+  vec3 col = uCamCol > .5 ? vec3(r, gr, b) : pal(.95) * r + pal(.65) * gr + pal(.4) * b;
+  o = vec4(min(col * flashBeat(), 1.), 1);
+}` },
+
+{ name: 'Fine Scribble', fs: `
+void main(){
+  float lod = mix(1.8, .6, uD), gain = (1.5 + uK * 3.) * (1. + uPulse * .8), sd = floor(uSeed);
+  float amp = (.002 + .02 * uK * exp(-uBeatAge * 4.)) + .002;                          // o rabisco embaralha na batida e assenta
+  vec3 col = vec3(0);
+  for (int i = 0; i < 2; i++) {
+    float s = sd * 1.7 + float(i) * 4.3;
+    vec2 w = vec2(sin(vUv.y * (23. + 9. * float(i)) + s + uT * 2.), cos(vUv.x * (31. - 7. * float(i)) + s * 1.3 - uT * 1.6)) * amp;
+    col += (uCamCol > .5 ? min(camL(vUv, lod) * 1.6, 1.) : pal(.55 + .4 * float(i))) * fio(vUv + w, lod, .55, gain);
+  }
+  o = vec4(min(col * flashBeat(), 1.), 1);
+}` },
 ];
+
+/* ---------- animação da imagem/logo: deslocamento (frações do quadro), giro (graus), escala e transparência a cada instante ---------- */
+function ovlAnim(t, age, aud) {
+  const f = { x: 0, y: 0, r: 0, sx: 1, sy: 1, a: 1 }, v = state.ovlSpeed || 1, fx = state.ovlFx;
+  const kick = Math.exp(-Math.max(age, 0) * 6);                                    // 1 na batida, cai rápido
+  if (fx === 'spin') f.r = (t * 90 * v) % 360;
+  else if (fx === 'spinbeat') { const p = Math.min(1, Math.max(age, 0) * v / .5); f.r = 360 * (1 - Math.pow(1 - p, 3)); }   // uma volta completa a cada batida
+  else if (fx === 'pump') f.sx = f.sy = 1 + .4 * kick;
+  else if (fx === 'breathe') f.sx = f.sy = 1 + .12 * Math.sin(t * 2 * v);
+  else if (fx === 'bounce') { const p = Math.min(1, Math.max(age, 0) * 2.2 * v); f.y = -.12 * Math.sin(Math.PI * p); f.sy = 1 - .1 * (1 - p) * kick; f.sx = 1 + .08 * (1 - p) * kick; }
+  else if (fx === 'shake') { const k = Math.exp(-Math.max(age, 0) * 8); f.x = Math.sin(t * 90) * .014 * k; f.y = Math.cos(t * 77) * .02 * k; f.r = Math.sin(t * 60) * 6 * k; }
+  else if (fx === 'blink') f.a = .12 + .88 * Math.exp(-Math.max(age, 0) * 4 * v);
+  else if (fx === 'wobble') f.r = Math.sin(t * 3 * v) * 15;
+  else if (fx === 'float') { f.y = Math.sin(t * 1.3 * v) * .035; f.x = Math.sin(t * .9 * v) * .018; f.r = Math.sin(t * .7 * v) * 4; }
+  else if (fx === 'orbit') { f.x = Math.cos(t * 1.2 * v) * .09; f.y = Math.sin(t * 1.2 * v) * .14; }
+  else if (fx === 'flip') { const c = Math.cos(t * 2 * v); f.sx = (c < 0 ? -1 : 1) * Math.max(.02, Math.abs(c)); }
+  return f;
+}
 
 /* ---------- engine WebGL2 ---------- */
 function fontAtlas() {
@@ -3273,7 +3364,7 @@ function createEngine(canvas, wrap, opt = {}) {
   const ovlTex = tex(false); let ovlW = 0, ovlH = 0;   // imagem sobreposta (modo "junto da câmera")
   gl.texImage2D(T2, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
 
-  let W = 0, H = 0, camA, camB, fbA, fbB, style = -1, flash = 0, flashT = 0, fade = 0, lastBeat = -1, beatT = -99, seed = 0, flow = 0, lastFrame = -1, sliceN = 0;
+  let W = 0, H = 0, camA, camB, fbA, fbB, style = -1, flash = 0, flashT = 0, fade = 0, lastBeat = -1, beatT = -99, fxCur = { x: 0, y: 0, r: 0, sx: 1, sy: 1, a: 1 }, seed = 0, flow = 0, lastFrame = -1, sliceN = 0;
   const slices = new Float32Array(24);
   function alloc(w, h) {
     canvas.width = W = w; canvas.height = H = h;
@@ -3308,11 +3399,12 @@ function createEngine(canvas, wrap, opt = {}) {
     U(P, 'uMirror', state.mirror ? 1 : 0);   // Mirror é global (não é da cena): vale para qualquer fundo, texto inclusive
     U(P, 'uExp', 2 ** state.exposure); U(P, 'uCon', state.contrast);
     const ovOn = state.ovlOn && ovlW && state.ovlMode === 'cam';
-    U(P, 'uOvlA', ovOn ? state.ovlAlpha : 0); bind(6, ovlTex);
+    U(P, 'uOvlA', ovOn ? state.ovlAlpha * fxCur.a : 0); bind(6, ovlTex);
     if (ovOn) {
       const w = state.ovlScale, h = w * ovlH / ovlW * W / H;   // mesma proporção do modo "por cima"
       U(P, 'uOvlR', [state.ovlX - w / 2, 1 - state.ovlY - h / 2, w, h]);
       U(P, 'uOvlM', state.mirror ? 1 : 0);
+      U(P, 'uOvlT', [fxCur.x, -fxCur.y, fxCur.r * Math.PI / 180, W / H]); U(P, 'uOvlS', [fxCur.sx, fxCur.sy]);
       U(P, 'uOvlB', { normal: 0, screen: 1, difference: 2 }[state.ovlBlend] || 0);
     }
     return P;
@@ -3324,9 +3416,9 @@ function createEngine(canvas, wrap, opt = {}) {
       const on = state.ovlOn && !!ovlURL && state.ovlMode === 'top';
       ovEl.style.display = on ? 'block' : 'none';
       if (on) {
-        const s = 1 + (state.ovlPulse ? aud.pulse * .15 : 0);
-        ovEl.style.left = state.ovlX * 100 + '%'; ovEl.style.top = state.ovlY * 100 + '%'; ovEl.style.width = state.ovlScale * 100 + '%';
-        ovEl.style.transform = `translate(-50%,-50%) scale(${(state.mirror ? -s : s).toFixed(3)}, ${s.toFixed(3)})`; ovEl.style.opacity = state.ovlAlpha; ovEl.style.mixBlendMode = state.ovlBlend;
+        const s = 1 + (state.ovlPulse ? aud.pulse * .15 : 0), f = fxCur;
+        ovEl.style.left = (state.ovlX + f.x) * 100 + '%'; ovEl.style.top = (state.ovlY + f.y) * 100 + '%'; ovEl.style.width = state.ovlScale * 100 + '%';
+        ovEl.style.transform = `translate(-50%,-50%) rotate(${f.r.toFixed(2)}deg) scale(${((state.mirror ? -1 : 1) * f.sx * s).toFixed(3)}, ${(f.sy * s).toFixed(3)})`; ovEl.style.opacity = state.ovlAlpha * f.a; ovEl.style.mixBlendMode = state.ovlBlend;
       }
     }
     if (fl) {   // flash = corte seco: acende na hora e apaga na hora, sem fade (o strobo também é liga/desliga)
@@ -3339,6 +3431,7 @@ function createEngine(canvas, wrap, opt = {}) {
 
   return {
     get style() { return style; },
+    get fx() { return fxCur; },
     setStyle,
     kick() { flash = 1; flashT = FLASH_S; },
     resize(w, h) { if (W !== w || H !== h) { alloc(w, h); const s = style; style = -1; setStyle(s < 0 ? 0 : s); } },
@@ -3355,6 +3448,7 @@ function createEngine(canvas, wrap, opt = {}) {
     },
     render(src, t, dt, aud = audio) {
       if (style < 0) setStyle(state.style);
+      fxCur = ovlAnim(t, t - beatT, aud);
       gl.bindVertexArray(tri);
       // 1) câmera → textura recortada/espelhada com mipmaps (só quando há quadro novo)
       if (lastFrame !== frameId) {
@@ -3783,7 +3877,7 @@ function stepStyle(d) {
 // (câmera/áudio/BPM/resolução), a calibração do projetor, o blackout e o strobo manual.
 const SCENE_KEYS = ['source', 'style', 'intensity', 'detail', 'exposure', 'contrast', 'threshold', 'palette', 'hue', 'drift', 'strobe', 'bypass',
   'shapeSet', 'shapeCount', 'shapeSpeed', 'shapeLine', 'text', 'textMotion', 'textFont', 'textSize', 'textSpeed', 'textColor', 'textLine', 'fileName', 'bgScale', 'bgX', 'bgY',
-  'ovlOn', 'ovlMode', 'ovlBlend', 'ovlScale', 'ovlX', 'ovlY', 'ovlAlpha', 'ovlPulse'];
+  'ovlOn', 'ovlMode', 'ovlBlend', 'ovlScale', 'ovlX', 'ovlY', 'ovlAlpha', 'ovlPulse', 'ovlFx', 'ovlSpeed'];
 const lookSnapshot = () => { const o = {}; SCENE_KEYS.forEach(k => o[k] = state[k]); return o; };
 let curScene = -1, thumbReq = null;
 const sceneThumbs = (() => { try { return JSON.parse(localStorage.getItem('virtualvj_thumbs') || '{}'); } catch (e) { return {}; } })();
@@ -3809,7 +3903,39 @@ async function saveScene(i, name) {                           // sem name (↻ s
 }
 /* ---------- transição entre cenas: congela o último quadro da cena atual por cima e o anima para fora, revelando a nova ----------
    roda igual no painel (prévia) e no projetor, que recebe 'freeze' antes do novo estado e 'transgo' quando a cena termina de carregar */
-const TRANS = ['fade', 'black', 'flash', 'wipe', 'slide', 'zoom', 'iris', 'blur'];
+const TRANS = ['fade', 'black', 'flash', 'wipe', 'wipeup', 'slide', 'slideup', 'zoom', 'shrink', 'spin', 'flip', 'iris', 'diamond', 'doors', 'clock', 'blinds', 'blocks', 'pixelate', 'glitch', 'blur'];
+// transições desenhadas quadro a quadro no próprio canvas: f(contexto, cópia do quadro antigo, progresso 0..1, largura, altura)
+const TRANS_DRAW = {
+  clock(x, img, k, W, H) {                                     // ponteiro de relógio apagando o quadro antigo
+    x.beginPath(); x.moveTo(W / 2, H / 2); x.arc(W / 2, H / 2, W + H, -Math.PI / 2 + k * 2 * Math.PI, 1.5 * Math.PI); x.clip(); x.drawImage(img, 0, 0);
+  },
+  blinds(x, img, k, W, H) {                                    // persiana: 10 tiras verticais afinando
+    const n = 10, w = W / n;
+    for (let i = 0; i < n; i++) { const cw = Math.ceil(w) * (1 - k); if (cw >= 1) x.drawImage(img, i * w, 0, cw, H, i * w, 0, cw, H); }
+  },
+  blocks(x, img, k, W, H) {                                    // quadrados somem em ordem embaralhada
+    const nx = 16, ny = 9, w = W / nx, h = H / ny;
+    for (let i = 0; i < nx * ny; i++) {
+      const r = Math.sin((i + 1) * 12.9898) * 43758.5453;      // sorteio fixo por bloco: o mesmo em todo quadro
+      if (r - Math.floor(r) < k) continue;
+      const px = Math.floor(i % nx * w), py = Math.floor((i / nx | 0) * h), pw = Math.ceil(w) + 1, ph = Math.ceil(h) + 1;
+      x.drawImage(img, px, py, pw, ph, px, py, pw, ph);
+    }
+  },
+  pixelate(x, img, k, W, H, tmp) {                             // os pixels vão engrossando até sumir
+    const f = 1 + k * k * 80, w = Math.max(1, Math.round(W / f)), h = Math.max(1, Math.round(H / f));
+    tmp.width = w; tmp.height = h; tmp.getContext('2d').drawImage(img, 0, 0, w, h);
+    x.imageSmoothingEnabled = false; x.globalAlpha = k < .5 ? 1 : (1 - k) * 2; x.drawImage(tmp, 0, 0, w, h, 0, 0, W, H);
+  },
+  glitch(x, img, k, W, H) {                                    // faixas horizontais rasgam para os lados e caem
+    const n = 24, h = H / n;
+    for (let i = 0; i < n; i++) {
+      if (Math.random() < k * k) continue;
+      const y = Math.floor(i * h), sh = Math.ceil(h) + 1;
+      x.drawImage(img, 0, y, W, sh, (Math.random() - .5) * k * W * .6, y, W, sh);
+    }
+  },
+};
 let transRun = 0;                                              // cada troca invalida a anterior
 function freezeFrame() {
   const eng = isOut ? outEng : pvEng, gl = $(isOut ? '#out' : '#pv'), c = gl && gl.parentNode.querySelector('canvas.trans');
@@ -3821,8 +3947,9 @@ function freezeFrame() {
   const x = c.getContext('2d'); x.drawImage(gl, 0, 0);
   if (state.ovlOn && ovlImg && state.ovlMode === 'top') {      // logo por cima também sai junto com a cena antiga
     const w = state.ovlScale * c.width, hh = w * (ovlImg.naturalHeight || 1) / (ovlImg.naturalWidth || 1);
-    x.globalAlpha = state.ovlAlpha; x.globalCompositeOperation = state.ovlBlend === 'normal' ? 'source-over' : state.ovlBlend;
-    x.save(); x.translate(state.ovlX * c.width, state.ovlY * c.height); if (state.mirror) x.scale(-1, 1);
+    const f = eng.fx;
+    x.globalAlpha = state.ovlAlpha * f.a; x.globalCompositeOperation = state.ovlBlend === 'normal' ? 'source-over' : state.ovlBlend;
+    x.save(); x.translate((state.ovlX + f.x) * c.width, (state.ovlY + f.y) * c.height); x.rotate(f.r * Math.PI / 180); x.scale((state.mirror ? -1 : 1) * f.sx, f.sy);
     x.drawImage(ovlImg, -w / 2, -hh / 2, w, hh); x.restore();
     x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
   }
@@ -3841,6 +3968,21 @@ function playTransition(type, secs) {
     const fadeOut = { opacity: [1, 0] };
     setTimeout(done, ms + 400);                                // trava: se o navegador não animar (janela coberta), a camada sai mesmo assim
     let a;
+    const draw = TRANS_DRAW[type];
+    if (draw) {
+      const img = document.createElement('canvas'), tmp = document.createElement('canvas'), x = c.getContext('2d');
+      img.width = c.width; img.height = c.height; img.getContext('2d').drawImage(c, 0, 0);
+      const start = performance.now();
+      const step = () => {
+        if (run !== transRun || c.hidden) return;
+        const k = Math.min(1, (performance.now() - start) / ms);
+        x.clearRect(0, 0, c.width, c.height);
+        if (k >= 1) return done();
+        x.save(); draw(x, img, k, c.width, c.height, tmp); x.restore();
+        requestAnimationFrame(step);
+      };
+      step(); return;
+    }
     if (type === 'black') {
       a = anim({ filter: ['brightness(1)', 'brightness(0)'] }, ms / 2);
       a.onfinish = () => { if (run !== transRun) return; fill('#000'); a.cancel(); anim(fadeOut, ms / 2).onfinish = done; };
@@ -3851,6 +3993,16 @@ function playTransition(type, secs) {
     else if (type === 'slide') a = anim({ transform: ['translateX(0)', 'translateX(-100%)'] });
     else if (type === 'zoom') a = anim({ transform: ['scale(1)', 'scale(2.4)'], opacity: [1, 0] });
     else if (type === 'iris') a = anim({ clipPath: ['circle(75% at 50% 50%)', 'circle(0% at 50% 50%)'] });
+    else if (type === 'wipeup') a = anim({ clipPath: ['inset(0 0 0 0)', 'inset(0 0 100% 0)'] });
+    else if (type === 'slideup') a = anim({ transform: ['translateY(0)', 'translateY(-100%)'] });
+    else if (type === 'shrink') a = anim({ transform: ['scale(1)', 'scale(0)'] });
+    else if (type === 'spin') a = anim({ transform: ['rotate(0deg) scale(1)', 'rotate(360deg) scale(0)'] });
+    else if (type === 'flip') a = anim({ transform: ['perspective(900px) rotateY(0deg)', 'perspective(900px) rotateY(90deg)'] });
+    else if (type === 'diamond') a = anim({ clipPath: ['polygon(50% -50%, 150% 50%, 50% 150%, -50% 50%)', 'polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%)'] });
+    else if (type === 'doors') {                                  // um vão abre do centro para os lados
+      const hole = (l, r) => `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${l}% 0, ${r}% 0, ${r}% 100%, ${l}% 100%, ${l}% 0)`;
+      a = anim({ clipPath: [hole(50, 50), hole(0, 100)] });
+    }
     else if (type === 'blur') a = anim({ filter: ['blur(0px)', 'blur(30px)'], opacity: [1, 0] });
     else a = anim(fadeOut);
     a.onfinish = done;
@@ -3862,7 +4014,7 @@ async function recallScene(i) {
   const tr = state.transition === 'random' ? TRANS[Math.random() * TRANS.length | 0] : state.transition, dur = state.transTime;
   if (tr !== 'cut') { freezeFrame(); send({ t: 'freeze' }); }
   curScene = i; liveId = sc.id; const run = ++recallRun;
-  SCENE_KEYS.forEach(k => { if (k in sc) state[k] = sc[k]; else if (/^bg/.test(k)) state[k] = DEF[k]; });   // cena antiga: fundo em tela cheia
+  SCENE_KEYS.forEach(k => { if (k in sc) state[k] = sc[k]; else if (/^bg|^ovlFx|^ovlSpeed/.test(k)) state[k] = DEF[k]; });   // cena antiga: fundo em tela cheia
   if (!(state.style < EFFECTS.length)) state.style = 0;
   syncPanel(); applySource();
   if (sc.img) idb('readonly', s => s.get(imgKey(sc))).then(b => b && setOverlay(b)).catch(() => {});
@@ -4258,14 +4410,14 @@ function initPanel() {
   range('strobeRate', 'strobeRate', strobeLabel);
   range('exposure', 'exposure', v => (v > 0 ? '+' : '') + v.toFixed(1)); range('contrast', 'contrast', v => v.toFixed(1) + '×');
   range('threshold', 'threshold', v => Math.round(v * 100));
-  ['master', 'exposure', 'contrast', 'threshold', 'bgScale', 'bgX', 'bgY'].forEach(k => $('#' + k).addEventListener('dblclick', () => {   // duplo clique volta ao padrão
+  ['master', 'exposure', 'contrast', 'threshold', 'bgScale', 'bgX', 'bgY', 'ovlSpeed'].forEach(k => $('#' + k).addEventListener('dblclick', () => {   // duplo clique volta ao padrão
     $('#' + k).value = state[k] = DEF[k]; $('#' + k).dispatchEvent(new Event('input'));
   }));
   ['drift', 'mirror', 'strobe', 'auto', 'strobeSync', 'ovlOn', 'ovlPulse'].forEach(k => check(k, k));
   const pct = v => Math.round(v * 100);
   field('transition', 'transition'); range('transTime', 'transTime', v => v.toFixed(1) + 's'); range('bgScale', 'bgScale', pct); range('bgX', 'bgX', pct); range('bgY', 'bgY', pct); range('ovlScale', 'ovlScale', pct); range('ovlX', 'ovlX', pct); range('ovlY', 'ovlY', pct); range('ovlAlpha', 'ovlAlpha', pct);
   range('master', 'master', v => pct(v) + '%');
-  ['ovlMode', 'ovlBlend'].forEach(k => field(k, k));
+  ['ovlMode', 'ovlBlend', 'ovlFx'].forEach(k => field(k, k)); range('ovlSpeed', 'ovlSpeed', v => v.toFixed(2) + '×');
   $('#strobeSync').addEventListener('change', () => { $('#strobeRateV').textContent = strobeLabel(state.strobeRate); });
   const pv = $('#preview'); pv.checked = state.preview;
   const pvShow = () => { layoutPv(); applyMask(); };
