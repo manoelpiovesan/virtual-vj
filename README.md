@@ -10,6 +10,7 @@ Point a webcam at the crowd or load a video. Virtual VJ turns it into visuals on
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-online-ffd60a?style=for-the-badge&logo=githubpages&logoColor=black)](https://manoelpiovesan.github.io/virtual-vj/)
 [![Latest Release](https://img.shields.io/github/v/release/manoelpiovesan/virtual-vj?style=for-the-badge)](https://github.com/manoelpiovesan/virtual-vj/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/manoelpiovesan/virtual-vj/total?style=for-the-badge&logo=github)](https://github.com/manoelpiovesan/virtual-vj/releases)
 [![WebGL2](https://img.shields.io/badge/WebGL-2.0-990000?style=for-the-badge&logo=webgl&logoColor=white)](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext)
 [![No install](https://img.shields.io/badge/Install-none-3cf2ff?style=for-the-badge)](https://manoelpiovesan.github.io/virtual-vj/)
 [![Ko-Fi](https://img.shields.io/badge/Support-Ko--Fi-ff5f5f?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/L3L61SRB88)
@@ -188,11 +189,13 @@ On the phone you can pick scenes and collections, press Flash, Blackout, No FX, 
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole app: HTML, CSS, JavaScript and WebGL2 shaders in one file. |
+| `index.html` | The app: the HTML and the main JavaScript. |
+| `css/app.css` | All the styles, including the themes. |
+| `js/effects.js` | The WebGL2 shaders and the list of effects. |
 | `Iniciar Virtual VJ.bat` | Windows launcher. It starts Chrome or Edge in app mode with its own profile. ("Iniciar" means "Start" in Portuguese.) |
 | `remote_server.py` | Phone remote helper for macOS and Linux (Python 3). The Windows app already has this built in. |
 | `launcher/` | The source of `VirtualVJ.exe`. It is a small Go program that holds the app, runs the phone remote server and opens Edge or Chrome. |
-| `.github/workflows/build-windows.yml` | Builds `VirtualVJ.exe` on GitHub. It runs when you push a tag like `v1.28.0`, or when you start it by hand. |
+| `.github/workflows/build-windows.yml` | Builds `VirtualVJ.exe` on GitHub. It makes a new release when the app changes on `main`, and also runs when you push a tag like `v1.28.0` or start it by hand. |
 | `LEIA-ME.md` | The full user guide in Portuguese. ("Leia-me" means "Read me".) |
 | `docs/` | Images used by this README and the app icon. |
 | `.nojekyll` | Tells GitHub Pages to serve the files as they are. |
@@ -204,11 +207,11 @@ There is no build step and there are no dependencies. To work on the app:
 
 1. Fork and clone the repository.
 2. Open `index.html` in Chrome or Edge.
-3. Edit `index.html` and reload the page.
+3. Edit `index.html`, `css/app.css` or `js/effects.js` and reload the page.
 
 The camera and microphone need a secure page. A `file://` page works in Chrome and Edge. However, if you serve the folder over your local network, use `https` or `localhost`.
 
-Bug reports and ideas are welcome in [Issues](https://github.com/manoelpiovesan/virtual-vj/issues). Pull requests are welcome too. Please keep the app in one file and test it in Chrome or Edge.
+Bug reports and ideas are welcome in [Issues](https://github.com/manoelpiovesan/virtual-vj/issues). Pull requests are welcome too. Please keep it without a build step (plain `<script>` files, no ES modules, so it still opens from disk) and test it in Chrome or Edge. A new file also has to be added to `launcher/main.go` and `remote_server.py`.
 
 ### Build the Windows app
 
@@ -217,7 +220,7 @@ GitHub builds `VirtualVJ.exe` for you. Push a tag that starts with `v`, for exam
 To build it on your own computer, install Go 1.22 or newer. Then run:
 
 ```bash
-cp index.html launcher/assets/index.html
+cp -r index.html css js launcher/assets/
 cd launcher
 go test ./...
 GOOS=windows go build -ldflags "-H=windowsgui -s -w" -o ../dist/VirtualVJ.exe .
