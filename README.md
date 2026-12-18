@@ -160,6 +160,8 @@ Click **⚙** to open the settings.
 
 You can control Virtual VJ from your phone over Wi-Fi. The phone shows your scenes, the main buttons and some faders.
 
+<p align="center"><img src="docs/remote.png" alt="The phone remote: main buttons, collections and scenes" width="300"></p>
+
 > [!NOTE]
 > The remote works in the **Windows app**, which has the server built in. On macOS or Linux, run the small helper `remote_server.py` instead (Python 3, nothing else to install). The online demo and the `.bat` version do not have the remote, and the **Phone remote** option does not show there. A web page on the internet cannot reach a phone on your home network, so the app needs a small server on your computer.
 

@@ -176,6 +176,8 @@ Na página de [Releases](https://github.com/manoelpiovesan/virtual-vj/releases/l
 
 ## Controle remoto pelo celular
 
+<p align="center"><img src="docs/remote.png" alt="O controle no celular: botões principais, coleções e cenas" width="300"></p>
+
 Dá para trocar de cena e mexer nos faders pelo celular, pelo Wi-Fi. Isso funciona no **aplicativo para Windows (`VirtualVJ.exe`)**, que já traz o servidor embutido. No macOS ou no Linux, use o **`remote_server.py`** (Python 3, sem instalar nada extra). A demonstração online e o `Iniciar Virtual VJ.bat` não têm o controle remoto, e a opção **Phone remote** nem aparece neles: uma página na internet não alcança o celular na sua rede, então o app precisa de um pequeno servidor no seu computador.
 
 1. Ligue o computador e o celular na **mesma rede Wi-Fi**.
