@@ -176,11 +176,13 @@ Na página de [Releases](https://github.com/manoelpiovesan/virtual-vj/releases/l
 
 ## Controle remoto pelo celular
 
-Dá para trocar de cena e mexer nos faders pelo celular, pelo Wi-Fi. Isso funciona no **aplicativo para Windows (`VirtualVJ.exe`)**, que já traz o servidor embutido. No macOS ou no Linux, use o **`remote_server.py`** (Python 3, sem instalar nada extra). A demonstração online e o `Iniciar Virtual VJ.bat` não têm o controle remoto, e o botão **Remote** nem aparece neles: uma página na internet não alcança o celular na sua rede, então o app precisa de um pequeno servidor no seu computador.
+<p align="center"><img src="docs/remote.png" alt="O controle no celular: botões principais, coleções e cenas" width="300"></p>
+
+Dá para trocar de cena e mexer nos faders pelo celular, pelo Wi-Fi. Isso funciona no **aplicativo para Windows (`VirtualVJ.exe`)**, que já traz o servidor embutido. No macOS ou no Linux, use o **`remote_server.py`** (Python 3, sem instalar nada extra). A demonstração online e o `Iniciar Virtual VJ.bat` não têm o controle remoto, e a opção **Phone remote** nem aparece neles: uma página na internet não alcança o celular na sua rede, então o app precisa de um pequeno servidor no seu computador.
 
 1. Ligue o computador e o celular na **mesma rede Wi-Fi**.
 2. Abra o `VirtualVJ.exe`. (No macOS ou Linux: na pasta do app, rode `python3 remote_server.py` e abra `http://localhost:8765/` no Chrome.)
-3. Clique em **Remote** na barra de cima e aponte a câmera do celular para o QR code. Se não ler, digite no celular o endereço que aparece embaixo do código.
+3. Abra os **Settings** (⚙), clique em **Connect a phone…** e aponte a câmera do celular para o QR code. Se não ler, digite no celular o endereço que aparece embaixo do código. Com um celular conectado, aparece um ícone verde de controle perto do ⚙.
 
 No celular você escolhe **cenas** e **coleções**, aperta **Flash**, **Blackout**, **No FX**, **Random**, **Prev**, **Next** e **TAP**, e mexe nos faders de *Intensity*, *Detail*, *Strobe*, *Opacity*, *Hue* e *Exposure*. O celular não salva, não abre e não apaga nada.
 

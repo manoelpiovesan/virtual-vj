@@ -644,7 +644,9 @@ body.out #app{display:none}
 body.out #outwrap{display:block}
 body.out:fullscreen,body.out :fullscreen{cursor:none}
 /* controle remoto: o QR no painel e a página que abre no celular (#remote=…) */
-#btnRemote[hidden]{display:none}
+#rmBadge,html[data-flat] #rmBadge,html[data-flat][data-theme] #rmBadge{display:flex;align-items:center;justify-content:center;padding:2px 4px;background:none;border:0;outline:0;box-shadow:none;color:#2ee56b;filter:drop-shadow(0 0 3px #2ee56b99)}
+#rmBadge[hidden],html[data-flat][data-theme] #rmBadge[hidden]{display:none}
+html[data-mode=light] #rmBadge{color:#0a8f3c;filter:none}
 #rmQr{display:block;width:min(100%,280px);height:auto;margin:10px auto;background:#fff;image-rendering:pixelated}
 #rmUrl{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all;padding:6px 8px;user-select:all}
 #rmt{display:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -664,7 +666,7 @@ body.remote #rmt{display:block;max-width:560px;margin:0 auto;padding:12px 14px 4
 #rmt .rscenes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
 #rmt .rscenes button{position:relative;aspect-ratio:16/9;min-height:0;padding:0;overflow:hidden;background:var(--well) center/cover no-repeat}
 #rmt .rscenes button.empty{opacity:.25;pointer-events:none}
-#rmt .rscenes button.cur{border-color:var(--g);box-shadow:0 0 0 2px var(--g)}
+#rmt .rscenes button.playing{border-color:var(--g);box-shadow:0 0 0 2px var(--g)}
 #rmt .rscenes button i{position:absolute;left:0;right:0;bottom:0;padding:2px 4px;background:#000b;color:#fff;font:600 11px/1.2 Tahoma,sans-serif;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rmt .rscenes button b{position:absolute;left:4px;top:2px;font:600 11px Tahoma,sans-serif;color:#fff;text-shadow:0 0 3px #000}
 #rmt .rsl{display:grid;grid-template-columns:1fr auto;align-items:center;margin-bottom:6px}
@@ -703,8 +705,8 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
     <label><input type="checkbox" id="mirror" data-midi="mirror" data-label="Mirror"> Mirror</label>
     <span class="sep"></span>
     <label><input type="checkbox" id="auto" data-midi="auto" data-label="Auto switch"> Switch every</label><input type="number" id="autoSec" min="3" max="300"> s
-    <button id="btnRemote" class="small" hidden title="Control the app from your phone over Wi-Fi">Remote</button>
     <button id="btnLearn" class="learn-btn" title="Toggle MIDI Learn">MIDI Learn</button>
+    <button id="rmBadge" hidden aria-label="Phone remote connected" title="Phone remote connected"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="4" y="1" width="8" height="14" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="5" r="1.7" fill="currentColor"/><circle cx="6.6" cy="9" r=".9" fill="currentColor"/><circle cx="9.4" cy="9" r=".9" fill="currentColor"/><circle cx="6.6" cy="12" r=".9" fill="currentColor"/><circle cx="9.4" cy="12" r=".9" fill="currentColor"/></svg></button>
     <button id="btnSettings" class="q" title="Settings">⚙</button>
     <button id="btnHelp" class="q" title="Shortcuts">?</button>
     <button id="btnOut" class="primary ico" aria-label="Open output" title="Open the output window on the projector"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.2v11.6L13.6 8z" fill="currentColor"/></svg></button>
@@ -837,6 +839,10 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
     <div class="sc-file"><button id="projSave">Save project…</button><button id="projOpen">Open project…</button><span class="hint2">Ctrl+S / Ctrl+O</span></div>
     <div class="hint2">One .vvj file with every scene, the settings, the MIDI map and all files (videos, images, logo, fonts).</div>
     <input type="file" id="projFile" accept=".vvj" hidden>
+    <div id="rmSet" hidden>
+      <h3>Phone remote</h3>
+      <div class="sc-file"><button id="btnRemote">Connect a phone…</button><span class="hint2">Control the app from your phone over Wi-Fi</span></div>
+    </div>
     <h3>Mode</h3>
     <div class="seg" id="modes"><button data-mode="dark">Dark</button><button data-mode="light">Light</button><button data-mode="system" title="Follow the Windows light/dark setting">System</button></div>
     <h3>Style</h3>
@@ -4908,12 +4914,13 @@ async function remoteConnect() {
     Object.assign(remote, await r.json());
   } catch (e) { return false; }                               // aberto pelo GitHub Pages ou por arquivo: não há servidor
   const es = new EventSource('/remote/stream?role=app&token=' + remote.token);
+  es.onerror = () => { remote.peers = 0; remoteShow(); };   // relay caiu: o ícone de conectado some
   es.onmessage = e => {
     let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-    if (m.t === 'peers') { remote.peers = m.n; remote.list = remote.live = ''; remoteShow(); }   // celular novo: manda tudo de novo
+    if (m.t === 'peers') { if (m.n > remote.peers) $('#remoteDlg').close(); remote.peers = m.n; remote.list = remote.live = ''; remoteShow(); }   // celular novo: manda tudo de novo
     else if (m.t === 'cmd') remoteCmd(m);
   };
-  remote.on = true; $('#btnRemote').hidden = false; return true;   // a versão web (GitHub Pages, arquivo solto) não tem o relay: o botão nem aparece
+  remote.on = true; $('#rmSet').hidden = false; return true;   // a versão web (GitHub Pages, arquivo solto) não tem o relay: a opção nem aparece nos Settings
 }
 function remoteTick(now) {                                    // chamado a cada quadro do painel; só manda o que mudou
   if (!remote.on || !remote.peers || now - remote.tick < 150) return; remote.tick = now;
@@ -4931,12 +4938,13 @@ function remoteTick(now) {                                    // chamado a cada 
 }
 function remoteShow() {
   if (!remote.on) return;
+  $('#rmBadge').hidden = !remote.peers;
   $('#rmUrl').textContent = remote.url; $('#rmQr').hidden = !QR.draw($('#rmQr'), remote.url);
   $('#rmPeers').textContent = remote.peers ? remote.peers + ' phone' + (remote.peers > 1 ? 's' : '') + ' connected.' : 'No phone connected yet. If the code does not scan, type the address above in the phone browser.';
 }
 function initRemote() {
   const dlg = $('#remoteDlg');
-  $('#btnRemote').onclick = () => { remoteShow(); dlg.showModal(); };
+  $('#btnRemote').onclick = $('#rmBadge').onclick = () => { $('#settings').close(); remoteShow(); dlg.showModal(); };
   $('#rmX').onclick = $('#rmOk').onclick = () => dlg.close();
   remoteConnect().then(remoteShow);
 }
@@ -4962,7 +4970,7 @@ function initRemotePhone() {
   });
   const setConn = ok => { $('#rmDot').classList.toggle('ok', ok); $('#rmSt').textContent = ok ? 'connected' : 'disconnected, retrying…'; };
   let cur = -1;
-  const mark = () => document.querySelectorAll('#rmScenes button').forEach((b, i) => b.classList.toggle('cur', i === cur));
+  const mark = () => document.querySelectorAll('#rmScenes button').forEach((b, i) => b.classList.toggle('playing', i === cur));
   const es = new EventSource('/remote/stream?role=phone&token=' + rmtToken);
   es.onopen = () => setConn(true); es.onerror = () => setConn(false);
   es.onmessage = e => {
