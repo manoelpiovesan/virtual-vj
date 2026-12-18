@@ -1,24 +1,44 @@
 name: Build Windows app
 
 # Builds VirtualVJ.exe: the app, the phone-remote server and a launcher that opens Edge or Chrome, in one file.
+# - merge into main (changing the app or the launcher) and a new release is made: next minor version, tag, notes and the .exe
 # - push a tag like v1.28.0 and the .exe is attached to that release (a tag like v1.28.0-rc1 makes a pre-release)
 # - open a pull request and the .exe is built and tested; download it from the run page (Artifacts), no release is made
 # - or run it by hand (Actions tab > Build Windows app > Run workflow)
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+    # only checked for the branch: a tag push always runs
+    paths: ["index.html", "launcher/**"]
   pull_request:
     paths: ["index.html", "launcher/**", ".github/workflows/build-windows.yml"]
   workflow_dispatch:
 
 permissions:
-  contents: write # lets the job attach the .exe to a release
+  contents: write # lets the job create releases and attach the .exe
+
+# one run at a time per branch or tag, so two merges never pick the same version number
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
   windows-exe:
     runs-on: ubuntu-latest # Go builds Windows programs from Linux, so no Windows runner is needed
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # all tags, to find the latest version
+
+      # merge into main: the next minor after the highest vX.Y.Z tag (nothing if this commit already has one)
+      - name: Choose the new version
+        id: ver
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          if git tag --points-at HEAD | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then exit 0; fi
+          LAST=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          IFS=. read -r MAJOR MINOR PATCH <<< "${LAST:-v0.0.0}"
+          echo "tag=${MAJOR}.$((MINOR + 1)).0" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-go@v5
         with:
@@ -42,9 +62,11 @@ jobs:
           GOOS: windows
           GOARCH: amd64
           CGO_ENABLED: "0"
+          NEW_TAG: ${{ steps.ver.outputs.tag }}
         run: |
           VERSION="dev-${GITHUB_SHA::7}"
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then VERSION="${GITHUB_REF_NAME}"; fi
+          if [ -n "${NEW_TAG}" ]; then VERSION="${NEW_TAG}"; fi
           mkdir -p ../dist
           go build -trimpath -ldflags "-H=windowsgui -s -w -X main.version=${VERSION}" -o ../dist/VirtualVJ.exe .
           ls -l ../dist
@@ -60,3 +82,11 @@ jobs:
         with:
           files: dist/VirtualVJ.exe
           prerelease: ${{ contains(github.ref_name, '-') }}
+
+      # creates the tag and the release together (a tag made with this token does not start the workflow again)
+      - name: Publish the new release
+        if: steps.ver.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_TAG: ${{ steps.ver.outputs.tag }}
+        run: gh release create "$NEW_TAG" dist/VirtualVJ.exe --target "$GITHUB_SHA" --title "Virtual VJ $NEW_TAG" --generate-notes --latest
