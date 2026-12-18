@@ -24,7 +24,7 @@ import (
 	"time"
 )
 
-// index.html is copied here before the build (see .github/workflows/build-windows.yml)
+// index.html, css/ and js/ are copied here before the build (see .github/workflows/build-windows.yml)
 //
 //go:embed all:assets
 var assets embed.FS
@@ -97,18 +97,26 @@ func (s *server) routes() http.Handler {
 	return mux
 }
 
-// the app is a single page: nothing else is served
+// the only files of the app: nothing else is served
+var appFiles = map[string]struct{ file, ctype string }{
+	"/":              {"index.html", "text/html; charset=utf-8"},
+	"/index.html":    {"index.html", "text/html; charset=utf-8"},
+	"/css/app.css":   {"css/app.css", "text/css; charset=utf-8"},
+	"/js/effects.js": {"js/effects.js", "text/javascript; charset=utf-8"},
+}
+
 func (s *server) static(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/" && r.URL.Path != "/index.html" {
+	f, ok := appFiles[r.URL.Path]
+	if !ok {
 		http.NotFound(w, r)
 		return
 	}
-	b, err := assets.ReadFile("assets/index.html")
+	b, err := assets.ReadFile("assets/" + f.file)
 	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Content-Type", f.ctype)
 	w.Header().Set("Cache-Control", "no-store")
 	w.Write(b)
 }

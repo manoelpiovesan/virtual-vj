@@ -10,9 +10,9 @@ on:
     branches: [main]
     tags: ["v*"]
     # only checked for the branch: a tag push always runs
-    paths: ["index.html", "launcher/**"]
+    paths: ["index.html", "css/**", "js/**", "launcher/**"]
   pull_request:
-    paths: ["index.html", "launcher/**", ".github/workflows/build-windows.yml"]
+    paths: ["index.html", "css/**", "js/**", "launcher/**", ".github/workflows/build-windows.yml"]
   workflow_dispatch:
 
 permissions:
@@ -47,7 +47,7 @@ jobs:
       - name: Copy the app into the launcher
         run: |
           mkdir -p launcher/assets
-          cp index.html launcher/assets/index.html
+          cp -r index.html css js launcher/assets/
 
       - name: Check and test
         working-directory: launcher
