@@ -1198,8 +1198,23 @@ async function sceneFromFile(file) {                           // vídeo solto n
   if (i < 0) { setChip('chCam', 'all 24 scenes are used: delete one first', 'bad'); return; }
   if (await useFile(file)) await saveScene(i);
 }
+// arrastar um diálogo pelo título; a posição escolhida vale até recarregar a página
+function dragDialog(dlg) {
+  const bar = dlg.querySelector('.title');
+  const place = (x, y) => Object.assign(dlg.style, { margin: '0', right: 'auto', bottom: 'auto',
+    left: Math.max(0, Math.min(x, innerWidth - dlg.offsetWidth)) + 'px', top: Math.max(0, Math.min(y, innerHeight - dlg.offsetHeight)) + 'px' });
+  bar.onpointerdown = e => {
+    if (e.button || e.target.closest('button')) return;
+    const r = dlg.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+    bar.setPointerCapture(e.pointerId);
+    bar.onpointermove = m => place(m.clientX - dx, m.clientY - dy);
+    bar.onlostpointercapture = () => { bar.onpointermove = null; };
+  };
+  addEventListener('resize', () => { if (dlg.open && dlg.style.left) place(dlg.offsetLeft, dlg.offsetTop); });
+}
 function initSceneDialog() {
   const dlg = $('#sceneDlg');
+  dragDialog(dlg);
   document.querySelectorAll('#scTypes .stype').forEach(b => { b.onclick = () => chooseType(b.dataset.t); });
   $('#scFileBtn').onclick = () => $('#scFile').click();
   $('#scFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) useFile(f); };
