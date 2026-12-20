@@ -60,7 +60,7 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
         <div class="split" role="separator" aria-orientation="horizontal" title="Drag to resize the preview · double-click to reset"></div>
         <div class="slotbar">
           <div class="slot-h" title="Click an empty slot to add a scene (pick its background, then save) · click a scene to recall it · hover a scene to edit its background, overwrite it with what is on screen or delete it · drag to reorder · ◀ ▶ and auto-switch cycle the saved scenes"><b>Scenes</b><div class="banks" id="banks" role="tablist" aria-label="Scene collections"></div></div>
-          <div class="slot-h trn-row"><span class="trn" title="How one scene turns into the next. Each collection keeps its own transition">Transition <select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="black">Dip to black</option><option value="flash">White flash</option><option value="wipe">Wipe</option><option value="wipeup">Wipe up</option><option value="slide">Slide</option><option value="slideup">Slide up</option><option value="zoom">Zoom</option><option value="shrink">Shrink</option><option value="spin">Spin</option><option value="flip">Flip</option><option value="iris">Circle</option><option value="diamond">Diamond</option><option value="doors">Doors</option><option value="clock">Clock</option><option value="blinds">Blinds</option><option value="blocks">Blocks</option><option value="pixelate">Pixelate</option><option value="glitch">Glitch</option><option value="blur">Blur</option><option value="random">Random</option></select><input type="range" id="transTime" min=".15" max="2" step=".05" data-midi="transTime" data-label="Transition time" aria-label="Transition time"><output id="transTimeV"></output></span><span class="scn-nav"><button id="btnPrev" class="mini" data-midi="prev" data-label="Previous scene" aria-label="Previous scene" title="Previous scene (←)">◀</button><button id="btnNext" class="mini" data-midi="next" data-label="Next scene" aria-label="Next scene" title="Next scene (→)">▶</button></span><span class="bank-tools"><button class="mini" id="bankAdd" title="New collection" aria-label="New collection">+</button><button class="mini" id="bankRen" title="Rename this collection (or double-click its tab)" aria-label="Rename collection">✎</button><button class="mini" id="bankDel" title="Delete this collection" aria-label="Delete collection">✕</button><button id="btnScenesClear" class="mini" title="Delete all scenes of this collection">clear</button></span></div>
+          <div class="slot-h trn-row"><span class="trn" title="How one scene turns into the next. Each collection keeps its own transition">Transition <select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="black">Dip to black</option><option value="flash">White flash</option><option value="wipe">Wipe</option><option value="wipeup">Wipe up</option><option value="slide">Slide</option><option value="slideup">Slide up</option><option value="zoom">Zoom</option><option value="shrink">Shrink</option><option value="spin">Spin</option><option value="flip">Flip</option><option value="iris">Circle</option><option value="diamond">Diamond</option><option value="doors">Doors</option><option value="clock">Clock</option><option value="blinds">Blinds</option><option value="blocks">Blocks</option><option value="pixelate">Pixelate</option><option value="glitch">Glitch</option><option value="blur">Blur</option><option value="random">Random</option></select><input type="range" id="transTime" min=".15" max="2" step=".05" data-midi="transTime" data-label="Transition time" aria-label="Transition time"><output id="transTimeV"></output></span><span class="scn-nav"><button id="btnPrev" class="mini" data-midi="prev" data-label="Previous scene" aria-label="Previous scene" title="Previous scene (←)">◀</button><button id="btnNext" class="mini" data-midi="next" data-label="Next scene" aria-label="Next scene" title="Next scene (→)">▶</button></span><span class="bank-tools"><button class="mini" id="btnUndo" disabled>↶ undo</button><button class="mini" id="bankAdd" title="New collection" aria-label="New collection">+</button><button class="mini" id="bankRen" title="Rename this collection (or double-click its tab)" aria-label="Rename collection">✎</button><button class="mini" id="bankDel" title="Delete this collection" aria-label="Delete collection">✕</button><button id="btnScenesClear" class="mini" title="Delete all scenes of this collection">clear</button></span></div>
           <div class="slots" id="scenes"></div>
         </div>
       </div>
@@ -80,6 +80,8 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
         <div class="hint2">Turn on <b>MIDI Learn</b>, click a control on screen (it turns pink) and move a button, pad or knob on your controller. <kbd>Esc</kbd> exits Learn.</div>
         <div class="well midi-mon" id="midiMon">no signal yet</div>
         <div id="midiList"></div>
+        <div class="chk" title="Lights the mapped pads of whatever is on: the scene playing, the open collection, the style, Blackout and the other switches"><label><input type="checkbox" id="ledOn"> Light up the pads</label></div>
+        <div class="f" title="The number sent to the pad. On many controllers it picks the color, on others the brightness"><label for="ledVel">Pad color</label><input type="range" id="ledVel" min="1" max="127" step="1"><output id="ledVelV"></output></div>
         <div class="btns"><button id="btnMidiClear">Clear mappings</button><button id="btnMidiScan">Rescan</button></div>
       </fieldset>
       <fieldset><legend>Audio</legend>
@@ -163,6 +165,7 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
     <kbd>T</kbd><span>Tap tempo (BPM)</span>
     <kbd>G</kbd><span>Keystone grid (arrow keys nudge the corner)</span>
     <kbd>F</kbd><span>Fullscreen (in the projector window)</span>
+    <kbd>Ctrl + Z</kbd><span>Undo: bring back a scene you deleted or overwrote (also clear and deleted collections), until you close the app</span>
     <kbd>Ctrl + S / O</kbd><span>Save / open the project (.vvj file with scenes, settings, MIDI and all files)</span>
   </div>
   <div class="ft"><button id="helpOk" class="primary">OK</button></div>
@@ -290,6 +293,7 @@ const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: tr
   banks: [], bank: 0,   // coleções de cenas [{ id, name, scenes }]; scenes é sempre o mesmo array da coleção ativa
   scenes: Array(24).fill(null),   // 24 cenas completas (instantâneo de tudo que está na tela); ◀ ▶ e a troca automática percorrem as salvas
   fileName: '', fileScene: '',
+  ledOn: true, ledVel: 127,   // luzes do controlador MIDI: ligadas e a velocity enviada (em muitos pads é a cor)
   transition: 'cut', transTime: .6,   // transição entre cenas (global, não é da cena)
   bgScale: 1, bgX: .5, bgY: .5,   // tamanho e posição do fundo de arquivo (vídeo/imagem); o resto fica preto
   fonts: [] };   // fontes carregadas: { id, name } (o arquivo fica no IndexedDB em font_<id>)   // fundo "arquivo" (vídeo/imagem): nome mostrado e id da cena cujo arquivo está ativo (para reabrir)
@@ -1365,17 +1369,76 @@ const imgKey = sc => 'sceneimg_' + sc.id;
 function sceneLabel(sc) {
   return sc.source === 'cam' ? 'CAM' : sc.source === 'shapes' ? 'SHAPES' : sc.source === 'video' || sc.source === 'image' ? (sc.fileName || 'FILE').slice(0, 14) : '"' + (sc.text || '').slice(0, 9) + '"';
 }
+/* ---------- desfazer: cenas apagadas ou sobrescritas e coleções apagadas ----------
+   a pilha vive na memória (some ao fechar o app). Os arquivos são Blobs lidos do IndexedDB antes de apagar: continuam válidos depois */
+const undoStack = [], UNDO_MAX = 20;
+let undoing = false;
+async function stashScene(list, i) {                          // cópia de uma cena com tudo que é dela: logo, arquivo de fundo e miniatura
+  const sc = list[i], it = { list, i, sc, thumb: sceneThumbs[sc.id] || '', img: null, file: null };
+  if (sc.img) it.img = await idb('readonly', s => s.get(imgKey(sc))).catch(() => null) || null;
+  if (sc.fileName) it.file = await idb('readonly', s => s.get(fileKey(sc.id))).catch(() => null) || fileCache[sc.id] || null;
+  return it;
+}
+async function stashAll(list) { const items = []; for (let i = 0; i < list.length; i++) if (list[i]) items.push(await stashScene(list, i)); return items; }
+function pushUndo(label, items, bank = null) {
+  if (!items.length && !bank) return;
+  undoStack.push({ label, items, bank }); if (undoStack.length > UNDO_MAX) undoStack.shift();
+  renderUndo();
+}
+function renderUndo() {
+  const b = $('#btnUndo'), e = undoStack[undoStack.length - 1];
+  b.disabled = !e; b.title = e ? 'Undo: ' + e.label + ' (Ctrl+Z)' : 'Nothing to undo';
+}
+// onde a cena volta: no lugar em que ela está (sobrescrita), no slot de origem, ou no primeiro vazio se o dela já foi ocupado
+function undoSpot(it) {
+  for (const b of state.banks) { const i = b.scenes.findIndex(s => s && s.id === it.sc.id); if (i >= 0) return { list: b.scenes, i }; }
+  const list = state.banks.some(b => b.scenes === it.list) ? it.list : state.scenes;
+  const i = !list[it.i] ? it.i : list.findIndex(s => !s);
+  return i < 0 ? null : { list, i };
+}
+async function undo() {
+  const e = undoStack[undoStack.length - 1]; if (!e || undoing || scEdit) return;
+  undoing = true;
+  try {
+    if (e.bank && !state.banks.includes(e.bank.b)) {
+      if (state.banks.length >= MAX_BANKS) { setChip('chCam', 'undo: delete a collection first (max ' + MAX_BANKS + ')', 'bad'); return; }
+      const open = state.banks[state.bank];
+      state.banks.splice(Math.min(e.bank.k, state.banks.length), 0, e.bank.b); state.bank = state.banks.indexOf(open);
+    }
+    let last = e.bank ? e.bank.b.scenes : null;
+    while (e.items.length) {                                   // um por um: se faltar espaço, o resto fica na pilha
+      const it = e.items[0], sc = it.sc, at = undoSpot(it);
+      if (!at) { setChip('chCam', 'undo: no empty slot in this collection', 'bad'); break; }
+      await idb('readwrite', s => {
+        if (it.img) s.put(it.img, imgKey(sc)); else s.delete(imgKey(sc));
+        if (it.file) s.put(it.file, fileKey(sc.id)); else s.delete(fileKey(sc.id));
+      });
+      if (it.file) fileCache[sc.id] = it.file; else delete fileCache[sc.id];
+      if (it.thumb) sceneThumbs[sc.id] = it.thumb; else delete sceneThumbs[sc.id];
+      if (thumbReq === sc.id) thumbReq = null;
+      at.list[at.i] = sc; last = at.list; e.items.shift();
+    }
+    if (!e.items.length) undoStack.splice(undoStack.indexOf(e), 1);
+    const k = state.banks.findIndex(b => b.scenes === last);   // mostra a coleção em que a cena voltou; o que está no ar não muda
+    if (k >= 0) { state.bank = k; state.scenes = last; loadBankTr(); }
+    curScene = state.scenes.findIndex(s => s && s.id === liveId);
+    saveThumbs(); save(); renderBanks(true); renderScenes();
+  } catch (x) { setChip('chCam', 'undo: could not restore the files', 'bad'); }
+  finally { undoing = false; renderUndo(); }
+}
 async function saveScene(i, name) {                           // sem name (↻ sobrescrever) a cena mantém o nome que tinha
   const list = state.scenes, old = list[i], sc = lookSnapshot();
   sc.id = old ? old.id : 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   sc.name = name ?? old?.name ?? '';
-  sc.img = !!(ovlBlob && state.ovlOn);                       // a imagem (logo) só entra na cena se estiver aparecendo
-  try { await idb('readwrite', s => sc.img ? s.put(ovlBlob, imgKey(sc)) : s.delete(imgKey(sc))); } catch (e) {}
-  const isFile = (state.source === 'video' || state.source === 'image') && !!bgBlob;   // o arquivo de fundo também é da cena
-  sc.fileName = isFile ? state.fileName : '';
-  try { await idb('readwrite', s => isFile ? s.put(bgBlob, fileKey(sc.id)) : s.delete(fileKey(sc.id))); } catch (e) {}
-  if (isFile) { fileCache[sc.id] = bgBlob; state.fileScene = sc.id; } else delete fileCache[sc.id];
+  const logo = ovlBlob, bg = bgBlob, prev = old ? await stashScene(list, i) : null;   // guarda a versão anterior para o desfazer
+  sc.img = !!(logo && sc.ovlOn);                       // a imagem (logo) só entra na cena se estiver aparecendo
+  try { await idb('readwrite', s => sc.img ? s.put(logo, imgKey(sc)) : s.delete(imgKey(sc))); } catch (e) {}
+  const isFile = (sc.source === 'video' || sc.source === 'image') && !!bg;   // o arquivo de fundo também é da cena
+  if (!isFile) sc.fileName = '';
+  try { await idb('readwrite', s => isFile ? s.put(bg, fileKey(sc.id)) : s.delete(fileKey(sc.id))); } catch (e) {}
+  if (isFile) { fileCache[sc.id] = bg; state.fileScene = sc.id; } else delete fileCache[sc.id];
   list[i] = sc; liveId = sc.id; if (list === state.scenes) curScene = i; save();
+  if (prev) pushUndo('overwrite scene ' + (i + 1), [prev]);
   if (pvEng) thumbReq = sc.id;                               // a miniatura é tirada do próximo quadro (desenhado mesmo com a prévia desligada)
   else { sceneThumbs[sc.id] = document.querySelectorAll('.card img')[state.style]?.src || ''; saveThumbs(); }
   renderScenes();
@@ -1504,13 +1567,19 @@ async function recallScene(i) {
   }
   if (tr !== 'cut' && run === recallRun) { send({ t: 'transgo', type: tr, dur }); playTransition(tr, dur); }
 }
-async function deleteScene(i, list = state.scenes) {
+async function deleteScene(i, list = state.scenes, keep = true) {   // keep = false: quem chamou já guardou para o desfazer
   const sc = list[i]; if (!sc) return;
+  const prev = keep ? await stashScene(list, i) : null; if (list[i] !== sc) return;
   try { await idb('readwrite', s => { s.delete(imgKey(sc)); s.delete(fileKey(sc.id)); }); } catch (e) {}
   delete fileCache[sc.id]; delete sceneThumbs[sc.id]; saveThumbs();
   list[i] = null; if (list === state.scenes && curScene === i) curScene = -1; save(); renderScenes();
+  if (prev) pushUndo('delete scene ' + (i + 1), [prev]);
 }
-async function clearScenes(list = state.scenes) { for (let i = 0; i < list.length; i++) await deleteScene(i, list); }
+async function clearScenes(list = state.scenes, bank = null) {   // bank: { b, k } quando a coleção inteira vai embora
+  const items = await stashAll(list);
+  for (let i = 0; i < list.length; i++) await deleteScene(i, list, false);
+  pushUndo(bank ? 'delete collection "' + bank.b.name + '"' : 'clear the scenes', items, bank);
+}
 /* ---------- coleções: cada uma é uma página dos 24 slots, com nome ---------- */
 const MAX_BANKS = 12;                                          // as miniaturas ficam no localStorage, que é pequeno
 let liveId = null, recallRun = 0;                              // cena que está no ar (mesmo que seja de outra coleção) e a última chamada
@@ -1548,9 +1617,8 @@ function addBank() {
 async function removeBank() {
   if (state.banks.length < 2 || scEdit) return;
   const b = state.banks[state.bank], n = b.scenes.filter(Boolean).length;
-  if (!confirm('Delete the collection "' + b.name + '"' + (n ? ' and its ' + n + ' scene' + (n > 1 ? 's' : '') : '') + '?')) return;
-  await clearScenes(b.scenes);
-  const k = state.banks.indexOf(b); if (k < 0) return;
+  if (!confirm('Delete the collection "' + b.name + '"' + (n ? ' and its ' + n + ' scene' + (n > 1 ? 's' : '') : '') + '?\n\nCtrl+Z brings it back until you close the app.')) return;
+  const k = state.banks.indexOf(b); await clearScenes(b.scenes, { b, k });
   state.banks.splice(k, 1);
   state.bank = Math.min(k, state.banks.length - 1); state.scenes = state.banks[state.bank].scenes;
   curScene = state.scenes.findIndex(s => s && s.id === liveId);
@@ -1595,12 +1663,12 @@ function ask(title, msg, yes = 'Delete') {
 async function confirmDelete(i) {
   const list = state.scenes, sc = list[i]; if (!sc) return;
   const name = EFFECTS[sc.style] ? EFFECTS[sc.style].name : '?';
-  if (await ask('Delete scene', 'Delete scene ' + (i + 1) + ' (' + (sc.name || name + ' · ' + sceneLabel(sc)) + ')? This cannot be undone.') && list[i] === sc) deleteScene(i, list);
+  if (await ask('Delete scene', 'Delete scene ' + (i + 1) + ' (' + (sc.name || name + ' · ' + sceneLabel(sc)) + ')? Ctrl+Z brings it back until you close the app.') && list[i] === sc) deleteScene(i, list);
 }
 async function confirmOverwrite(i) {
   const list = state.scenes, sc = list[i]; if (!sc) return;
   const name = sc.name || (EFFECTS[sc.style] ? EFFECTS[sc.style].name : '?');
-  if (await ask('Overwrite scene', 'Overwrite scene ' + (i + 1) + ' (' + name + ') with what is on screen now?', 'Overwrite') && list === state.scenes && list[i] === sc) saveScene(i);
+  if (await ask('Overwrite scene', 'Overwrite scene ' + (i + 1) + ' (' + name + ') with what is on screen now? Ctrl+Z brings the old one back until you close the app.', 'Overwrite') && list === state.scenes && list[i] === sc) saveScene(i);
 }
 const ICON = d => '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="' + d + '"/></svg>';
 const SLOT_ACTS = [
@@ -1952,7 +2020,7 @@ function initPanel() {
   ['master', 'exposure', 'contrast', 'threshold', 'bgScale', 'bgX', 'bgY', 'ovlSpeed'].forEach(k => $('#' + k).addEventListener('dblclick', () => {   // duplo clique volta ao padrão
     $('#' + k).value = state[k] = DEF[k]; $('#' + k).dispatchEvent(new Event('input'));
   }));
-  ['drift', 'mirror', 'strobe', 'auto', 'strobeSync', 'ovlOn', 'ovlPulse'].forEach(k => check(k, k));
+  ['drift', 'mirror', 'strobe', 'auto', 'strobeSync', 'ovlOn', 'ovlPulse', 'ledOn'].forEach(k => check(k, k)); range('ledVel', 'ledVel');
   const pct = v => Math.round(v * 100);
   field('transition', 'transition'); range('transTime', 'transTime', v => v.toFixed(1) + 's'); range('bgScale', 'bgScale', pct); range('bgX', 'bgX', pct); range('bgY', 'bgY', pct); range('ovlScale', 'ovlScale', pct); range('ovlX', 'ovlX', pct); range('ovlY', 'ovlY', pct); range('ovlAlpha', 'ovlAlpha', pct);
   range('master', 'master', v => pct(v) + '%');
@@ -1996,7 +2064,8 @@ function initPanel() {
     grid.appendChild(b);
   });
   renderScenes();
-  $('#btnScenesClear').onclick = () => { if (state.scenes.some(Boolean) && confirm('Delete all scenes in "' + state.banks[state.bank].name + '"?')) clearScenes(); };
+  $('#btnScenesClear').onclick = () => { if (state.scenes.some(Boolean) && confirm('Delete all scenes in "' + state.banks[state.bank].name + '"?\n\nCtrl+Z brings them back until you close the app.')) clearScenes(); };
+  $('#btnUndo').onclick = undo; renderUndo();
   $('#btnNext').onclick = () => stepStyle(1);
   $('#btnPrev').onclick = () => stepStyle(-1);
   const help = $('#help');
@@ -2090,6 +2159,7 @@ function initPanel() {
     if (help.open || $('#settings').open || $('#sceneDlg').open || $('#askDlg').open) return;
     if (nudgeKey(e, (i, p) => { state.corners[i] = p; drawKz(); commit(); })) return;
     const k = e.key.toLowerCase(), dig = /^(Digit|Numpad)(\d)$/.exec(e.code);
+    if (k === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) { if (!document.querySelector('dialog[open]')) { e.preventDefault(); undo(); } return; }
     if (k === 'g') calib();
     else if (dig) {   // 1–0: estilos 1–10 · Shift: 11–20 · Alt: 21–30
       e.preventDefault(); const n = +dig[2] || 10, i = e.altKey ? n + 19 : e.shiftKey ? n + 9 : n - 1;
@@ -2140,6 +2210,33 @@ function setLearn(on) {
   learning = on; document.body.classList.toggle('learn', on); $('#btnLearn').classList.toggle('on', on);
   if (waitEl) waitEl.classList.remove('waiting'); waitEl = null;
 }
+/* luzes do controlador: o mesmo sinal que o pad manda (nota ou CC), devolvido para ele, acende o LED.
+   Só vai para saídas com o mesmo nome de uma entrada em uso: o sintetizador do Windows, por exemplo, tocaria uma nota de piano */
+let midiOuts = [];
+const ledSent = {}, ledEcho = {};                              // último valor enviado por tecla do mapa; e quando, para ignorar o eco de portas virtuais
+const portName = n => String(n || '').toLowerCase().replace(/midi(in|out)/g, 'midi').replace(/\b(input|output|in|out)\b/g, '').replace(/\s+/g, ' ').trim();
+const ledLit = id => { const el = midiEl(id); return !!el && (el.type === 'checkbox' ? el.checked : el.type !== 'range' && el.matches('.active,.on,.sel')); };
+function ledSend(key, v) {
+  const [ch, n] = key.slice(1).split(':').map(Number);
+  ledSent[key] = v; ledEcho[key] = { v, at: performance.now() };
+  midiOuts.forEach(o => { try { o.send([(key[0] === 'n' ? 0x90 : 0xb0) | ch, n, v]); } catch (e) {} });
+}
+function ledSync() {                                           // só manda o que mudou
+  if (!midiOuts.length) return;
+  for (const key in ledSent) if (!(key in midiMap)) { if (ledSent[key]) ledSend(key, 0); delete ledSent[key]; }
+  for (const key in midiMap) {
+    if (midiEl(midiMap[key])?.type === 'range') continue;      // knob ou fader: não tem luz
+    const v = state.ledOn && ledLit(midiMap[key]) ? state.ledVel : 0;
+    if ((ledSent[key] || 0) !== v) ledSend(key, v);
+  }
+}
+function ledOff() { for (const key in ledSent) if (ledSent[key]) ledSend(key, 0); }
+async function findLeds(names) {                               // names: entradas abertas
+  const want = new Set(names.map(portName)), outs = [];
+  for (const o of midiAcc.outputs.values()) if (o.state === 'connected' && want.has(portName(o.name))) { try { await o.open(); outs.push(o); } catch (e) {} }
+  midiOuts = outs; for (const k in ledSent) delete ledSent[k];   // aparelho novo começa apagado: manda tudo de novo
+  ledSync();
+}
 function onMidi(ev) {
   const [st, d1, d2 = 0] = ev.data, cmd = st & 0xf0, ch = st & 0x0f;
   let type, val;
@@ -2148,6 +2245,7 @@ function onMidi(ev) {
   else if (cmd === 0xb0) { type = 'c'; val = d2 / 127; }
   else return;
   const key = `${type}${ch}:${d1}`;
+  const echo = ledEcho[key]; if (echo && echo.v === d2 && performance.now() - echo.at < 40) { delete ledEcho[key]; return; }   // a porta devolveu a nossa própria mensagem
   $('#midiMon').textContent = `${midiName(key)} → ${type === 'n' ? (val ? 'pressed' : 'released') : d2}` + (midiMap[key] ? ` (${midiEl(midiMap[key])?.dataset.label || ''})` : '');
   if (waitEl) {                                   // Learn: liga este sinal ao controle escolhido
     if (type === 'n' && !val) return;
@@ -2157,6 +2255,7 @@ function onMidi(ev) {
     return;
   }
   const el = midiEl(midiMap[key]); if (!el) return;
+  if (el.type !== 'range') setTimeout(() => { if (key in midiMap && (!val || cmd === 0xb0) && ledSent[key]) delete ledSent[key]; ledSync(); }, 20);   // muitos pads apagam a própria luz ao soltar: acende de novo
   if (el.type === 'range') {                      // knob/fader → valor contínuo
     if (type !== 'c') return;
     el.value = +el.min + val * (el.max - el.min); el.dispatchEvent(new Event('input'));
@@ -2164,6 +2263,7 @@ function onMidi(ev) {
   else { if (val >= .5 && (ccLast[key] || 0) < .5) el.click(); ccLast[key] = val; }   // botão que manda CC
 }
 async function startMidi() {
+  let leds = false;                                            // a primeira busca já pega as saídas; depois, só as que forem ligadas
   if (!navigator.requestMIDIAccess) { setChip('chMidi', 'midi: not supported by this browser', 'bad'); return; }
   try {
     midiAcc = midiAcc || await navigator.requestMIDIAccess();
@@ -2174,10 +2274,11 @@ async function startMidi() {
         try { await inp.open(); ok.push(inp.name); } catch (e) { busy.push(inp.name); }
       }
       setChip('chMidi', ok.length ? 'midi: ' + ok.join(', ') : busy.length ? 'midi: in use by another app' : 'midi: no controller', ok.length ? 'ok' : busy.length ? 'bad' : '');
+      await findLeds(ok);
       if (busy.length) $('#midiMon').textContent = 'In use by another program (e.g. rekordbox): ' + busy.join(', ');
     };
-    midiAcc.onstatechange = e => { if (e.port.type === 'input' && e.port.state !== (e.port._last || '')) { e.port._last = e.port.state; hook(); } };
-    await hook();
+    midiAcc.onstatechange = e => { if (e.port.type === 'input' && e.port.state !== (e.port._last || '')) { e.port._last = e.port.state; hook(); } else if (e.port.type === 'output' && e.port.state !== (e.port._last || '')) { e.port._last = e.port.state; if (leds) hook(); } };
+    await hook(); leds = true;
   } catch (e) { setChip('chMidi', 'midi: permission denied', 'bad'); }
 }
 function initMidi() {
@@ -2198,6 +2299,7 @@ function initMidi() {
   ['pointerdown', 'mousedown', 'click'].forEach(t => addEventListener(t, pick, true));
   addEventListener('keydown', e => { if (learning && e.key === 'Escape') setLearn(false); }, true);
   renderMidi(); startMidi();
+  setInterval(ledSync, 100); addEventListener('pagehide', ledOff);
 }
 
 // liga o fundo da cena atual (webcam, formas, arquivo ou texto) e desliga o que não está em uso (câmera, decodificação do vídeo)

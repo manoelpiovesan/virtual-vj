@@ -37,6 +37,7 @@ Visuais ao vivo para DJ, gerados a partir da webcam e reagindo ao som. Não prec
 | `R` | **Randomizar**: sorteia um efeito e embaralha o visual dele (igual ao botão do dado na barra de cima) |
 | `T` | Tap tempo (BPM) |
 | `G` | Grade de perspectiva (o botão **⬚ Keystone** abre a janela de ajuste) |
+| `Ctrl+Z` | Desfazer: traz de volta uma cena apagada ou sobrescrita |
 | `Ctrl+S` / `Ctrl+O` | Salvar / abrir o projeto (arquivo `.vvj`) |
 
 ## Estilos
@@ -61,6 +62,7 @@ Visuais ao vivo para DJ, gerados a partir da webcam e reagindo ao som. Não prec
   - **O que não entra**: câmera/microfone/BPM, resolução, calibração do projetor (Keystone), Blackout e o Strobe manual.
   - Cada cena pode ter um **nome** (campo *Name* na janela da cena; para renomear, use o **lápis**). A miniatura mostra só o nome; sem nome, mostra o nome do efeito.
   - Ao passar o mouse numa cena aparecem três botões na base dela: o **lápis** edita o fundo (a mesma janela de criação), o **disquete** sobrescreve a cena com o que está na tela agora e a **lixeira** apaga (os dois pedem confirmação). Arrastar uma cena sobre outra troca as duas de lugar. **clear** apaga todas.
+  - **Desfazer**: `Ctrl+Z` ou o botão **↶ undo** (ao lado do **+**) traz de volta cenas apagadas ou sobrescritas, o **clear** e coleções apagadas, com os arquivos. Se o slot já foi ocupado, a cena volta no primeiro vazio. O app lembra as últimas 20 ações **até ser fechado**; o que está no ar não muda.
   - As setas ◀ ▶ e o **Switch every** passam a percorrer só as cenas salvas, na ordem dos slots. Sem nenhuma cena salva, eles voltam a trocar de estilo.
   - Cada slot é mapeável no MIDI Learn: um pad chama a cena. Num slot vazio o pad não faz nada.
   - O arquivo de cada cena fica guardado junto com ela. Quem usava os antigos **6 slots de vídeo** não perde nada: cada cena que usava um deles ganha o próprio arquivo automaticamente (os pads mapeados nesses slots precisam ser mapeados de novo, agora nas cenas).
@@ -83,6 +85,8 @@ O que dá para mapear:
 - **Pads e botões**: cada um dos 123 estilos, as 24 cenas, ◀ e ▶ ao lado das cenas (cena anterior / próxima — ótimo em dois pads), cada paleta, Flash, Blackout, **No FX** (sem efeito), **Randomizar** (o dado), Grid, TAP, Flash on beat, Mirror, Switch every, Animated colors, Panel preview e Show (imagem).
 
 Os mapeamentos ficam salvos e aparecem no painel **MIDI**, com ✕ para remover (**Clear mappings** apaga todos). O monitor mostra o último sinal recebido, o que ajuda a descobrir se o controlador está mandando algo.
+
+**Luzes dos pads**: se o controlador tiver LEDs, o app acende o pad da cena que está tocando, e também o da coleção aberta, do estilo, do Blackout e das outras chaves ligadas. No painel **MIDI**, **Light up the pads** liga e desliga isso, e **Pad color** muda a cor (ou o brilho, conforme o aparelho). Alguns controladores só aceitam luz vinda do computador num modo próprio: veja o manual dele.
 
 > **Atenção com o rekordbox:** no Windows, normalmente só um programa por vez consegue usar o mesmo aparelho MIDI. Se for a mesma controladora do rekordbox (uma DDJ, por exemplo), o Virtual VJ provavelmente vai mostrar **"midi: in use by another app"**. O mais garantido é usar um controlador MIDI pequeno separado só para os visuais (ex.: Akai LPD8, Korg nanoKONTROL).
 
