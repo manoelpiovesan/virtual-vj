@@ -108,6 +108,8 @@ Use these keys in the control panel. The **?** button in the app shows the same 
 
 A **scene** is a snapshot of the whole look. It stores the background, the style, the image controls, the colors and the logo. Click a saved scene, press a MIDI pad, or use the arrow keys to bring it back.
 
+Deleted or overwrote a scene by mistake? Press `Ctrl+Z` or click **↶ undo** to bring it back. It also works for **clear** and for deleted collections. The app remembers the last 20 changes until you close it.
+
 The tabs above the slots are **collections**. Each one holds 24 scenes and its own transition. For example, you can keep one collection for each part of the night.
 
 The **Transition** menu sets how one scene changes into the next. The knob next to it sets the time, from 0.15 to 2 seconds.
@@ -139,6 +141,8 @@ Each scene has its own background. The style is drawn on top of it.
 4. Press `Esc` when you are done.
 
 You can map knobs to sliders such as Intensity, Hue and Strobe. You can also map pads to styles, scenes, collections, Flash, Blackout, No FX and Randomize.
+
+If your controller has lights, the app turns on the pad of the scene that is playing. It does the same for the open collection, the style, Blackout and other switches. **Pad color** in the MIDI panel changes the color or the brightness, depending on the controller. Some controllers need a special mode before they accept lights from a computer.
 
 > [!WARNING]
 > On Windows, only one program at a time can usually use a MIDI device. Suppose you use the same controller as rekordbox, such as a Pioneer DDJ. In that case, Virtual VJ may show **"midi: in use by another app"**. Therefore, use a second small controller for the visuals, for example an Akai LPD8 or a Korg nanoKONTROL.
