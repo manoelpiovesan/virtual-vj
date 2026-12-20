@@ -37,7 +37,7 @@ Here is what you get:
 
 | | |
 |---|---|
-| **123 styles** | ASCII, digital rain, neon edges, glitch, VHS, tunnel, feedback, datamosh, pixel sort, synthwave, hologram and many more. 48 of them are made for videos with a black background. |
+| **129 styles** | ASCII, digital rain, neon edges, glitch, VHS, tunnel, feedback, datamosh, pixel sort, synthwave, hologram and many more. 48 of them are made for videos with a black background. |
 | **24 scenes per collection** | A scene saves a full look: background, style, colors and logo. You can keep up to 12 collections. |
 | **4 kinds of background** | Webcam, abstract shapes, a video or image file, or animated text. |
 | **21 color palettes** | Matrix, Neon, Fire, Vaporwave, Cyberpunk, the real camera colors, and more. |
@@ -109,6 +109,8 @@ Use these keys in the control panel. The **?** button in the app shows the same 
 A **scene** is a snapshot of the whole look. It stores the background, the style, the image controls, the colors and the logo. Click a saved scene, press a MIDI pad, or use the arrow keys to bring it back.
 
 Deleted or overwrote a scene by mistake? Press `Ctrl+Z` or click **↶ undo** to bring it back. It also works for **clear** and for deleted collections. The app remembers the last 20 changes until you close it.
+
+Give scenes a **color** to find them fast, for example by mood. Pick it in the scene window, or right-click a slot to step through the colors. The color also shows on the phone remote.
 
 The tabs above the slots are **collections**. Each one holds 24 scenes and its own transition. For example, you can keep one collection for each part of the night.
 
