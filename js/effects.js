@@ -1940,4 +1940,85 @@ void main(){
   }
   o = vec4(min(col * flashBeat(), 1.), 1);
 }` },
+
+{ name: 'Fine Hatch', fs: `
+float stroke(vec2 p, float a, float sp){ float v = dot(p, vec2(cos(a), sin(a))) / sp; return smoothstep(1.2, .2, abs(fract(v) - .5) * sp); }
+void main(){
+  float lod = mix(1.5, .3, uD), gain = (1.5 + uK * 3.) * (1. + uPulse * .8);
+  float l = expo(luma(camL(vUv, 1.5)), meanL()), sp = mix(15., 7., uD), fr = floor(uT * 8.);
+  vec2 p = vUv * uRes * 1280. / uRes.x;                                              // pixels na escala de 1280: igual na prévia e no projetor
+  p += vec2(sin(p.y * .045 + fr * 2.1), cos(p.x * .05 + fr * 1.7)) * (1.2 + 3. * uK * exp(-uBeatAge * 5.));   // mão tremida
+  float h = stroke(p, .78, sp) * smoothstep(.18, .3, l);                              // quanto mais claro, mais camadas de hachura
+  h = max(h, stroke(p, 2.36, sp) * smoothstep(.45, .58, l));
+  h = max(h, stroke(p, 1.57, sp * .8) * smoothstep(.72, .85, l));
+  vec3 tint = uCamCol > .5 ? min(camL(vUv, lod) * 1.6, 1.) : pal(.35 + .65 * l);
+  o = vec4(min(tint * max(fio(vUv, lod, .6, gain), h * .7) * flashBeat(), 1.), 1);
+}` },
+
+{ name: 'Fine Contour', fs: `
+float soft(vec2 uv, float lod){                                                    // imagem bem suavizada: cada forma vira um "morro"
+  vec2 px = exp2(lod) / vec2(textureSize(uCam, 0)) * .8; float s = 0.;
+  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) s += (3. - abs(float(x))) * (3. - abs(float(y))) * luma(textureLod(uCam, uv + vec2(x, y) * px, lod).rgb);
+  return s / 81.;
+}
+void main(){
+  float n = mix(5., 13., uD);
+  float l = expo(soft(vUv, mix(4.2, 2.8, uD)), meanL()), v = l * n - uFlow * .12, w = fwidth(v);   // curvas de nível em volta das formas, escorrendo
+  float px = abs(fract(v) - .5) / max(w, 1e-4), hw = 1.1 * uRes.x / 1280.;
+  float line = smoothstep(hw + .6, hw - .5, px) * smoothstep(.0008, .004, w) * step(w, .5) * smoothstep(.015, .06, l);
+  vec3 tint = uCamCol > .5 ? min(camL(vUv, 3.) * 2.2, 1.) : pal(.3 + .7 * tri(floor(v) / n + uFlow * .003));
+  o = vec4(min(tint * line * flashBeat() * 1.15, 1.), 1);
+}` },
+
+{ name: 'Fine Pencil', fs: `
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + 1.), f.x), f.y); }
+void main(){
+  float lod = mix(1.5, .3, uD), gain = (1.5 + uK * 3.) * (1. + uPulse * .8);
+  float fr = mod(floor(uT * 7.), 97.), amp = .006 + .018 * uK * exp(-uBeatAge * 4.);   // o desenho é "refeito" 7 vezes por segundo
+  vec2 q = vUv * vec2(uRes.x / uRes.y, 1.) * 14.;
+  vec2 w1 = vec2(vn(q + fr * 3.1), vn(q + fr * 5.7 + 9.)) - .5, w2 = vec2(vn(q * 2.3 + fr * 7.3), vn(q * 2.3 + fr * 2.9 + 4.)) - .5;
+  float main_ = fio(vUv + w1 * amp, lod, .6, gain), ghost = fio(vUv + w2 * amp * 2.5, lod + .7, .5, gain);
+  vec3 tint = uCamCol > .5 ? min(camL(vUv, lod) * 1.6, 1.) : pal(.9);
+  float grain = .7 + .3 * h21(gl_FragCoord.xy + fr);                                  // grão do grafite
+  o = vec4(min(tint * max(main_, ghost * .45) * grain * flashBeat() * 1.15, 1.), 1);
+}` },
+
+{ name: 'Fine Stitch', fs: `
+void main(){
+  float lod = mix(1.5, .3, uD), gain = (1.5 + uK * 3.) * (1. + uPulse * .8);
+  float line = fio(vUv, lod, .9, gain);
+  vec2 g = sobel(vUv, lod);
+  float a = floor(atan(g.y, g.x) / 6.2832 * 8. + .5) / 8. * 6.2832;                  // direção do traço em 8 passos: os pontos ficam alinhados
+  vec2 p = vUv * uRes * 1280. / uRes.x;
+  float t = dot(p, vec2(-sin(a), cos(a))) / mix(24., 11., uD) - uFlow * .35;          // costura andando pelo contorno
+  float dash = smoothstep(.62, .5, abs(fract(t) - .5) * 2.);
+  vec3 tint = uCamCol > .5 ? min(camL(vUv, lod) * 1.6, 1.) : pal(.35 + .65 * tri(a / 6.2832 + uFlow * .004));
+  o = vec4(min(tint * line * mix(.12, 1., dash) * flashBeat() * 1.2, 1.), 1);
+}` },
+
+{ name: 'Fine Engrave', fs: `
+void main(){
+  float lod = mix(1.5, .3, uD), gain = (1.5 + uK * 3.) * (1. + uPulse * .8);
+  float l = expo(luma(camL(vUv, 2.5)), meanL()), sp = mix(16., 8., uD);
+  vec2 p = vUv * uRes * 1280. / uRes.x;
+  float v = (p.y - l * (18. + 34. * uK * (.4 + uBass + exp(-uBeatAge * 5.)))) / sp;  // linhas de gravura que sobem onde há luz
+  float h = smoothstep(1.2, .2, abs(fract(v) - .5) * sp) * smoothstep(.1, .3, l);
+  vec3 tint = uCamCol > .5 ? min(camL(vUv, lod) * 1.6, 1.) : pal(.3 + .7 * l);
+  o = vec4(min(tint * max(h * .85, fio(vUv, lod, .5, gain) * .6) * flashBeat(), 1.), 1);
+}` },
+
+{ name: 'Fine Depth', fs: `
+void main(){
+  float lod = mix(1.5, .3, uD), gain = (1.5 + uK * 3.) * (1. + uPulse * .8);
+  float a = uT * .5, sp = .004 + .009 * uK * (uBass + exp(-uBeatAge * 5.));
+  vec2 dir = vec2(cos(a), sin(a)) * sp;
+  vec3 col = vec3(0);
+  for (int i = 0; i < 5; i++) {                                                       // cópias do desenho em profundidade
+    float k = float(i);
+    vec3 tint = uCamCol > .5 ? min(camL(vUv - dir * k, lod) * 1.6, 1.) : pal(.95 - .14 * k);
+    col = max(col, tint * fio(vUv - dir * k, lod, .5, gain) * (1. - .17 * k));
+  }
+  o = vec4(min(col * flashBeat(), 1.), 1);
+}` },
 ];

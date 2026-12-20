@@ -59,7 +59,7 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
         <div class="pvwrap"><div class="pv" title="Keys: 1–0, Shift+1–0 and Alt+1–0 pick a style · ← → step (full list under ?)"><div class="pvc"><canvas id="pv" width="480" height="270"></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><i class="hdl r"></i><i class="hdl b"></i><i class="hdl rb"></i></div></div>
         <div class="split" role="separator" aria-orientation="horizontal" title="Drag to resize the preview · double-click to reset"></div>
         <div class="slotbar">
-          <div class="slot-h" title="Click an empty slot to add a scene (pick its background, then save) · click a scene to recall it · hover a scene to edit its background, overwrite it with what is on screen or delete it · drag to reorder · ◀ ▶ and auto-switch cycle the saved scenes"><b>Scenes</b><div class="banks" id="banks" role="tablist" aria-label="Scene collections"></div></div>
+          <div class="slot-h" title="Click an empty slot to add a scene (pick its background, then save) · click a scene to recall it · right-click a scene to change its color · hover a scene to edit its background, overwrite it with what is on screen or delete it · drag to reorder · ◀ ▶ and auto-switch cycle the saved scenes"><b>Scenes</b><div class="banks" id="banks" role="tablist" aria-label="Scene collections"></div></div>
           <div class="slot-h trn-row"><span class="trn" title="How one scene turns into the next. Each collection keeps its own transition">Transition <select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="black">Dip to black</option><option value="flash">White flash</option><option value="wipe">Wipe</option><option value="wipeup">Wipe up</option><option value="slide">Slide</option><option value="slideup">Slide up</option><option value="zoom">Zoom</option><option value="shrink">Shrink</option><option value="spin">Spin</option><option value="flip">Flip</option><option value="iris">Circle</option><option value="diamond">Diamond</option><option value="doors">Doors</option><option value="clock">Clock</option><option value="blinds">Blinds</option><option value="blocks">Blocks</option><option value="pixelate">Pixelate</option><option value="glitch">Glitch</option><option value="blur">Blur</option><option value="random">Random</option></select><input type="range" id="transTime" min=".15" max="2" step=".05" data-midi="transTime" data-label="Transition time" aria-label="Transition time"><output id="transTimeV"></output></span><span class="scn-nav"><button id="btnPrev" class="mini" data-midi="prev" data-label="Previous scene" aria-label="Previous scene" title="Previous scene (←)">◀</button><button id="btnNext" class="mini" data-midi="next" data-label="Next scene" aria-label="Next scene" title="Next scene (→)">▶</button></span><span class="bank-tools"><button class="mini" id="btnUndo" disabled>↶ undo</button><button class="mini" id="bankAdd" title="New collection" aria-label="New collection">+</button><button class="mini" id="bankRen" title="Rename this collection (or double-click its tab)" aria-label="Rename collection">✎</button><button class="mini" id="bankDel" title="Delete this collection" aria-label="Delete collection">✕</button><button id="btnScenesClear" class="mini" title="Delete all scenes of this collection">clear</button></span></div>
           <div class="slots" id="scenes"></div>
         </div>
@@ -196,6 +196,8 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
   <div class="set-in">
     <h3>Name</h3>
     <input type="text" id="scName" maxlength="32" spellcheck="false" autocomplete="off" aria-label="Scene name" placeholder="Optional: the effect name shows if empty">
+    <h3>Color</h3>
+    <div class="sc-colors" id="scColors" role="radiogroup" aria-label="Scene color" title="A tag to find scenes fast, for example by mood. It shows on the slot and on the phone"></div>
     <h3>Background</h3>
     <div class="hint2">Every scene has its own background. Pick one, set it up (it shows live on the output), then save.</div>
     <div class="themes" id="scTypes">
@@ -1182,6 +1184,7 @@ function openSceneDialog(slot, mode) {                         // 'new' (slot va
   $('#scTitle').textContent = (mode === 'edit' ? 'Edit scene ' : 'New scene ') + (slot + 1);
   showScenePane(mode === 'edit' ? typeOf(state.source) : null);
   $('#scName').value = state.scenes[slot]?.name || '';
+  pickColor(state.scenes[slot]?.color || '');
   $('#sceneDlg').showModal();
 }
 async function useFile(file) {                                 // o arquivo escolhido vira o fundo ao vivo; a cena só o guarda quando você salvar
@@ -1223,7 +1226,13 @@ function initSceneDialog() {
   $('#scFileBtn').onclick = () => $('#scFile').click();
   $('#scFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) useFile(f); };
   $('#scX').onclick = $('#scCancel').onclick = () => dlg.close();
-  $('#scSave').onclick = async () => { if (!canSaveScene()) return; scEdit.saved = true; const i = scEdit.slot; await saveScene(i, $('#scName').value.trim()); dlg.close(); };
+  $('#scSave').onclick = async () => { if (!canSaveScene()) return; scEdit.saved = true; const i = scEdit.slot; await saveScene(i, $('#scName').value.trim(), $('#scColors').dataset.v); dlg.close(); };
+  for (const [c, hex] of Object.entries(SC_COLORS)) {
+    const b = document.createElement('button'), name = c ? c[0].toUpperCase() + c.slice(1) : 'No color';
+    b.type = 'button'; b.dataset.v = c; b.title = name; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', name);
+    if (hex) b.style.setProperty('--sc', hex); else b.textContent = '✕';
+    b.onclick = () => pickColor(c); $('#scColors').appendChild(b);
+  }
   $('#scName').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#scSave').click(); } };
   dlg.addEventListener('close', () => {                         // fechar sem salvar desfaz o que foi mexido ao vivo
     const e = scEdit; scEdit = null; if (!e || e.saved) return;
@@ -1366,6 +1375,14 @@ let curScene = -1, thumbReq = null;
 const sceneThumbs = (() => { try { return JSON.parse(localStorage.getItem('virtualvj_thumbs') || '{}'); } catch (e) { return {}; } })();
 const saveThumbs = () => { try { localStorage.setItem('virtualvj_thumbs', JSON.stringify(sceneThumbs)); } catch (e) {} };
 const imgKey = sc => 'sceneimg_' + sc.id;
+// cor da cena: uma etiqueta só para achar rápido (não muda o visual); '' = sem cor
+const SC_COLORS = { '': '', red: '#ff4d4d', orange: '#ff9f1c', yellow: '#ffe14d', green: '#3ddc68', blue: '#3da9ff', purple: '#b36bff' };
+const paintScene = (el, c) => { if (SC_COLORS[c]) { el.dataset.c = c; el.style.setProperty('--sc', SC_COLORS[c]); } };
+function pickColor(c) {                                       // bolinhas do diálogo da cena
+  if (!(c in SC_COLORS)) c = '';
+  $('#scColors').dataset.v = c;
+  [...$('#scColors').children].forEach(b => { const on = b.dataset.v === c; b.classList.toggle('picked', on); b.setAttribute('aria-checked', String(on)); });
+}
 function sceneLabel(sc) {
   return sc.source === 'cam' ? 'CAM' : sc.source === 'shapes' ? 'SHAPES' : sc.source === 'video' || sc.source === 'image' ? (sc.fileName || 'FILE').slice(0, 14) : '"' + (sc.text || '').slice(0, 9) + '"';
 }
@@ -1426,10 +1443,11 @@ async function undo() {
   } catch (x) { setChip('chCam', 'undo: could not restore the files', 'bad'); }
   finally { undoing = false; renderUndo(); }
 }
-async function saveScene(i, name) {                           // sem name (↻ sobrescrever) a cena mantém o nome que tinha
+async function saveScene(i, name, color) {                           // sem name (↻ sobrescrever) a cena mantém o nome que tinha
   const list = state.scenes, old = list[i], sc = lookSnapshot();
   sc.id = old ? old.id : 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   sc.name = name ?? old?.name ?? '';
+  sc.color = color ?? old?.color ?? '';
   const logo = ovlBlob, bg = bgBlob, prev = old ? await stashScene(list, i) : null;   // guarda a versão anterior para o desfazer
   sc.img = !!(logo && sc.ovlOn);                       // a imagem (logo) só entra na cena se estiver aparecendo
   try { await idb('readwrite', s => sc.img ? s.put(logo, imgKey(sc)) : s.delete(imgKey(sc))); } catch (e) {}
@@ -1690,6 +1708,12 @@ function renderScenes() {
       el.querySelector('b').textContent = sc.name || (EFFECTS[sc.style] ? EFFECTS[sc.style].name : '?');
       el.title = sc.name || '';                                // nome inteiro quando o slot corta
     } else el.innerHTML = `<span class="sn">${i + 1}</span><span class="ph">+</span>`;
+    if (sc) paintScene(el, sc.color);
+    el.oncontextmenu = e => {                                  // botão direito: passa para a próxima cor, sem pôr a cena no ar
+      if (!sc) return; e.preventDefault();
+      const keys = Object.keys(SC_COLORS); sc.color = keys[(keys.indexOf(sc.color || '') + 1) % keys.length];
+      save(); renderScenes();
+    };
     el.onmousedown = e => { if (e.target.closest('[data-act]')) e.preventDefault(); };   // sem foco no botão: Espaço continua sendo o Flash
     el.ondragover = e => { e.preventDefault(); el.classList.add('over'); };
     el.ondragleave = () => el.classList.remove('over');
@@ -2439,10 +2463,10 @@ async function remoteConnect() {
 function remoteTick(now) {                                    // chamado a cada quadro do painel; só manda o que mudou
   if (!remote.on || !remote.peers || now - remote.tick < 150) return; remote.tick = now;
   const name = s => s.name || (EFFECTS[s.style] ? EFFECTS[s.style].name : '?');
-  const list = JSON.stringify([state.bank, state.banks.map(b => b.name), state.scenes.map(s => s ? [name(s), (sceneThumbs[s.id] || '').length] : 0)]);
+  const list = JSON.stringify([state.bank, state.banks.map(b => b.name), state.scenes.map(s => s ? [name(s), (sceneThumbs[s.id] || '').length, s.color || ''] : 0)]);
   if (list !== remote.list) {
     remote.list = list;
-    remotePost('phone', { t: 'list', bank: state.bank, banks: state.banks.map(b => b.name), scenes: state.scenes.map(s => s ? { n: name(s), img: sceneThumbs[s.id] || '' } : null) });
+    remotePost('phone', { t: 'list', bank: state.bank, banks: state.banks.map(b => b.name), scenes: state.scenes.map(s => s ? { n: name(s), img: sceneThumbs[s.id] || '', c: s.color || '' } : null) });
   }
   const live = { t: 'live', cur: curScene, black: state.blackout, byp: state.bypass,
     v: REMOTE_RANGES.map(k => { const el = $('#' + k); return +((state[k] - el.min) / (el.max - el.min)).toFixed(3); }),
@@ -2495,7 +2519,7 @@ function initRemotePhone() {
       m.scenes.forEach((s, i) => {
         const b = document.createElement('button'); b.className = s ? '' : 'empty';
         b.innerHTML = '<b></b>' + (s ? '<i></i>' : ''); b.firstChild.textContent = i + 1;
-        if (s) { b.lastChild.textContent = s.n; if (s.img) b.style.backgroundImage = 'url(' + s.img + ')'; b.onclick = () => tap('scene' + i); }
+        if (s) { b.lastChild.textContent = s.n; if (s.img) b.style.backgroundImage = 'url(' + s.img + ')'; b.onclick = () => tap('scene' + i); paintScene(b, s.c); }
         $('#rmScenes').appendChild(b);
       });
       mark();

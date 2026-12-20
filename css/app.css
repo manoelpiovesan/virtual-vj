@@ -665,3 +665,10 @@ body.remote #rmt{display:block;max-width:560px;margin:0 auto;padding:12px 14px 4
 #sceneDlg{width:min(92vw,400px);margin:auto 12px auto auto}
 #sceneDlg::backdrop{background:transparent;backdrop-filter:none}
 #sceneDlg .title{cursor:move;touch-action:none;user-select:none}
+/* cor da cena: faixa no topo do slot (e do botão no celular) e as bolinhas do diálogo */
+.slot[data-c]::before,#rmt .rscenes button[data-c]::before{content:'';position:absolute;left:0;right:0;top:0;height:5px;z-index:1;background:var(--sc);pointer-events:none}
+.slot[data-c] .sn{top:7px}
+#rmt .rscenes button[data-c] b{top:7px}
+.sc-colors{display:flex;gap:8px;flex-wrap:wrap}
+.sc-colors button,html[data-flat] .sc-colors button,html[data-flat][data-theme] .sc-colors button{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #0008;background:var(--sc,var(--face));box-shadow:none;transform:none}
+.sc-colors button.picked,html[data-flat][data-theme] .sc-colors button.picked{outline:2px solid var(--tx);outline-offset:2px}
