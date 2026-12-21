@@ -936,7 +936,7 @@ function createEngine(canvas, wrap, opt = {}) {
         const first = lastBeat < 0; lastBeat = aud.beatId;
         if (!first) {
           beatT = t; seed = Math.random() * 100;
-          if (state.strobe) { flash = Math.max(flash, .55); flashT = FLASH_S; }
+          if (state.strobe) { flash = 1; flashT = FLASH_S; }                  // igual ao botão Flash
           if (Math.random() < .35 + state.intensity * .6) {
             sliceN = 6; const n = 3 + Math.random() * 4 | 0;
             for (let i = 0; i < 6; i++) slices.set(i < n ? [Math.random(), .02 + Math.random() * .1, (Math.random() - .5) * (.05 + state.intensity * .2), 1] : [0, 0, 0, 0], i * 4);
