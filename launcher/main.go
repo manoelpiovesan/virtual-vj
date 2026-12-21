@@ -103,6 +103,7 @@ var appFiles = map[string]struct{ file, ctype string }{
 	"/index.html":    {"index.html", "text/html; charset=utf-8"},
 	"/css/app.css":   {"css/app.css", "text/css; charset=utf-8"},
 	"/js/effects.js": {"js/effects.js", "text/javascript; charset=utf-8"},
+	"/js/isf.js":     {"js/isf.js", "text/javascript; charset=utf-8"},
 }
 
 func (s *server) static(w http.ResponseWriter, r *http.Request) {

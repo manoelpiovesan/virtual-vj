@@ -72,6 +72,24 @@ Visuais ao vivo para DJ, gerados a partir da webcam e reagindo ao som. Não prec
   - No modo *BPM only*, ele usa o BPM do campo (use o TAP). No modo microfone, ele estima o BPM sozinho pelas batidas detectadas.
 - **BPM only (no audio)**: se não houver microfone, as batidas seguem o BPM (use o TAP).
 
+## Shaders ISF
+
+O Virtual VJ roda shaders **ISF** (Interactive Shader Format): um arquivo de shader com um pequeno cabeçalho JSON. Há milhares de graça em [isf.video](https://isf.video). O shader que você adiciona aparece no fim da lista de *Styles*, vai para o projetor e fica salvo no projeto.
+
+1. Clique em **+ Import ISF shader**, acima da lista de estilos.
+2. Escolha um ou mais arquivos `.fs`, ou cole o código. Também dá para soltar os `.fs` na janela.
+3. Clique no card novo. Os controles do shader aparecem à direita, em **Shader (ISF)**.
+
+- O shader tem os controles dele: *Intensity*, *Detail* e a paleta não mudam o resultado.
+- Os 8 primeiros sliders do shader podem ir para um knob MIDI (no MIDI Learn eles aparecem como "Shader: …").
+- A **cena** guarda o shader e os ajustes dele. Botões (*event*) valem por um quadro.
+- Uma entrada `image` recebe o fundo da cena (câmera, vídeo, formas ou texto). `audio` e `audioFFT` recebem o som do microfone; sem microfone, uma versão feita a partir do BPM.
+- Funcionam shaders de vários passes (`TARGET`, `PERSISTENT`, `FLOAT`, e fórmulas de `WIDTH`/`HEIGHT` como `$WIDTH/4.0`).
+- Não funcionam: vertex shaders próprios (`.vs`) e imagens em `IMPORTED` (aparecem pretas, com um aviso).
+- Se o shader não compilar, o app mostra o erro com o número da linha do seu arquivo. Um erro comum é escrever `1` onde deveria ser `1.0`: a GPU não converte inteiro em decimal sozinha.
+
+Na pasta [`examples/isf`](examples/isf) há sete shaders pequenos para importar e estudar.
+
 ## Controlador MIDI
 
 Dá para controlar o Virtual VJ com qualquer controlador MIDI USB (pads, knobs, faders), sem instalar nada.

@@ -672,3 +672,17 @@ body.remote #rmt{display:block;max-width:560px;margin:0 auto;padding:12px 14px 4
 .sc-colors{display:flex;gap:8px;flex-wrap:wrap}
 .sc-colors button,html[data-flat] .sc-colors button,html[data-flat][data-theme] .sc-colors button{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #0008;background:var(--sc,var(--face));box-shadow:none;transform:none}
 .sc-colors button.picked,html[data-flat][data-theme] .sc-colors button.picked{outline:2px solid var(--tx);outline-offset:2px}
+
+/* ISF: botão de importar, card com o ✕ de remover, diálogo de importação e os resultados */
+.isf-add{padding:0 8px 8px 2px}
+.isf-add button{width:100%}
+.card .rm{position:absolute;top:3px;right:3px;display:none;background:#000c;color:#fff;border:0;border-radius:4px;font:600 11px/1 var(--ui,sans-serif);padding:3px 5px;cursor:pointer}
+.card.isf:hover .rm,.card.isf:focus-within .rm{display:block}
+.card .rm:hover{background:var(--r)}
+#isfCode{width:100%;margin:6px 0;resize:vertical;min-height:110px;font:12px/1.35 ui-monospace,Consolas,monospace;background:var(--well);color:var(--tx);border:1px solid var(--hi);padding:6px}
+#isfName{width:100%}
+#isfMsg{margin-top:8px}
+.isf-res{white-space:pre-wrap;word-break:break-word;font:12px/1.4 ui-monospace,Consolas,monospace;padding:4px 0}
+.isf-res.ok{color:var(--g)}
+.isf-res.bad{color:var(--r)}
+#isfBox .f output{min-width:3.2em;text-align:right}

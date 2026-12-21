@@ -94,7 +94,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         query = urllib.parse.parse_qs(url.query)
         if url.path in ('/', '/index.html'):
             return self.file(os.path.join(ROOT, 'index.html'))
-        if url.path in ('/css/app.css', '/js/effects.js'):
+        if url.path in ('/css/app.css', '/js/effects.js', '/js/isf.js'):
             return self.file(os.path.join(ROOT, *url.path.split('/')))
         if url.path.startswith('/docs/'):
             name = os.path.basename(url.path)
