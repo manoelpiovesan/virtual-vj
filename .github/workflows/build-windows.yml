@@ -50,7 +50,7 @@ jobs:
           cp -r index.html css js launcher/assets/
 
       - name: Test the ISF code
-        run: node --test tests/
+        run: node --test tests/isf.test.js
 
       - name: Check and test
         working-directory: launcher

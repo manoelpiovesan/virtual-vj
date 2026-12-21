@@ -219,7 +219,7 @@ On the phone you can pick scenes and collections, press Flash, Blackout, No FX, 
 | `js/effects.js` | The WebGL2 shaders and the list of effects. |
 | `js/isf.js` | The ISF support: it reads the header and turns the shader into WebGL2 code. |
 | `examples/isf/` | Seven example ISF shaders. |
-| `tests/` | Tests for `js/isf.js`. Run them with `node --test tests/`. |
+| `tests/` | Tests for `js/isf.js`. Run them with `node --test tests/isf.test.js`. |
 | `Iniciar Virtual VJ.bat` | Windows launcher. It starts Chrome or Edge in app mode with its own profile. ("Iniciar" means "Start" in Portuguese.) |
 | `remote_server.py` | Phone remote helper for macOS and Linux (Python 3). The Windows app already has this built in. |
 | `launcher/` | The source of `VirtualVJ.exe`. It is a small Go program that holds the app, runs the phone remote server and opens Edge or Chrome. |
@@ -246,7 +246,7 @@ Bug reports and ideas are welcome in [Issues](https://github.com/manoelpiovesan/
 The ISF code has tests that need only Node 18 or newer:
 
 ```bash
-node --test tests/
+node --test tests/isf.test.js
 ```
 
 ### Build the Windows app

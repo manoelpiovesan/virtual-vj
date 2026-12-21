@@ -1,4 +1,4 @@
-// Testes do js/isf.js (leitura do cabeçalho, tradução do GLSL, expressões). Rodam com: node --test tests/
+// Testes do js/isf.js (leitura do cabeçalho, tradução do GLSL, expressões). Rodam com: node --test tests/isf.test.jsisf.test.js
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
