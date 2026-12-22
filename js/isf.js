@@ -176,3 +176,59 @@ function isfSetList(items) {
 }
 const isfIndex = id => id ? EFFECTS.findIndex(e => e.isf && e.isf.id === id) : -1;
 const isfOf = i => EFFECTS[i] && EFFECTS[i].isf || null;
+
+/* ---------- pacote .zip com shaders ----------
+   Leitor mínimo de zip (sem biblioteca): lê o diretório central e descomprime com o DecompressionStream do navegador (deflate-raw).
+   Devolve os shaders (.fs, .isf, .frag) em [{ name, text }] ou [{ name, error }]; o resto do pacote (imagens, .vs, pastas) é ignorado.
+   Não lê zip64 nem arquivos com senha. Os limites protegem de um zip "bomba": o tamanho declarado e o realmente descomprimido contam. */
+const ISF_ZIP = { file: 64 * 1024 * 1024, entries: 400, shaders: 200 };
+const isfIsShaderName = n => /\.(fs|isf|frag)$/i.test(n);
+async function isfInflate(bytes, limit) {
+  const ds = new DecompressionStream('deflate-raw'), w = ds.writable.getWriter(), rd = ds.readable.getReader();
+  w.write(bytes).catch(() => {}); w.close().catch(() => {});
+  const parts = []; let total = 0;
+  for (;;) {
+    const { value, done } = await rd.read(); if (done) break;
+    total += value.length; if (total > limit) { rd.cancel().catch(() => {}); throw new Error('too big'); }
+    parts.push(value);
+  }
+  const out = new Uint8Array(total); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+async function isfUnzip(buf) {
+  const u8 = ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : new Uint8Array(buf);
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), bad = m => { throw new Error(m); };
+  if (u8.length > ISF_ZIP.file) bad('The zip is too big (over 64 MB).');
+  let e = -1;                                                    // fim do diretório central (EOCD): a assinatura 0x06054b50 nos últimos 64 KB
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 22 - 65535); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) bad('This is not a valid zip file.');
+  const count = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+  if (count === 0xffff || p === 0xffffffff) bad('Zip64 files are not supported. Zip the shaders again, or add them one by one.');
+  if (count > ISF_ZIP.entries) bad('The zip has too many files (over ' + ISF_ZIP.entries + ').');
+  const dec = new TextDecoder('utf-8'), out = [];
+  for (let k = 0; k < count; k++) {
+    if (p + 46 > u8.length || dv.getUint32(p, true) !== 0x02014b50) bad('The zip is damaged.');
+    const flag = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true);
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = dec.decode(u8.subarray(p + 46, p + 46 + nl)).replace(/\\/g, '/');
+    p += 46 + nl + xl + cl;
+    if (name.endsWith('/') || !isfIsShaderName(name) || /(^|\/)(__MACOSX|\.[^/]*)(\/|$)/.test(name)) continue;   // pastas, outros arquivos, lixo do macOS e arquivos ocultos
+    if (out.length >= ISF_ZIP.shaders) { out.push({ name, error: 'Too many shaders in the zip (the limit is ' + ISF_ZIP.shaders + ').' }); break; }
+    const base = name.slice(name.lastIndexOf('/') + 1);
+    try {
+      if (flag & 1) throw new Error('The file is password protected.');
+      if (usize > ISF_LIMITS.src) throw new Error('The file is too big for a shader (over 512 KB).');
+      if (off + 30 > u8.length || dv.getUint32(off, true) !== 0x04034b50) throw new Error('The zip is damaged.');
+      const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true);
+      if (start + csize > u8.length) throw new Error('The zip is damaged.');
+      const raw = u8.subarray(start, start + csize);
+      let bytes;
+      if (method === 0) bytes = raw;
+      else if (method === 8) bytes = await isfInflate(raw, ISF_LIMITS.src);
+      else throw new Error('This zip uses a compression method that is not supported.');
+      if (bytes.length > ISF_LIMITS.src) throw new Error('The file is too big for a shader (over 512 KB).');
+      out.push({ name: base, path: name, text: dec.decode(bytes) });
+    } catch (x) { out.push({ name: base, path: name, error: x && x.message === 'too big' ? 'The file is too big for a shader (over 512 KB).' : String(x && x.message || x) }); }
+  }
+  return out;
+}

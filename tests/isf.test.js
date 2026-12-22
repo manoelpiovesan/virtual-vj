@@ -9,8 +9,8 @@ const vm = require('node:vm');
 const eq = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
 const root = path.join(__dirname, '..');
 const code = fs.readFileSync(path.join(root, 'js', 'isf.js'), 'utf8');
-const ctx = vm.createContext({ EFFECTS: [{ name: 'A' }, { name: 'B' }, { name: 'C' }] });   // três efeitos "de fábrica"
-const I = vm.runInContext(code + '\n;({ isfParse, isfGlsl, isfExpr, isfSize, isfDefaults, isfSanitize, isfPoint, isfSetList, isfIndex, isfOf, ISF_BASE, EFFECTS })', ctx);
+const ctx = vm.createContext({ EFFECTS: [{ name: 'A' }, { name: 'B' }, { name: 'C' }], DecompressionStream, TextDecoder });   // três efeitos "de fábrica"
+const I = vm.runInContext(code + '\n;({ isfParse, isfGlsl, isfExpr, isfSize, isfDefaults, isfSanitize, isfPoint, isfSetList, isfIndex, isfOf, isfUnzip, ISF_ZIP, ISF_BASE, EFFECTS })', ctx);
 
 const FILTER = `/*{
   "DESCRIPTION": "A filter",
@@ -178,4 +178,47 @@ test('the example shaders in examples/isf all load', () => {
     assert.ok(r.ok, f + ': ' + r.error);
     assert.ok(I.isfGlsl(r.def, src).includes('void main'), f);
   }
+});
+
+// ---------- .zip ----------
+const zlib = require('node:zlib');
+const crc = b => { let c, x = ~0; for (const v of b) { c = (x ^ v) & 255; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; x = (x >>> 8) ^ c; } return ~x >>> 0; };
+// monta um zip: files = [[nome, Buffer, método (0 guardado, 8 deflate)]]
+function makeZip(files, o = {}) {
+  const loc = [], cen = []; let off = 0;
+  for (const [name, data, method = 8, flag = 0, usize] of files) {
+    const nb = Buffer.from(name), body = method === 8 ? zlib.deflateRawSync(data) : data, h = Buffer.alloc(30);
+    h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(flag, 6); h.writeUInt16LE(method, 8); h.writeUInt32LE(crc(data), 14);
+    h.writeUInt32LE(body.length, 18); h.writeUInt32LE(data.length, 22); h.writeUInt16LE(nb.length, 26);
+    const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(flag, 8); c.writeUInt16LE(method, 10);
+    c.writeUInt32LE(crc(data), 16); c.writeUInt32LE(body.length, 20); c.writeUInt32LE(usize ?? data.length, 24); c.writeUInt16LE(nb.length, 28); c.writeUInt32LE(off, 42);
+    loc.push(h, nb, body); cen.push(c, nb); off += 30 + nb.length + body.length;
+  }
+  const cd = Buffer.concat(cen), e = Buffer.alloc(22);
+  e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(files.length, 8); e.writeUInt16LE(o.count ?? files.length, 10); e.writeUInt32LE(cd.length, 12); e.writeUInt32LE(off, 16);
+  return Buffer.concat([...loc, cd, e]);
+}
+const SH = Buffer.from(FILTER);
+test('zip: reads the shaders, skips the rest of the pack', async () => {
+  const z = makeZip([['pack/', Buffer.alloc(0), 0], ['pack/A one.fs', SH], ['pack/b.isf', SH, 0], ['pack/c.frag', SH], ['pack/readme.txt', Buffer.from('hi')],
+    ['pack/tex.png', Buffer.from([1, 2, 3])], ['__MACOSX/pack/._A one.fs', Buffer.from('x')], ['pack/.hidden.fs', SH], ['pack\\win.fs', SH]]);
+  const r = await I.isfUnzip(z);
+  eq(r.map(x => x.name), ['A one.fs', 'b.isf', 'c.frag', 'win.fs']);
+  assert.ok(r.every(x => x.text === FILTER));
+  assert.ok(I.isfParse(r[0].text, r[0].name).ok);
+});
+test('zip: refuses what it cannot or should not read', async () => {
+  await assert.rejects(() => I.isfUnzip(Buffer.from('not a zip at all, just text')), /not a valid zip/);
+  await assert.rejects(() => I.isfUnzip(Buffer.alloc(0)), /not a valid zip/);
+  const z64 = makeZip([['a.fs', SH]], { count: 0xffff });
+  await assert.rejects(() => I.isfUnzip(z64), /Zip64/);
+  const pw = await I.isfUnzip(makeZip([['a.fs', SH, 8, 1]]));
+  assert.match(pw[0].error, /password/);
+  const lie = await I.isfUnzip(makeZip([['a.fs', Buffer.alloc(600 * 1024, 65), 8, 0, 100]]));         // declara 100 bytes e traz 600 KB
+  assert.match(lie[0].error, /too big/);
+  const big = await I.isfUnzip(makeZip([['b.fs', Buffer.alloc(600 * 1024, 65)]]));
+  assert.match(big[0].error, /too big/);
+  const odd = await I.isfUnzip(makeZip([['c.fs', SH, 9]]));
+  assert.match(odd[0].error, /not supported/);
+  eq(await I.isfUnzip(makeZip([['only.txt', SH]])), []);
 });

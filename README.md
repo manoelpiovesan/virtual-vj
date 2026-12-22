@@ -140,7 +140,7 @@ Each scene has its own background. The style is drawn on top of it.
 Virtual VJ runs **ISF** shaders. ISF (Interactive Shader Format) is a shader file with a small JSON header, and thousands of them are free at [isf.video](https://isf.video). A shader you add shows up at the end of the Styles list. It also goes to the projector and is saved in your project.
 
 1. Click **+ Import ISF shader** above the Styles list.
-2. Choose one or more `.fs` files, or paste the code. You can also drop `.fs` files on the window.
+2. Choose one or more `.fs` files, or a `.zip` with many shaders (every shader inside is added, the rest of the pack is ignored), or paste the code. You can also drop them on the window.
 3. Click the new card. Its controls show up on the right, under **Shader (ISF)**.
 
 Good to know:

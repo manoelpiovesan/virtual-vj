@@ -77,7 +77,7 @@ Visuais ao vivo para DJ, gerados a partir da webcam e reagindo ao som. Não prec
 O Virtual VJ roda shaders **ISF** (Interactive Shader Format): um arquivo de shader com um pequeno cabeçalho JSON. Há milhares de graça em [isf.video](https://isf.video). O shader que você adiciona aparece no fim da lista de *Styles*, vai para o projetor e fica salvo no projeto.
 
 1. Clique em **+ Import ISF shader**, acima da lista de estilos.
-2. Escolha um ou mais arquivos `.fs`, ou cole o código. Também dá para soltar os `.fs` na janela.
+2. Escolha um ou mais arquivos `.fs`, ou um `.zip` com vários shaders (todos os shaders de dentro são adicionados, o resto do pacote é ignorado), ou cole o código. Também dá para soltar tudo na janela.
 3. Clique no card novo. Os controles do shader aparecem à direita, em **Shader (ISF)**.
 
 - O shader tem os controles dele: *Intensity*, *Detail* e a paleta não mudam o resultado.

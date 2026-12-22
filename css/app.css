@@ -686,3 +686,8 @@ body.remote #rmt{display:block;max-width:560px;margin:0 auto;padding:12px 14px 4
 .isf-res.ok{color:var(--g)}
 .isf-res.bad{color:var(--r)}
 #isfBox .f output{min-width:3.2em;text-align:right}
+#isfBox .f.lfo-row{grid-template-columns:72px minmax(0,1fr) 40px auto;gap:6px}
+.lfo{display:flex;gap:2px}
+.lfo button{padding:2px 3px;min-width:0;line-height:0}
+.lfo button.on{background:var(--p) !important;color:var(--on) !important;border-color:var(--p) !important}
+.f.auto input[type=range]{pointer-events:none}
