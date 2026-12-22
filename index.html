@@ -51,6 +51,7 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
   <div class="body">
     <section class="pane toolbox">
       <div class="pane-h">Styles</div>
+      <div class="isf-add"><button id="btnIsf" class="small" title="Add shaders in the ISF format (.fs). They show up at the end of the list">+ Import ISF shader</button></div>
       <div id="grid"></div>
     </section>
 
@@ -75,6 +76,11 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
         <div class="f" title="Everything darker than this turns black. Double-click to reset"><label for="threshold">Threshold</label><input type="range" id="threshold" min="0" max=".7" step=".01" data-midi="threshold" data-label="Threshold"><output id="thresholdV"></output></div>
         <div class="f strobe-row"><label for="strobeRate">Strobe</label><input type="range" id="strobeRate" min="0" max="1" step=".01" data-midi="strobeRate" data-label="Strobe (rate)"><output id="strobeRateV"></output></div>
         <div class="chk"><label><input type="checkbox" id="strobeSync" data-midi="strobeSync" data-label="Strobe synced to BPM"> Strobe synced to BPM</label></div>
+      </fieldset>
+      <fieldset id="isfBox" hidden><legend>Shader (ISF)</legend>
+        <div class="hint2" id="isfInfo"></div>
+        <div class="f sel" id="isfAutoRow" title="How fast the automated sliders go: one full wave every N beats of the BPM"><label for="isfAutoBeats">Automation</label><select id="isfAutoBeats"><option value="0.5">Every ½ beat</option><option value="1">Every beat</option><option value="2">Every 2 beats</option><option value="4">Every 4 beats</option><option value="8">Every 8 beats</option><option value="16">Every 16 beats</option><option value="32">Every 32 beats</option></select></div>
+        <div id="isfCtl"></div>
       </fieldset>
       <fieldset><legend>MIDI</legend>
         <div class="hint2">Turn on <b>MIDI Learn</b>, click a control on screen (it turns pink) and move a button, pad or knob on your controller. <kbd>Esc</kbd> exits Learn.</div>
@@ -149,6 +155,21 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
     </div>
   </div>
   <div class="ft"><button id="rmOk" class="primary">Done</button></div>
+</dialog>
+
+<dialog id="isfDlg" class="scene">
+  <div class="title"><span class="ic"></span><span class="name">ISF shaders</span><button id="isfX" aria-label="Close">✕</button></div>
+  <div class="set-in">
+    <div class="hint2">ISF (Interactive Shader Format) is a shader file with a JSON header, and many are free at isf.video. A shader you add shows up at the end of the Styles list, is saved with your project and goes to the projector. Intensity, Detail and the palette do not change it: it has its own controls.</div>
+    <div class="sc-file"><button id="isfPick">Choose files…</button><span class="hint2">.fs, .isf, .frag or a .zip with many. You can also drop them on the window.</span></div>
+    <input type="file" id="isfFile" accept=".fs,.isf,.frag,.txt,.zip" multiple hidden>
+    <h3>Or paste the code</h3>
+    <input type="text" id="isfName" maxlength="40" spellcheck="false" autocomplete="off" aria-label="Shader name" placeholder="Name (optional)">
+    <textarea id="isfCode" rows="7" spellcheck="false" aria-label="ISF code" placeholder="/*{ &quot;INPUTS&quot;: [ … ] }*/ void main() { … }"></textarea>
+    <div class="btns"><button id="isfPaste">Add pasted code</button></div>
+    <div id="isfMsg" role="status"></div>
+  </div>
+  <div class="ft"><button id="isfOk" class="primary">Done</button></div>
 </dialog>
 
 <dialog id="help">
@@ -274,6 +295,7 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
 <div id="outwrap"><div id="stage"><div id="content"><canvas id="out"></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><div id="grid2"></div></div><div id="hint">Click here or press F for fullscreen</div></div>
 
 <script src="js/effects.js"></script>
+<script src="js/isf.js"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -298,7 +320,7 @@ const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: tr
   ledOn: true, ledVel: 127,   // luzes do controlador MIDI: ligadas e a velocity enviada (em muitos pads é a cor)
   transition: 'cut', transTime: .6,   // transição entre cenas (global, não é da cena)
   bgScale: 1, bgX: .5, bgY: .5,   // tamanho e posição do fundo de arquivo (vídeo/imagem); o resto fica preto
-  fonts: [] };   // fontes carregadas: { id, name } (o arquivo fica no IndexedDB em font_<id>)   // fundo "arquivo" (vídeo/imagem): nome mostrado e id da cena cujo arquivo está ativo (para reabrir)
+  fonts: [], isf: [], isfVals: {}, styleIsf: '', isfAuto: {}, isfAutoBeats: 4 };   // fontes carregadas: { id, name } (o arquivo fica no IndexedDB em font_<id>)   // fundo "arquivo" (vídeo/imagem): nome mostrado e id da cena cujo arquivo está ativo (para reabrir)
 const FLAT = () => [[0, 0], [1, 0], [1, 1], [0, 1]];   // cantos: sup-esq, sup-dir, inf-dir, inf-esq (0..1)
 const state = { ...DEF, corners: FLAT() };
 if (!isOut) { try { Object.assign(state, JSON.parse(localStorage.getItem('visualdj') || '{}'), { blackout: false, calib: false, strobeRate: 0, master: 1 }); } catch (e) {} }
@@ -363,7 +385,7 @@ function nudgeKey(e, onMove) {
   return true;
 }
 
-const audio = { bass: 0, mid: 0, high: 0, pulse: 0, beatId: 0 };
+const audio = { bass: 0, mid: 0, high: 0, pulse: 0, beatId: 0, wave: null, fft: null };   // wave e fft (128 pontos): só quando o shader ISF atual pede áudio
 
 /* ---------- cores / paletas ---------- */
 function hex2rgb(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
@@ -776,6 +798,7 @@ function createEngine(canvas, wrap, opt = {}) {
   if (!gl) return null;
   const fl = wrap && wrap.querySelector('.flash'), dk = wrap && wrap.querySelector('.dark'), ovEl = wrap && wrap.querySelector('img.ovl');
   const FB = gl.FRAMEBUFFER, T2 = gl.TEXTURE_2D;
+  const isfRun = {};   // estado de cada shader ISF nesta janela: { frame, targets } (os buffers dos passes)
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 
   // compilação: build() só dispara (não bloqueia com KHR_parallel_shader_compile);
@@ -803,6 +826,7 @@ function createEngine(canvas, wrap, opt = {}) {
     const l = P.loc(n); if (l === null) return;
     if (typeof v === 'number') gl.uniform1f(l, v); else if (v.length === 2) gl.uniform2f(l, v[0], v[1]); else gl.uniform4fv(l, v);
   };
+  const Ui = (P, n, v) => { const l = P.loc(n); if (l !== null) gl.uniform1i(l, v); };
 
   const tri = gl.createVertexArray(); gl.bindVertexArray(tri);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -838,6 +862,7 @@ function createEngine(canvas, wrap, opt = {}) {
   const slices = new Float32Array(24);
   function alloc(w, h) {
     canvas.width = W = w; canvas.height = H = h;
+    isfFreeAll();
     [camA, camB, fbA, fbB].forEach(freeFbo);
     const ch = Math.max(2, Math.round(CAMW * H / W));
     camA = fbo(CAMW, ch, true); camB = fbo(CAMW, ch, true); fbA = fbo(W, H); fbB = fbo(W, H);
@@ -846,11 +871,116 @@ function createEngine(canvas, wrap, opt = {}) {
   alloc(canvas.width, canvas.height);
 
   function setStyle(i) {
+    if (!EFFECTS[i]) i = 0;                                      // ex.: um shader ISF que ainda não chegou ou que foi removido
     if (i === style) return; style = i;
-    prog(i, HEAD + EFFECTS[i].fs); clearFbo(fbA); clearFbo(fbB); gl.bindFramebuffer(FB, null);
+    const E = EFFECTS[i];
+    if (E.isf) {                                                 // ISF: recomeça do zero (buffers vazios, FRAMEINDEX 0) e confere se compila
+      if (isfRun[E.isf.id]) isfFree(isfRun[E.isf.id]);
+      try { prog('isf:' + E.isf.id, E.isf.glsl); } catch (e) { E.isf.error = String(e.message || e); }
+    } else prog(i, HEAD + E.fs);
+    clearFbo(fbA); clearFbo(fbB); gl.bindFramebuffer(FB, null);
     fade = 1;
   }
   const bind = (unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(T2, t); };
+
+  /* ---------- ISF: passes, buffers e entradas (a leitura e a tradução do shader estão em js/isf.js) ---------- */
+  const isfFloat = !!gl.getExtension('EXT_color_buffer_float');   // buffers FLOAT precisam disso; sem ela ficam em 8 bits
+  const isfBlank = tex(false); gl.texImage2D(T2, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));   // o que um buffer ainda sem conteúdo enxerga
+  const audT = {}, audBuf = new Uint8Array(ISF_AUDIO_N * 4);
+  function isfFbo(w, h, flt) {
+    const t = tex(false);
+    if (flt && isfFloat) gl.texImage2D(T2, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    else gl.texImage2D(T2, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const f = gl.createFramebuffer(); gl.bindFramebuffer(FB, f); gl.framebufferTexture2D(FB, gl.COLOR_ATTACHMENT0, T2, t, 0);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(FB, null);   // buffers do ISF começam em preto transparente
+    return { t, f, w, h };
+  }
+  function isfFree(R) { for (const n in R.targets) { freeFbo(R.targets[n].a); freeFbo(R.targets[n].b); } R.targets = {}; R.frame = 0; }
+  function isfFreeAll() { for (const id in isfRun) isfFree(isfRun[id]); }
+  // buffer de um passe (TARGET). Persistente: dois (lê o quadro anterior em .a, escreve em .b e troca). Comum: um, limpo a cada quadro
+  function isfTarget(R, name, w, h, persistent, flt) {
+    let T = R.targets[name];
+    if (!T || T.w !== w || T.h !== h || T.persistent !== persistent || T.flt !== flt) {
+      if (T) { freeFbo(T.a); freeFbo(T.b); }
+      T = R.targets[name] = { w, h, persistent, flt, a: isfFbo(w, h, flt), b: persistent ? isfFbo(w, h, flt) : null };
+    }
+    return T;
+  }
+  // entradas "audio" (forma de onda) e "audioFFT" (espectro): 128 pontos. Sem áudio de verdade, uma versão feita de grave, médio e agudo
+  function isfAudio(kind, aud, t) {
+    let tx = audT[kind]; if (!tx) { tx = audT[kind] = tex(false); gl.texImage2D(T2, 0, gl.RGBA, ISF_AUDIO_N, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, audBuf); }
+    const src = aud[kind];
+    for (let i = 0; i < ISF_AUDIO_N; i++) {
+      const x = i / ISF_AUDIO_N;
+      const v = src && src.length >= ISF_AUDIO_N ? src[i] : kind === 'fft'
+        ? 255 * Math.min(1, aud.bass * Math.exp(-x * 12) + aud.mid * Math.exp(-Math.pow((x - .2) * 5, 2)) * .7 + aud.high * Math.exp(-Math.pow((x - .6) * 4, 2)) * .6)
+        : 128 + 110 * Math.sin(i * .35 + t * 9) * Math.min(1, .15 + aud.bass);
+      audBuf[i * 4] = audBuf[i * 4 + 1] = audBuf[i * 4 + 2] = v; audBuf[i * 4 + 3] = 255;
+    }
+    gl.bindTexture(T2, tx); gl.texSubImage2D(T2, 0, 0, 0, ISF_AUDIO_N, 1, gl.RGBA, gl.UNSIGNED_BYTE, audBuf);
+    return tx;
+  }
+  // desenha um quadro de um shader ISF. false = não compila: quem chamou mostra a imagem sem efeito
+  function renderIsf(E, t, dt, aud) {
+    const I = E.isf, def = I.def;
+    if (I.error) return false;
+    let P; try { P = prog('isf:' + I.id, I.glsl); } catch (e) { I.error = String(e.message || e); return false; }
+    const R = isfRun[I.id] || (isfRun[I.id] = { frame: 0, targets: {} });
+    const sv = state.isfVals && state.isfVals[I.id] || {}, ev = isfEvents[I.id] || {};
+    const val = i => {
+      const v = i.name in sv ? sv[i.name] : i.def;
+      if (i.type === 'float') { const a = isfAutoVal(I.id, i.name, i.min, i.max); return a == null ? v : a; }
+      if (i.type === 'point2D') return v.map((x, k) => { const a = isfAutoVal(I.id, i.name + ':' + k, 0, 1); return a == null ? x : a; });
+      return v;
+    };
+    const vars = { WIDTH: W, HEIGHT: H };                      // o que WIDTH e HEIGHT dos passes podem usar: "$WIDTH/4.0", "$size"…
+    for (const i of def.inputs) { if (i.type === 'float' || i.type === 'long') vars[i.name] = val(i); else if (i.type === 'bool') vars[i.name] = val(i) ? 1 : 0; }
+    for (const n in R.targets) if (!R.targets[n].persistent) { gl.bindFramebuffer(FB, R.targets[n].a.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+    const dn = new Date(), date = [dn.getFullYear(), dn.getMonth() + 1, dn.getDate(), dn.getHours() * 3600 + dn.getMinutes() * 60 + dn.getSeconds()];
+    const aT = {};
+    for (const i of def.inputs) { if (i.type === 'audio') aT[i.name] = isfAudio('wave', aud, t); else if (i.type === 'audioFFT') aT[i.name] = isfAudio('fft', aud, t); }
+    const names = I.targets || (I.targets = [...new Set(def.passes.map(p => p.target).filter(Boolean))]);
+    const n = def.passes.length; let shown = null;
+    for (let k = 0; k < n; k++) {
+      const ps = def.passes[k], last = k === n - 1, name = ps.target || (last ? '' : '#' + k);   // passe sem TARGET que não é o último: buffer de rascunho
+      const pw = name ? isfSize(ps.width, W, vars) : W, ph = name ? isfSize(ps.height, H, vars) : H;
+      const T = name ? isfTarget(R, name, pw, ph, ps.persistent, ps.float) : null;       // antes de ligar o framebuffer: criar um buffer desliga o que estiver ligado
+      gl.bindFramebuffer(FB, T ? (T.persistent ? T.b : T.a).f : null); gl.viewport(0, 0, pw, ph);
+      gl.useProgram(P.p);
+      Ui(P, 'PASSINDEX', k); Ui(P, 'FRAMEINDEX', R.frame); U(P, 'RENDERSIZE', [pw, ph]); U(P, 'TIME', t); U(P, 'TIMEDELTA', dt); U(P, 'DATE', date);
+      let unit = 0;
+      const samp = (nm, tx, w, h) => {
+        const l = P.loc(nm); if (l === null) return;            // o shader não usa
+        gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(T2, tx); gl.uniform1i(l, unit++);
+        U(P, '_' + nm + '_imgSize', [w, h]); U(P, '_' + nm + '_imgRect', [0, 0, w, h]); Ui(P, '_' + nm + '_flip', 0);
+      };
+      for (const i of def.inputs) {
+        if (i.type === 'image') samp(i.name, camA.t, camA.w, camA.h);
+        else if (i.type === 'audio' || i.type === 'audioFFT') samp(i.name, aT[i.name], ISF_AUDIO_N, 1);
+        else if (i.type === 'float') U(P, i.name, val(i));
+        else if (i.type === 'long') Ui(P, i.name, val(i));
+        else if (i.type === 'bool') Ui(P, i.name, val(i) ? 1 : 0);
+        else if (i.type === 'event') Ui(P, i.name, ev[i.name] ? 1 : 0);
+        else if (i.type === 'point2D') U(P, i.name, isfPoint(i, val(i), pw, ph));
+        else if (i.type === 'color') U(P, i.name, val(i));
+      }
+      for (const nm of def.imported) samp(nm, isfBlank, 1, 1);
+      for (const nm of names) {
+        const X = R.targets[nm];
+        if (!X) samp(nm, isfBlank, 1, 1); else samp(nm, X === T && !X.persistent ? isfBlank : X.a.t, X.w, X.h);   // um buffer comum não pode ler a si mesmo
+      }
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (T && T.persistent) { const a = T.a; T.a = T.b; T.b = a; }   // o que acabou de ser escrito vira o "quadro anterior" do próximo
+      if (last && T) shown = T.a;
+    }
+    if (shown) {                                                 // o último passe tem TARGET: o resultado dele é a imagem final
+      gl.bindFramebuffer(FB, null); gl.viewport(0, 0, W, H); const C = prog('copy', COPY_FS); gl.useProgram(C.p);
+      bind(3, shown.t); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    for (const k in ev) ev[k] = false;                           // eventos (botões) valem por um quadro só
+    R.frame++;
+    return true;
+  }
 
   // prepara o passe que recorta/espelha/corrige a fonte (câmera, vídeo, texto…); o chamador escolhe onde desenhar
   function camPass(src) {
@@ -905,10 +1035,33 @@ function createEngine(canvas, wrap, opt = {}) {
     setStyle,
     kick() { flash = 1; flashT = FLASH_S; },
     resize(w, h) { if (W !== w || H !== h) { alloc(w, h); const s = style; style = -1; setStyle(s < 0 ? 0 : s); } },
+    reset() { style = -1; },                                     // a lista de efeitos mudou: o próximo quadro escolhe o estilo de novo
     destroy() { const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); },
     // pré-compila os shaders de um estilo em segundo plano; isReady diz quando dá para usar sem travar
-    prepare(i) { build(i, HEAD + EFFECTS[i].fs); if (EFFECTS[i].points) build('pts', PTS_FS, PTS_VS); build('cam', CAM_FS); if (EFFECTS[i].fb) build('copy', COPY_FS); },
-    isReady(i) { return ready(i) && ready('cam') && (!EFFECTS[i].points || ready('pts')) && (!EFFECTS[i].fb || ready('copy')); },
+    prepare(i) {
+      const E = EFFECTS[i]; if (!E) return;
+      if (E.isf) { build('isf:' + E.isf.id, E.isf.glsl); build('cam', CAM_FS); build('copy', COPY_FS); return; }
+      build(i, HEAD + E.fs); if (E.points) build('pts', PTS_FS, PTS_VS); build('cam', CAM_FS); if (E.fb) build('copy', COPY_FS);
+    },
+    isReady(i) {
+      const E = EFFECTS[i]; if (E && E.isf) return ready('isf:' + E.isf.id) && ready('cam') && ready('copy');
+      return ready(i) && ready('cam') && (!EFFECTS[i].points || ready('pts')) && (!EFFECTS[i].fb || ready('copy'));
+    },
+    // compila de verdade (bloqueia) e devolve o texto dos erros do compilador: usado ao importar um shader ISF
+    checkProgram(fsrc) {
+      const p = gl.createProgram(), sh = [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fsrc]].map(([t, src]) => {
+        const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); return s;
+      });
+      gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+      const ok = gl.getProgramParameter(p, gl.LINK_STATUS);
+      const log = ok ? '' : (sh.map(s => gl.getShaderInfoLog(s) || '').join('') || gl.getProgramInfoLog(p) || '').replace(/\0/g, '').trim();
+      sh.forEach(s => gl.deleteShader(s)); gl.deleteProgram(p);
+      return { ok, log };
+    },
+    isfForget(id) {                                              // shader ISF removido: libera os buffers e o programa
+      if (isfRun[id]) { isfFree(isfRun[id]); delete isfRun[id]; }
+      const P = progs['isf:' + id]; if (P) { P.sh.forEach(s => gl.deleteShader(s)); gl.deleteProgram(P.p); delete progs['isf:' + id]; }
+    },
     setOverlay(img) {
       ovlW = img ? img.naturalWidth || img.width : 0; ovlH = img ? img.naturalHeight || img.height : 0;
       bind(6, ovlTex);
@@ -947,13 +1100,16 @@ function createEngine(canvas, wrap, opt = {}) {
       flow += dt * (10 + state.intensity * 14) * (1 + aud.pulse * 1.5 + aud.bass);
 
       // 3) sem efeito: refaz o passe da fonte direto na tela, em resolução cheia (a textura da câmera é 640 de largura: borraria o texto)
-      if (state.bypass) {
+      const raw = () => {
         camPass(src); bind(5, vidTex); gl.bindFramebuffer(FB, null); gl.viewport(0, 0, W, H);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-        drawLayers(dt, aud); return;
-      }
+        drawLayers(dt, aud);
+      };
+      if (state.bypass) return raw();
       // 3) efeito
-      const E = EFFECTS[style], P = prog(style, HEAD + E.fs);
+      const E = EFFECTS[style];
+      if (E.isf) { if (renderIsf(E, t, dt, aud)) drawLayers(dt, aud); else raw(); return; }   // ISF que não compila: mostra a imagem sem efeito
+      const P = prog(style, HEAD + E.fs);
       gl.bindFramebuffer(FB, E.fb ? fbB.f : null); gl.viewport(0, 0, W, H);
       gl.useProgram(P.p);
       const camCol = PALS[state.palette].cam ? 1 : 0;
@@ -982,7 +1138,7 @@ function createEngine(canvas, wrap, opt = {}) {
 }
 
 /* ---------- áudio ---------- */
-let actx, analyser, fd, micStream, phase = 0, lastBeatT = 0, hist = [];
+let actx, analyser, fd, td, micStream, phase = 0, lastBeatT = 0, hist = [];
 function stopMic() { if (micStream) micStream.getTracks().forEach(t => t.stop()); micStream = null; analyser = null; if (actx) actx.close(); actx = null; }
 async function startMic() {
   stopMic();
@@ -991,7 +1147,7 @@ async function startMic() {
     micStream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: state.mic ? { exact: state.mic } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     actx = new AudioContext(); const s = actx.createMediaStreamSource(micStream);
     analyser = actx.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = .5; s.connect(analyser);
-    fd = new Uint8Array(analyser.frequencyBinCount); setChip('chMic', 'audio: input active', 'ok');
+    fd = new Uint8Array(analyser.frequencyBinCount); td = new Uint8Array(analyser.fftSize); setChip('chMic', 'audio: input active', 'ok');
   } catch (e) { analyser = null; setChip('chMic', 'audio: no microphone (using BPM)', 'bad'); }
 }
 function clockAudio(dt) {
@@ -1009,7 +1165,13 @@ function updateAudio(dt, now) {
     hist.push(b); if (hist.length > 40) hist.shift();
     const avg = hist.reduce((x, y) => x + y, 0) / hist.length;
     if (b > avg * 1.25 + .06 && b > .3 && now - lastBeatT > 260) { lastBeatT = now; A.pulse = 1; A.beatId++; }
-  } else clockAudio(dt);
+    const e = EFFECTS[state.style];
+    if (e && e.isf && e.isf.def.usesAudio) {                   // só quando o shader pede: são 256 bytes a mais por quadro para o projetor
+      analyser.getByteTimeDomainData(td);
+      if (!A.wave) { A.wave = new Uint8Array(ISF_AUDIO_N); A.fft = new Uint8Array(ISF_AUDIO_N); }
+      for (let i = 0; i < ISF_AUDIO_N; i++) { A.wave[i] = td[i * 8]; A.fft[i] = Math.min(255, (fd[i * 2] + fd[i * 2 + 1]) * .5 * G * 1.2); }
+    } else A.wave = A.fft = null;
+  } else { clockAudio(dt); A.wave = A.fft = null; }              // sem microfone o motor monta um espectro a partir de grave, médio e agudo
 }
 
 /* ---------- strobo (slider/knob) ---------- */
@@ -1272,6 +1434,8 @@ function initOverlay() {
     const files = [...e.dataTransfer.files];
     const proj = files.find(x => /\.vvj$/i.test(x.name));
     if (proj) { openProject(proj); return; }                     // projeto solto na janela = abrir o projeto
+    const isf = files.filter(x => /\.(fs|isf|frag|zip)$/i.test(x.name));
+    if (isf.length) { isfImportFiles(isf); return; }             // shaders ISF (ou um .zip com eles) soltos na janela = importar
     const img = files.find(x => /^image\//.test(x.type));
     if (img) setOverlay(img).then(ok => { if (ok && !state.ovlOn) $('#ovlOn').click(); });
     const vid = files.find(x => /^video\//.test(x.type));
@@ -1310,6 +1474,7 @@ function loop(now) {
     if (now - fpsT > 1000) { if (window.opener) window.opener.postMessage({ t: 'fps', fps: fpsN }, '*'); fpsN = 0; fpsT = now; }
   } else {
     driveAudio(dt, now); remoteTick(now);
+    for (let k = 0; k < isfTick.length; k++) isfTick[k]();
     if (state.source === 'shapes') drawShapes(dt, audio); else if (state.source === 'text') drawText(dt, audio);
     // a prévia roda a meia taxa: é só para conferir
     if (pvEng && (thumbReq || (state.preview && (pvTick++ & 1) === 0))) {
@@ -1348,9 +1513,13 @@ function startBgDriver() {
 /* ---------- controles (painel) ---------- */
 function setChip(id, txt, cls) { const e = $('#' + id); if (!e) return; e.textContent = txt; e.className = 'chip ' + cls; }
 function setStyle(i) {
-  state.style = i; lastAuto = performance.now(); if (pvEng) pvEng.setStyle(i);
+  state.style = i; lastAuto = performance.now();
+  const I = isfOf(i);
+  state.styleIsf = I ? I.id : '';                              // shader ISF: a cena guarda o id, porque a posição na lista pode mudar
+  if (I && !state.isfVals[I.id]) state.isfVals[I.id] = isfDefaults(I.def);
+  if (pvEng) pvEng.setStyle(i);
   document.querySelectorAll('.card').forEach((el, k) => el.classList.toggle('sel', k === i));
-  commit();
+  renderIsfBox(); commit();
 }
 // próxima/anterior (◀ ▶ ao lado das cenas, setas do teclado, troca automática): percorre as cenas salvas, em ordem.
 // Sem nenhuma cena salva, percorre os estilos, para o app e a troca automática continuarem fazendo algo.
@@ -1370,7 +1539,12 @@ function stepStyle(d) {
 const SCENE_KEYS = ['source', 'style', 'intensity', 'detail', 'exposure', 'contrast', 'threshold', 'palette', 'hue', 'drift', 'strobe', 'bypass',
   'shapeSet', 'shapeCount', 'shapeSpeed', 'shapeLine', 'text', 'textMotion', 'textFont', 'textSize', 'textSpeed', 'textColor', 'textLine', 'fileName', 'bgScale', 'bgX', 'bgY',
   'ovlOn', 'ovlMode', 'ovlBlend', 'ovlScale', 'ovlX', 'ovlY', 'ovlAlpha', 'ovlPulse', 'ovlFx', 'ovlSpeed'];
-const lookSnapshot = () => { const o = {}; SCENE_KEYS.forEach(k => o[k] = state[k]); return o; };
+const lookSnapshot = () => {
+  const o = {}; SCENE_KEYS.forEach(k => o[k] = state[k]);
+  if (state.styleIsf) { o.styleIsf = state.styleIsf; o.isfv = JSON.parse(JSON.stringify(state.isfVals[state.styleIsf] || {})); o.isfa = JSON.parse(JSON.stringify(state.isfAuto[state.styleIsf] || {})); }   // shader ISF: o id e os valores dos controles
+  return o;
+};
+const scFx = sc => EFFECTS[sc.styleIsf ? isfIndex(sc.styleIsf) : sc.style];   // o efeito de uma cena (para o nome na lista)
 let curScene = -1, thumbReq = null;
 const sceneThumbs = (() => { try { return JSON.parse(localStorage.getItem('virtualvj_thumbs') || '{}'); } catch (e) { return {}; } })();
 const saveThumbs = () => { try { localStorage.setItem('virtualvj_thumbs', JSON.stringify(sceneThumbs)); } catch (e) {} };
@@ -1575,6 +1749,10 @@ async function recallScene(i) {
   if (tr !== 'cut') { freezeFrame(); send({ t: 'freeze' }); }
   curScene = i; liveId = sc.id; const run = ++recallRun;
   SCENE_KEYS.forEach(k => { if (k in sc) state[k] = sc[k]; else if (/^bg|^ovlFx|^ovlSpeed/.test(k)) state[k] = DEF[k]; });   // cena antiga: fundo em tela cheia
+  if (sc.styleIsf) {                                           // shader ISF: acha pelo id; se foi removido, cai no primeiro estilo
+    const k = isfIndex(sc.styleIsf);
+    if (k >= 0) { state.style = k; state.isfVals[sc.styleIsf] = isfSanitize(isfOf(k).def, sc.isfv); state.isfAuto[sc.styleIsf] = sc.isfa || {}; } else state.style = 0;
+  }
   if (!(state.style < EFFECTS.length)) state.style = 0;
   syncPanel(); applySource();
   if (sc.img) idb('readonly', s => s.get(imgKey(sc))).then(b => b && setOverlay(b)).catch(() => {});
@@ -1602,7 +1780,7 @@ async function clearScenes(list = state.scenes, bank = null) {   // bank: { b, k
 const MAX_BANKS = 12;                                          // as miniaturas ficam no localStorage, que é pequeno
 let liveId = null, recallRun = 0;                              // cena que está no ar (mesmo que seja de outra coleção) e a última chamada
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const newBank = (name, scenes = []) => ({ id: newId('b'), name, transition: state.transition, transTime: state.transTime, scenes: Array.from({ length: DEF.scenes.length }, (_, i) => { const s = scenes[i]; return s && s.id && EFFECTS[s.style] ? s : null; }) });
+const newBank = (name, scenes = []) => ({ id: newId('b'), name, transition: state.transition, transTime: state.transTime, scenes: Array.from({ length: DEF.scenes.length }, (_, i) => { const s = scenes[i]; return s && s.id && scFx(s) ? s : null; }) });
 function loadBankTr() {                                       // cada coleção tem a sua transição; a ativa vai para o state e para o painel
   const b = state.banks[state.bank]; state.transition = b.transition; state.transTime = b.transTime; syncPanel();
 }
@@ -1680,12 +1858,12 @@ function ask(title, msg, yes = 'Delete') {
 }
 async function confirmDelete(i) {
   const list = state.scenes, sc = list[i]; if (!sc) return;
-  const name = EFFECTS[sc.style] ? EFFECTS[sc.style].name : '?';
+  const name = scFx(sc) ? scFx(sc).name : '?';
   if (await ask('Delete scene', 'Delete scene ' + (i + 1) + ' (' + (sc.name || name + ' · ' + sceneLabel(sc)) + ')? Ctrl+Z brings it back until you close the app.') && list[i] === sc) deleteScene(i, list);
 }
 async function confirmOverwrite(i) {
   const list = state.scenes, sc = list[i]; if (!sc) return;
-  const name = sc.name || (EFFECTS[sc.style] ? EFFECTS[sc.style].name : '?');
+  const name = sc.name || (scFx(sc) ? scFx(sc).name : '?');
   if (await ask('Overwrite scene', 'Overwrite scene ' + (i + 1) + ' (' + name + ') with what is on screen now? Ctrl+Z brings the old one back until you close the app.', 'Overwrite') && list === state.scenes && list[i] === sc) saveScene(i);
 }
 const ICON = d => '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="' + d + '"/></svg>';
@@ -1705,7 +1883,7 @@ function renderScenes() {
     if (sc) {
       el.innerHTML = `<span class="sn">${i + 1}</span>${sceneThumbs[sc.id] ? '<img alt="">' : ''}<span class="lbl"><b></b></span><span class="acts">${SLOT_ACTS}</span>`;
       if (sceneThumbs[sc.id]) el.querySelector('img').src = sceneThumbs[sc.id];
-      el.querySelector('b').textContent = sc.name || (EFFECTS[sc.style] ? EFFECTS[sc.style].name : '?');
+      el.querySelector('b').textContent = sc.name || (scFx(sc) ? scFx(sc).name : '?');
       el.title = sc.name || '';                                // nome inteiro quando o slot corta
     } else el.innerHTML = `<span class="sn">${i + 1}</span><span class="ph">+</span>`;
     if (sc) paintScene(el, sc.color);
@@ -1797,26 +1975,29 @@ function prewarm(eng) {
 
 // miniaturas: geradas uma vez ao abrir, em segundo plano — a prévia continua rodando.
 // Um estilo por vez, devolvendo o controle entre eles para não engasgar a tela.
-async function genThumbs() {
+async function genThumbs(from = 0) {                              // from: só a partir deste estilo (um shader ISF recém-importado)
   if (thumbsBusy) return; thumbsBusy = true;
   const cv = document.createElement('canvas'); cv.width = 320; cv.height = 180;
   const te = createEngine(cv, null, { keep: true });
   if (te && ovlImg) te.setOverlay(ovlImg);
   if (!te) { thumbsBusy = false; return; }
   const fake = { bass: .35, mid: .3, high: .2, pulse: .35, beatId: 0 };
-  const imgs = document.querySelectorAll('.card img'), t0 = performance.now() / 1000;
+  const t0 = performance.now() / 1000;
   const idle = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, { timeout: 120 }));
   try {
-    for (let i = 0; i < EFFECTS.length; i++) te.prepare(i);              // dispara todas as compilações
-    for (let i = 0; i < EFFECTS.length; i++) {
-      do await idle(); while (!te.isReady(i));                           // espera a GPU terminar sem bloquear
+    for (let i = from; i < EFFECTS.length; i++) te.prepare(i);           // dispara todas as compilações
+    for (let i = from; i < EFFECTS.length; i++) {
+      do await idle(); while (EFFECTS[i] && !te.isReady(i));
+      if (!EFFECTS[i]) break;                                              // o efeito saiu da lista enquanto esperava                           // espera a GPU terminar sem bloquear
       te.setStyle(i);
       for (let f = 0; f < 16; f++) {
         const t = t0 + f / 30;
         if (f % 6 === 3) fake.beatId++;
         te.render(getSource(t, true), t, 1 / 30, fake);
       }
-      imgs[i].src = cv.toDataURL('image/jpeg', .75);
+      const url = cv.toDataURL('image/jpeg', .75), im = document.querySelectorAll('.card img')[i];   // o card é procurado agora: importar vários shaders refaz os cards ISF no meio da geração
+      if (im) im.src = url;
+      if (EFFECTS[i] && EFFECTS[i].isf) isfThumbs[EFFECTS[i].isf.id] = url;                              // os cards ISF são refeitos quando a lista muda: guarda a imagem
     }
   } finally { te.destroy(); thumbsBusy = false; }
 }
@@ -2079,14 +2260,7 @@ function initPanel() {
   const fc = $('#fpsCap'); fc.value = state.fpsCap; fc.onchange = () => { state.fpsCap = +fc.value; commit(); };
 
   const grid = $('#grid');
-  EFFECTS.forEach((e, i) => {
-    const b = document.createElement('button'); b.className = 'card';
-    const key = i < 10 ? (i + 1) % 10 : i < 20 ? '⇧' + (i - 9) % 10 : i < 30 ? 'Alt' + (i - 19) % 10 : i + 1;
-    b.innerHTML = `<span class="num">${key}</span><img alt=""><span class="nm">${e.name}</span>`;
-    b.title = e.name; b.dataset.midi = 'style' + i; b.dataset.label = 'Style: ' + e.name;
-    b.onclick = () => setStyle(i);
-    grid.appendChild(b);
-  });
+  EFFECTS.forEach((e, i) => grid.appendChild(makeCard(e, i)));
   renderScenes();
   $('#btnScenesClear').onclick = () => { if (state.scenes.some(Boolean) && confirm('Delete all scenes in "' + state.banks[state.bank].name + '"?\n\nCtrl+Z brings them back until you close the app.')) clearScenes(); };
   $('#btnUndo').onclick = undo; renderUndo();
@@ -2103,7 +2277,7 @@ function initPanel() {
   // configurações de cada um), logo, espelho, flash/strobo, BPM/áudio e cenas. Desliga o No FX, senão o efeito sorteado nem apareceria.
   const randomize = () => {
     const rnd = (a, b) => a + Math.random() * (b - a), r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
-    const pool = EFFECTS.map((_, i) => i).filter(i => i !== state.style);   // qualquer efeito, menos o atual
+    const pool = EFFECTS.map((_, i) => i).filter(i => i !== state.style && !EFFECTS[i].isf);   // qualquer efeito, menos o atual e os ISF (que têm controles próprios)
     const style = pool[Math.floor(Math.random() * pool.length)];
     // faixas "boas": evita imagem apagada (exposição baixa demais, threshold alto) ou estourada
     Object.assign(state, { intensity: r2(rnd(.3, 1)), detail: r2(rnd(.15, 1)), exposure: r1(rnd(-1, 1)), contrast: r2(rnd(.8, 2.2)), threshold: r2(rnd(0, .3)),
@@ -2180,7 +2354,7 @@ function initPanel() {
 
   addEventListener('keydown', e => {
     if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
-    if (help.open || $('#settings').open || $('#sceneDlg').open || $('#askDlg').open) return;
+    if (help.open || $('#settings').open || $('#sceneDlg').open || $('#askDlg').open || $('#isfDlg').open) return;
     if (nudgeKey(e, (i, p) => { state.corners[i] = p; drawKz(); commit(); })) return;
     const k = e.key.toLowerCase(), dig = /^(Digit|Numpad)(\d)$/.exec(e.code);
     if (k === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) { if (!document.querySelector('dialog[open]')) { e.preventDefault(); undo(); } return; }
@@ -2200,7 +2374,7 @@ function initPanel() {
   addEventListener('click', () => actx && actx.state === 'suspended' && actx.resume());
   addEventListener('message', e => {
     const m = e.data || {};
-    if (m.t === 'hello') { pushState(); if (ovlBlob) send({ t: 'ovlimg', blob: ovlBlob }); if (bgBlob) send({ t: 'bgfile', blob: bgBlob }); for (const id in fontBlobs) send({ t: 'font', id, blob: fontBlobs[id] }); setChip('chOut', 'output: connected', 'ok'); }
+    if (m.t === 'hello') { pushState(); if (ovlBlob) send({ t: 'ovlimg', blob: ovlBlob }); if (bgBlob) send({ t: 'bgfile', blob: bgBlob }); for (const id in fontBlobs) send({ t: 'font', id, blob: fontBlobs[id] }); isfBroadcast(); setChip('chOut', 'output: connected', 'ok'); }
     else if (m.t === 'fps') setChip('chOut', `output: ${m.fps} fps`, m.fps >= Math.min(24, (+state.fpsCap || 60) * .8) ? 'ok' : 'bad');
     else if (m.t === 'corners') { state.corners = m.c; selCorner = m.sel; drawKz(); save(); }
   });
@@ -2462,7 +2636,7 @@ async function remoteConnect() {
 }
 function remoteTick(now) {                                    // chamado a cada quadro do painel; só manda o que mudou
   if (!remote.on || !remote.peers || now - remote.tick < 150) return; remote.tick = now;
-  const name = s => s.name || (EFFECTS[s.style] ? EFFECTS[s.style].name : '?');
+  const name = s => s.name || (scFx(s) ? scFx(s).name : '?');
   const list = JSON.stringify([state.bank, state.banks.map(b => b.name), state.scenes.map(s => s ? [name(s), (sceneThumbs[s.id] || '').length, s.color || ''] : 0)]);
   if (list !== remote.list) {
     remote.list = list;
@@ -2535,6 +2709,187 @@ function initRemotePhone() {
   };
 }
 
+/* ---------- shaders ISF (o motor está em createEngine; a leitura e a tradução, em js/isf.js) ----------
+   Cada shader importado vira um efeito no fim da lista EFFECTS. O texto fica no IndexedDB (isf_<id>) e vai junto no arquivo .vvj;
+   o projetor recebe a lista inteira, na mesma ordem, para os números dos estilos coincidirem nas duas janelas. */
+/* automação dos sliders do shader: onda serra (sobe e volta) ou seno, uma volta a cada N tempos do BPM. O relógio é a hora do sistema,
+   igual em todas as janelas: o painel e o projetor andam juntos sem trocar mensagens */
+function isfAutoVal(id, key, min, max) {
+  const w = state.isfAuto && state.isfAuto[id] && state.isfAuto[id][key]; if (!w) return null;
+  const ph = (Date.now() / 1000 * (+state.bpm || 120) / 60 / (+state.isfAutoBeats || 4)) % 1;
+  return min + (w === 'saw' ? ph : .5 - .5 * Math.cos(ph * 2 * Math.PI)) * (max - min);
+}
+const isfTick = [];                                            // atualiza os sliders automatizados na tela do painel
+const isfEvents = {};                                          // botões (eventos) apertados, valem por um quadro: { idDoShader: { entrada: true } }
+const isfSrc = {};                                             // texto de cada shader, por id
+const isfThumbs = {};                                          // miniatura de cada card ISF, por id
+const isfKey = id => 'isf_' + id;
+const isfItems = () => (state.isf || []).filter(x => isfSrc[x.id] != null).map(x => ({ id: x.id, name: x.name, src: isfSrc[x.id] }));
+const isfBroadcast = () => send({ t: 'isf', list: isfItems() });
+async function isfLoadAll() {
+  if (!Array.isArray(state.isf)) state.isf = [];
+  if (!state.isfVals || typeof state.isfVals !== 'object') state.isfVals = {};
+  for (const x of state.isf) {
+    try { const b = await idb('readonly', s => s.get(isfKey(x.id))); if (b) isfSrc[x.id] = await b.text(); } catch (e) {}
+  }
+  const bad = isfSetList(isfItems()).map(b => b.id);
+  state.isf = state.isf.filter(x => isfSrc[x.id] != null && !bad.includes(x.id));   // descarta os que não estão mais no disco ou não leem mais
+}
+// valida (cabeçalho + compilação de verdade na GPU) e, se der certo, guarda, seleciona e manda para o projetor
+async function isfAdd(src, fileName) {
+  const r = isfParse(src, fileName);
+  if (!r.ok) return { ok: false, error: r.error };
+  if (pvEng) { const c = pvEng.checkProgram(isfGlsl(r.def, src)); if (!c.ok) return { ok: false, error: 'The shader does not compile:\n' + c.log + (/cannot convert from '(const )?(highp )?int'/.test(c.log) ? '\n\nHint: this GPU does not turn an int into a float by itself. Write 1.0 instead of 1.' : '') }; }
+  const id = newId('f');
+  let name = r.def.name, n = 2; while (state.isf.some(x => x.name === name)) name = r.def.name + ' ' + n++;
+  try { await idb('readwrite', s => s.put(new Blob([src], { type: 'text/plain' }), isfKey(id))); }
+  catch (e) { return { ok: false, error: 'Could not store the shader on this computer.' }; }
+  isfSrc[id] = src; state.isf.push({ id, name }); isfSetList(isfItems());
+  renderIsfCards();
+  const idx = isfIndex(id);
+  if (pvEng) pvEng.prepare(idx);
+  isfBroadcast(); setStyle(idx);
+  const thumb = () => thumbsBusy ? setTimeout(thumb, 1500) : genThumbs(idx);   // a miniatura sai em segundo plano, quando a GPU estiver livre
+  thumb();
+  return { ok: true, name, warnings: r.warnings };
+}
+async function isfRemove(id) {
+  if (!state.isf.some(x => x.id === id)) return;
+  const wasCur = state.styleIsf === id;
+  state.isf = state.isf.filter(x => x.id !== id); delete isfSrc[id]; delete state.isfVals[id]; delete isfThumbs[id];
+  try { await idb('readwrite', s => s.delete(isfKey(id))); } catch (e) {}
+  if (pvEng) pvEng.isfForget(id);
+  isfSetList(isfItems()); isfBroadcast(); renderIsfCards();
+  setStyle(wasCur ? 0 : state.styleIsf ? isfIndex(state.styleIsf) : state.style);   // a posição dos outros ISF mudou: acha de novo
+}
+async function isfImportFiles(files) {
+  const res = [];
+  for (const f of files) {
+    if (/\.zip$/i.test(f.name)) {                                // pacote .zip: cada shader dentro dele é importado
+      if (f.size > ISF_ZIP.file) { res.push({ file: f.name, ok: false, error: 'The zip is too big (over 64 MB).' }); continue; }
+      let list; try { list = await isfUnzip(await f.arrayBuffer()); } catch (e) { res.push({ file: f.name, ok: false, error: String(e && e.message || e) }); continue; }
+      if (!list.length) res.push({ file: f.name, ok: false, error: 'No shader files (.fs, .isf or .frag) found in this zip.' });
+      for (const it of list) res.push({ file: f.name + ' › ' + it.path, ...(it.error ? { ok: false, error: it.error } : await isfAdd(it.text, it.name)) });
+      continue;
+    }
+    if (f.size > ISF_LIMITS.src) { res.push({ file: f.name, ok: false, error: 'The file is too big for a shader (over 512 KB).' }); continue; }
+    let text; try { text = await f.text(); } catch (e) { res.push({ file: f.name, ok: false, error: 'Could not read the file.' }); continue; }
+    res.push({ file: f.name, ...(await isfAdd(text, f.name)) });
+  }
+  isfShowResults(res);
+}
+function isfShowResults(res) {
+  const box = $('#isfMsg'); box.innerHTML = '';
+  for (const r of res) {
+    const d = document.createElement('div'); d.className = 'isf-res ' + (r.ok ? 'ok' : 'bad');
+    d.textContent = (r.ok ? '✓ ' : '✗ ') + r.file + (r.ok ? '' : ': ' + r.error) + (r.warnings && r.warnings.length ? ' (' + r.warnings.join(' ') + ')' : '');
+    box.appendChild(d);
+  }
+  if (!$('#isfDlg').open) $('#isfDlg').showModal();
+}
+// o card de um efeito na lista de estilos. Os ISF levam o nome do arquivo: textContent, nunca innerHTML
+function makeCard(e, i) {
+  const b = document.createElement('button'); b.className = 'card' + (e.isf ? ' isf' : '');
+  if (e.isf) {
+    b.innerHTML = '<span class="num">ISF</span><img alt=""><span class="nm"></span><span class="rm" role="button" title="Remove this shader" aria-label="Remove this shader">✕</span>';
+    b.querySelector('.nm').textContent = e.name;
+    if (isfThumbs[e.isf.id]) b.querySelector('img').src = isfThumbs[e.isf.id];
+    b.title = e.name + (e.isf.def.description ? ' · ' + e.isf.def.description : '');
+    b.dataset.midi = 'isf:' + e.isf.id; b.dataset.label = 'Style: ' + e.name;
+    b.querySelector('.rm').onclick = async ev => { ev.stopPropagation(); if (await ask('Remove shader', 'Remove "' + e.name + '"? Scenes that use it go back to the first style.', 'Remove')) isfRemove(e.isf.id); };
+  } else {
+    const key = i < 10 ? (i + 1) % 10 : i < 20 ? '⇧' + (i - 9) % 10 : i < 30 ? 'Alt' + (i - 19) % 10 : i + 1;
+    b.innerHTML = `<span class="num">${key}</span><img alt=""><span class="nm">${e.name}</span>`;
+    b.title = e.name; b.dataset.midi = 'style' + i; b.dataset.label = 'Style: ' + e.name;
+  }
+  b.onclick = () => setStyle(i);
+  return b;
+}
+function renderIsfCards() {
+  const grid = $('#grid'); grid.querySelectorAll('.card.isf').forEach(c => c.remove());
+  EFFECTS.forEach((e, i) => { if (e.isf) grid.appendChild(makeCard(e, i)); });
+  document.querySelectorAll('.card').forEach((el, k) => el.classList.toggle('sel', k === state.style));
+  renderMidi();
+}
+// os controles do shader atual, montados a partir das entradas (INPUTS) do cabeçalho
+const isfUpd = [];
+function renderIsfBox() {
+  const box = $('#isfBox'), I = isfOf(state.style);
+  box.hidden = !I; if (!I) { box.dataset.id = ''; return; }
+  state.isfVals[I.id] = isfSanitize(I.def, state.isfVals[I.id]);
+  if (box.dataset.id !== I.id) {                               // outro shader: monta os controles
+    box.dataset.id = I.id; isfUpd.length = 0; isfTick.length = 0;
+    const host = $('#isfCtl'); host.innerHTML = '';
+    $('#isfInfo').textContent = [I.def.description, I.def.credit && 'By ' + I.def.credit].filter(Boolean).join(' · ') || 'No description.';
+    const set = (name, v) => { state.isfVals[I.id][name] = v; commit(); };
+    const add = el => { host.appendChild(el); return el; };
+    const mk = (cls, html) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; return d; };
+    let midiN = 0;                                             // os 8 primeiros sliders vão para o MIDI Learn como "Shader: …"
+    const WAVES = { saw: 'M1 10L8 2V10L15 2V10', sine: 'M1 6c2-6 4-6 6 0s4 6 6 0 4-6 6 0' };
+    const lfoBtn = w => '<button type="button" data-w="' + w + '" title="' + (w === 'saw' ? 'Automate with a saw wave (rises, then jumps back)' : 'Automate with a sine wave (smooth up and down)') + '" aria-label="' + (w === 'saw' ? 'Saw wave' : 'Sine wave') + '"><svg viewBox="0 0 20 12" width="16" height="10" aria-hidden="true"><path d="' + WAVES[w] + '" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>';
+    const slider = (label, min, max, get, put, fmt, key) => {
+      const row = add(mk('f lfo-row', '<label></label><input type="range"><output></output><span class="lfo">' + lfoBtn('saw') + lfoBtn('sine') + '</span>')), [lb, r, o, lf] = row.children;
+      const A = () => state.isfAuto[I.id] || (state.isfAuto[I.id] = {});
+      const paint = () => { const w = A()[key] || ''; lf.querySelectorAll('button').forEach(b => { const on = b.dataset.w === w; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); row.classList.toggle('auto', !!w); };
+      lf.querySelectorAll('button').forEach(b => { b.onclick = () => { const a = A(); if (a[key] === b.dataset.w) delete a[key]; else a[key] = b.dataset.w; if (!a[key]) { const v = get(); r.value = v; o.textContent = fmt(+r.value); } paint(); commit(); }; });
+      isfTick.push(() => { const a = A()[key] && isfAutoVal(I.id, key, min, max); if (a !== null && a !== false && a !== undefined) { r.value = a; o.textContent = fmt(+r.value); } });
+      isfUpd.push(paint);
+      lb.textContent = label; r.min = min; r.max = max; r.step = (max - min) / 200;
+      if (midiN < 8) { r.dataset.midi = 'isf' + midiN; r.dataset.label = 'Shader: ' + label; midiN++; }
+      r.oninput = () => { o.textContent = fmt(+r.value); put(+r.value); };
+      isfUpd.push(() => { r.value = get(); o.textContent = fmt(+r.value); });
+    };
+    const f2 = v => String(+v.toFixed(2)), hex = c => '#' + [0, 1, 2].map(k => Math.round(c[k] * 255).toString(16).padStart(2, '0')).join('');
+    for (const inp of I.def.inputs) {
+      const nm = inp.name;
+      if (inp.type === 'float') slider(inp.label, inp.min, inp.max, () => state.isfVals[I.id][nm], v => set(nm, v), f2, nm);
+      else if (inp.type === 'point2D') for (const [k, ax] of [[0, 'X'], [1, 'Y']]) slider(inp.label + ' ' + ax, 0, 1, () => state.isfVals[I.id][nm][k], v => { const a = state.isfVals[I.id][nm].slice(); a[k] = v; set(nm, a); }, f2, nm + ':' + k);
+      else if (inp.type === 'long') {
+        const row = add(mk('f sel', '<label></label><select></select>')), [lb, sel] = row.children;
+        lb.textContent = inp.label;
+        inp.values.forEach((v, n) => { const o = document.createElement('option'); o.value = v; o.textContent = inp.labels[n]; sel.appendChild(o); });
+        sel.onchange = () => set(nm, +sel.value);
+        isfUpd.push(() => { sel.value = state.isfVals[I.id][nm]; });
+      } else if (inp.type === 'bool') {
+        const row = add(mk('chk', '<label><input type="checkbox"> <span></span></label>')), c = row.querySelector('input');
+        row.querySelector('span').textContent = inp.label;
+        c.onchange = () => set(nm, c.checked);
+        isfUpd.push(() => { c.checked = state.isfVals[I.id][nm]; });
+      } else if (inp.type === 'event') {
+        const row = add(mk('btns', '<button></button>')), b = row.firstChild;
+        b.textContent = inp.label;
+        b.onclick = () => { (isfEvents[I.id] || (isfEvents[I.id] = {}))[nm] = true; send({ t: 'isfevt', id: I.id, name: nm }); };   // vale por um quadro
+      } else if (inp.type === 'color') {
+        const row = add(mk('f sel', '<label></label><input type="color">')), [lb, c] = row.children;
+        lb.textContent = inp.label;
+        c.oninput = () => { const v = state.isfVals[I.id][nm], h = c.value; set(nm, [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16) / 255).concat(v[3])); };
+        isfUpd.push(() => { c.value = hex(state.isfVals[I.id][nm]); });
+      } else if (inp.type === 'audio' || inp.type === 'audioFFT') add(mk('hint2', '<span></span>')).firstChild.textContent = inp.label + ': uses the audio input (microphone or BPM).';
+    }
+    if (I.def.inputs.some(i => i.type === 'image')) add(mk('hint2', '<span>The image input is the scene background.</span>'));
+    if (I.def.imported.length) add(mk('hint2', '<span>Imported images are not supported: they show as black.</span>'));
+    renderMidi();                                              // reaplica o destaque "mapeado" nos controles recriados
+  }
+  isfUpd.forEach(f => f());
+}
+function initIsf() {
+  const dlg = $('#isfDlg');
+  $('#btnIsf').onclick = () => dlg.showModal();
+  $('#isfX').onclick = $('#isfOk').onclick = () => dlg.close();
+  $('#isfPick').onclick = () => $('#isfFile').click();
+  $('#isfFile').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) isfImportFiles(fs); };
+  $('#isfPaste').onclick = async () => {
+    const src = $('#isfCode').value, file = $('#isfName').value.trim() || 'Pasted shader';
+    if (!src.trim()) { isfShowResults([{ file, ok: false, error: 'Paste the shader code first.' }]); return; }
+    const r = await isfAdd(src, file); isfShowResults([{ file, ...r }]);
+    if (r.ok) { $('#isfCode').value = ''; $('#isfName').value = ''; }
+  };
+  const ab = $('#isfAutoBeats'); ab.onchange = () => { state.isfAutoBeats = +ab.value; commit(); };
+  panelSync.push(() => { ab.value = String(state.isfAutoBeats || 4); });
+  panelSync.push(renderIsfBox);
+  renderIsfBox();
+}
+
 /* ---------- inicialização ---------- */
 async function init() {
   if (isRemote) return initRemotePhone();
@@ -2567,6 +2922,8 @@ async function init() {
       else if (m.t === 'freeze') freezeFrame();
       else if (m.t === 'transgo') playTransition(m.type, m.dur);
       else if (m.t === 'font') registerFont(m.id, m.blob).catch(() => {});
+      else if (m.t === 'isf') { isfSetList(m.list || []); outEng.reset(); }          // a lista de shaders ISF inteira, na mesma ordem do painel
+      else if (m.t === 'isfevt') (isfEvents[m.id] || (isfEvents[m.id] = {}))[m.name] = true;
     });
     const fs = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
     addEventListener('click', fs);
@@ -2579,12 +2936,14 @@ async function init() {
   pvEng = createEngine($('#pv'), $('.pv')); prewarm(pvEng);
   const g = gpuName();
   setChip('chGpu', pvEng ? 'gpu: ' + (g || 'WebGL2 ok') : 'gpu: WebGL2 unavailable', pvEng && !/intel/i.test(g) ? 'ok' : 'bad');
+  await isfLoadAll();                                          // os shaders ISF importados entram em EFFECTS antes de qualquer coisa que use os estilos
+  if (state.styleIsf) { const k = isfIndex(state.styleIsf); state.style = k >= 0 ? k : 0; }
   if (!(state.style < EFFECTS.length)) state.style = 0;
   delete state.off;                                            // lista de estilos desligados (opção removida)
   delete state.slots;                                                                     // loop de estilos da versão anterior: substituído pelas cenas
   initBanks();
   if (state.source === 'file') state.source = 'video';          // por segurança: "arquivo" é só o nome do tipo no editor de cena
-  initSettings(); initPanel(); initCollapse(); initMidi(); initOverlay(); initSceneDialog(); const fontsReady = initFonts(); initProject(); initRemote(); setStyle(state.style);
+  initSettings(); initPanel(); initCollapse(); initMidi(); initOverlay(); initSceneDialog(); const fontsReady = initFonts(); initProject(); initRemote(); initIsf(); setStyle(state.style);
   requestAnimationFrame(loop); startBgDriver();
   // nada aqui espera pelo outro: uma permissão pendente não pode travar as miniaturas
   const camP = applySource().then(() => listDevices());

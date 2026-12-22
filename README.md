@@ -135,6 +135,25 @@ Each scene has its own background. The style is drawn on top of it.
 > [!NOTE]
 > The 48 black-background styles keep black areas black and only change the object. If the background is not fully black, raise **Threshold**. If the object disappears, raise **Exposure**.
 
+### ISF shaders
+
+Virtual VJ runs **ISF** shaders. ISF (Interactive Shader Format) is a shader file with a small JSON header, and thousands of them are free at [isf.video](https://isf.video). A shader you add shows up at the end of the Styles list. It also goes to the projector and is saved in your project.
+
+1. Click **+ Import ISF shader** above the Styles list.
+2. Choose one or more `.fs` files, or a `.zip` with many shaders (every shader inside is added, the rest of the pack is ignored), or paste the code. You can also drop them on the window.
+3. Click the new card. Its controls show up on the right, under **Shader (ISF)**.
+
+Good to know:
+- A shader has its own controls. Intensity, Detail and the palette do not change it.
+- The first 8 sliders of a shader can go to a MIDI knob. In MIDI Learn they are called "Shader: …".
+- A scene keeps the shader and its settings. Buttons (events) work for one frame, like in other ISF apps.
+- An `image` input gets the scene background (camera, video, shapes or text). An `audio` or `audioFFT` input gets the sound from your microphone. With no microphone it gets a version made from the BPM.
+- Multi-pass shaders work, with `TARGET`, `PERSISTENT` and `FLOAT` buffers and `WIDTH` and `HEIGHT` formulas such as `$WIDTH/4.0`.
+- Not supported: custom vertex shaders (`.vs`) and `IMPORTED` images. They show as black, with a note.
+- If a shader does not compile, the app shows the error with the line number of your file.
+
+The folder [`examples/isf`](examples/isf) has seven small shaders you can import and learn from.
+
 ### MIDI controller
 
 1. Connect the controller **before** you open the app, or click **↻ Rescan** in the MIDI panel. Allow MIDI access when the browser asks.
@@ -198,6 +217,9 @@ On the phone you can pick scenes and collections, press Flash, Blackout, No FX, 
 | `index.html` | The app: the HTML and the main JavaScript. |
 | `css/app.css` | All the styles, including the themes. |
 | `js/effects.js` | The WebGL2 shaders and the list of effects. |
+| `js/isf.js` | The ISF support: it reads the header and turns the shader into WebGL2 code. |
+| `examples/isf/` | Seven example ISF shaders. |
+| `tests/` | Tests for `js/isf.js`. Run them with `node --test tests/isf.test.js`. |
 | `Iniciar Virtual VJ.bat` | Windows launcher. It starts Chrome or Edge in app mode with its own profile. ("Iniciar" means "Start" in Portuguese.) |
 | `remote_server.py` | Phone remote helper for macOS and Linux (Python 3). The Windows app already has this built in. |
 | `launcher/` | The source of `VirtualVJ.exe`. It is a small Go program that holds the app, runs the phone remote server and opens Edge or Chrome. |
@@ -218,6 +240,14 @@ There is no build step and there are no dependencies. To work on the app:
 The camera and microphone need a secure page. A `file://` page works in Chrome and Edge. However, if you serve the folder over your local network, use `https` or `localhost`.
 
 Bug reports and ideas are welcome in [Issues](https://github.com/manoelpiovesan/virtual-vj/issues). Pull requests are welcome too. Please keep it without a build step (plain `<script>` files, no ES modules, so it still opens from disk) and test it in Chrome or Edge. A new file also has to be added to `launcher/main.go` and `remote_server.py`.
+
+### Run the tests
+
+The ISF code has tests that need only Node 18 or newer:
+
+```bash
+node --test tests/isf.test.js
+```
 
 ### Build the Windows app
 

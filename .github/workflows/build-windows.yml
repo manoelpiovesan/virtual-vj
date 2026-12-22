@@ -12,7 +12,7 @@ on:
     # only checked for the branch: a tag push always runs
     paths: ["index.html", "css/**", "js/**", "launcher/**"]
   pull_request:
-    paths: ["index.html", "css/**", "js/**", "launcher/**", ".github/workflows/build-windows.yml"]
+    paths: ["index.html", "css/**", "js/**", "launcher/**", "tests/**", "examples/**", ".github/workflows/build-windows.yml"]
   workflow_dispatch:
 
 permissions:
@@ -48,6 +48,9 @@ jobs:
         run: |
           mkdir -p launcher/assets
           cp -r index.html css js launcher/assets/
+
+      - name: Test the ISF code
+        run: node --test tests/isf.test.js
 
       - name: Check and test
         working-directory: launcher

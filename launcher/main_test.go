@@ -150,7 +150,7 @@ func TestStaticFiles(t *testing.T) {
 		t.Skip("assets/index.html is not copied yet (the workflow copies it before the build)")
 	}
 	ts := newTestServer(t)
-	for _, p := range []string{"/", "/index.html", "/css/app.css", "/js/effects.js"} {
+	for _, p := range []string{"/", "/index.html", "/css/app.css", "/js/effects.js", "/js/isf.js"} {
 		if got := do(t, "GET", ts.URL+p, ""); got != 200 {
 			t.Errorf("GET %s = %d", p, got)
 		}
