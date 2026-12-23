@@ -140,7 +140,7 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
     <div class="chk"><label><input type="checkbox" id="drift" data-midi="drift" data-label="Animated colors"> Animated colors</label></div>
   </div>
 
-  <div class="status"><span id="chCam" class="chip">camera…</span><span id="chMic" class="chip">audio…</span><span id="chOut" class="chip">output: closed</span><span id="chGpu" class="chip">gpu…</span><span id="chMidi" class="chip">midi…</span></div>
+  <div class="status"><span id="chSave" class="chip bad" hidden title="The storage of this browser is full or blocked, so the latest changes will be lost when you close the app. Use Settings › Save project… (Ctrl+S) to keep them in a file, then delete scenes or collections you do not need">NOT SAVING! Press Ctrl+S</span><span id="chCam" class="chip">camera…</span><span id="chMic" class="chip">audio…</span><span id="chOut" class="chip">output: closed</span><span id="chGpu" class="chip">gpu…</span><span id="chMidi" class="chip">midi…</span></div>
 </div></div>
 
 <div id="rmt"></div>
@@ -1224,7 +1224,7 @@ function idb(mode, fn) {
     r.onerror = () => rej(r.error);
     r.onsuccess = () => {
       const tx = r.result.transaction('files', mode), q = fn(tx.objectStore('files'));
-      tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error);
+      tx.oncomplete = () => res(q && q.result); tx.onerror = tx.onabort = () => rej(tx.error);   // disco cheio chega como abort, não como error
     };
   });
 }
@@ -1450,7 +1450,14 @@ let outEng, pvEng, outWin = null, lastAudioMsg = 0, lastAuto = 0, fpsN = 0, fpsT
 
 function send(m) { if (outWin && !outWin.closed) { try { outWin.postMessage(m, '*'); } catch (e) {} } }
 const pushState = () => send({ t: 'state', s: state });
-function save() { try { localStorage.setItem('visualdj', JSON.stringify(state)); } catch (e) {} }
+function save() { try { localStorage.setItem('visualdj', JSON.stringify(state)); saveFailed('state', false); } catch (e) { saveFailed('state', true); } }
+// aviso fixo na barra de status enquanto algo não couber no armazenamento (sem alert: ele congelaria o projetor)
+const saveFails = new Set();
+function saveFailed(what, bad) {
+  if (isOut || saveFails.has(what) === bad) return;
+  if (bad) saveFails.add(what); else saveFails.delete(what);
+  const c = $('#chSave'); if (c) c.hidden = !saveFails.size;
+}
 function commit() { save(); pushState(); }
 
 function outSize() {
@@ -1549,8 +1556,29 @@ const lookSnapshot = () => {
 };
 const scFx = sc => EFFECTS[sc.styleIsf ? isfIndex(sc.styleIsf) : sc.style];   // o efeito de uma cena (para o nome na lista)
 let curScene = -1, thumbReq = null;
-const sceneThumbs = (() => { try { return JSON.parse(localStorage.getItem('virtualvj_thumbs') || '{}'); } catch (e) { return {}; } })();
-const saveThumbs = () => { try { localStorage.setItem('virtualvj_thumbs', JSON.stringify(sceneThumbs)); } catch (e) {} };
+// miniaturas das cenas: na memória e no IndexedDB, uma chave por cena (thumb_<id>). Até a v1.34 ficavam juntas no localStorage, que só tem uns 5 MB
+const sceneThumbs = {}, thumbsSaved = {};                      // thumbsSaved: o que já está gravado, para escrever só o que mudou
+let thumbQ = Promise.resolve();
+const saveThumbs = () => (thumbQ = thumbQ.then(async () => {   // em fila; devolve true se tudo foi gravado
+  if (opening) return false;                                   // abrindo um projeto: o banco já é o do projeto novo
+  const put = Object.keys(sceneThumbs).filter(k => sceneThumbs[k] !== thumbsSaved[k]), del = Object.keys(thumbsSaved).filter(k => !(k in sceneThumbs));
+  if (!put.length && !del.length) return true;
+  const now = put.map(k => [k, sceneThumbs[k]]);
+  try { await idb('readwrite', s => { now.forEach(([k, v]) => s.put(v, 'thumb_' + k)); del.forEach(k => s.delete('thumb_' + k)); }); }
+  catch (e) { saveFailed('thumbs', true); return false; }
+  now.forEach(([k, v]) => { thumbsSaved[k] = v; }); del.forEach(k => { delete thumbsSaved[k]; });
+  saveFailed('thumbs', false); return true;
+}));
+async function loadThumbs() {
+  try {
+    const r = IDBKeyRange.bound('thumb_', 'thumb_\uffff'), keys = await idb('readonly', s => s.getAllKeys(r)), vals = await idb('readonly', s => s.getAll(r));
+    keys.forEach((k, i) => { if (typeof vals[i] === 'string') sceneThumbs[k.slice(6)] = thumbsSaved[k.slice(6)] = vals[i]; });
+  } catch (e) {}
+  let old = null; try { old = JSON.parse(localStorage.getItem('virtualvj_thumbs')); } catch (e) {}
+  if (!old || typeof old !== 'object') return;                 // migração: só apaga do localStorage depois de gravar no IndexedDB
+  for (const k in old) if (typeof old[k] === 'string' && !(k in sceneThumbs)) sceneThumbs[k] = old[k];
+  if (await saveThumbs()) localStorage.removeItem('virtualvj_thumbs');
+}
 const imgKey = sc => 'sceneimg_' + sc.id;
 // cor da cena: uma etiqueta só para achar rápido (não muda o visual); '' = sem cor
 const SC_COLORS = { '': '', red: '#ff4d4d', orange: '#ff9f1c', yellow: '#ffe14d', green: '#3ddc68', blue: '#3da9ff', purple: '#b36bff' };
@@ -1781,7 +1809,7 @@ async function clearScenes(list = state.scenes, bank = null) {   // bank: { b, k
   pushUndo(bank ? 'delete collection "' + bank.b.name + '"' : 'clear the scenes', items, bank);
 }
 /* ---------- coleções: cada uma é uma página dos 24 slots, com nome ---------- */
-const MAX_BANKS = 12;                                          // as miniaturas ficam no localStorage, que é pequeno
+const MAX_BANKS = 100;                                         // só uma trava de segurança: as cenas (sem as miniaturas) ficam no localStorage, que tem uns 5 MB
 let liveId = null, recallRun = 0;                              // cena que está no ar (mesmo que seja de outra coleção) e a última chamada
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const newBank = (name, scenes = []) => ({ id: newId('b'), name, transition: state.transition, transTime: state.transTime, scenes: Array.from({ length: DEF.scenes.length }, (_, i) => { const s = scenes[i]; return s && s.id && scFx(s) ? s : null; }) });
@@ -1796,6 +1824,7 @@ function initBanks() {                                         // normaliza o qu
   const keepTr = () => { const b = state.banks[state.bank]; b.transition = $('#transition').value; b.transTime = +$('#transTime').value; save(); };
   $('#transition').addEventListener('change', keepTr); $('#transTime').addEventListener('input', keepTr);
   loadBankTr();
+  $('#banks').addEventListener('wheel', e => { const h = e.currentTarget; if (h.scrollWidth > h.clientWidth && !e.deltaX) { h.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });   // a roda do mouse rola as abas
   $('#bankAdd').onclick = () => addBank();
   $('#bankRen').onclick = () => renameBank();
   $('#bankDel').onclick = () => removeBank();
@@ -1844,6 +1873,7 @@ function bankDrag(e, bk) {
     if (!drag && Math.abs(ev.clientX - x0) < 6) return;
     if (!drag) { drag = true; bankDragging = bk; }
     const host = $('#banks'), cur = state.banks.indexOf(bk);
+    const hr = host.getBoundingClientRect(); if (ev.clientX < hr.left + 24) host.scrollLeft -= 14; else if (ev.clientX > hr.right - 24) host.scrollLeft += 14;   // perto da borda, as abas rolam
     const others = [...host.children].filter((_, i) => i !== cur);
     const to = others.filter(t => { const r = t.getBoundingClientRect(); return ev.clientX > r.left + r.width / 2; }).length;
     if (to === cur) return;
@@ -1859,20 +1889,22 @@ function bankDrag(e, bk) {
   document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
 }
 function renderBanks(rebuild) {
-  const host = $('#banks'); if (!host) return;
+  const host = $('#banks'); if (!host) return; let keepX = null;
   if (rebuild || host.children.length !== state.banks.length || host.querySelector('input')) {
     const ed = host.querySelector('input'); if (ed) ed.onblur = null;   // redesenhar no meio de uma edição (pad MIDI) descarta a edição
-    host.innerHTML = '';
+    const sx = host.scrollLeft; host.innerHTML = '';
     state.banks.forEach((bk, i) => {
       const t = document.createElement('button'); t.className = 'mini bank'; t.onpointerdown = e => bankDrag(e, bk); t.setAttribute('role', 'tab');
       t.dataset.midi = 'bank' + i; t.dataset.label = 'Collection ' + (i + 1);   // cada aba pode ir para um pad
       t.onclick = () => { if (!bankDragged) switchBank(i); }; t.ondblclick = () => renameBank();
       host.appendChild(t);
     });
+    keepX = sx;
   }
   [...host.children].forEach((t, i) => { const on = i === state.bank; t.textContent = state.banks[i].name; t.title = state.banks[i].name; t.classList.toggle('on', on); t.classList.toggle('dragging', bankDragging === state.banks[i]); t.setAttribute('aria-selected', String(on)); });
+  if (keepX != null) host.scrollLeft = keepX;                  // redesenhar não pode voltar as abas ao começo
   const cur = host.children[state.bank];
-  if (cur) { const d = cur.getBoundingClientRect(), r = host.getBoundingClientRect(); if (d.left < r.left) host.scrollLeft -= r.left - d.left; else if (d.right > r.right) host.scrollLeft += d.right - r.right; }
+  if (cur && !bankDragging) { const d = cur.getBoundingClientRect(), r = host.getBoundingClientRect(); if (d.left < r.left) host.scrollLeft -= r.left - d.left; else if (d.right > r.right) host.scrollLeft += d.right - r.right; }
   $('#bankAdd').disabled = state.banks.length >= MAX_BANKS;
   $('#bankDel').disabled = state.banks.length < 2;
   renderMidi();
@@ -2096,7 +2128,7 @@ function initSettings() {
 }
 /* ---------- projeto em arquivo (.vvj): cenas, ajustes, MIDI e todos os arquivos guardados (vídeos, imagens, logo, fontes) ----------
    formato: "VVJP" + tamanho do cabeçalho (uint32 LE) + cabeçalho JSON + os blobs em sequência, na ordem do cabeçalho */
-const PROJ_LS = ['visualdj', 'virtualvj_thumbs', 'visualdj_midi'];   // o tema/modo da interface é preferência da tela, não do projeto
+const PROJ_LS = ['visualdj', 'visualdj_midi'];   // o tema/modo da interface é preferência da tela, não do projeto
 async function idbAll() {                                      // [{ key, blob }] de tudo que está no IndexedDB (menos os slots de vídeo antigos já migrados)
   const keys = await idb('readonly', s => s.getAllKeys()) || [], out = [];
   for (const key of keys) {
@@ -2124,9 +2156,10 @@ async function writeProject() {
     catch (e) { if (e && e.name === 'AbortError') return false; }   // outro erro: cai no download comum
   }
   step('Collecting the project files…'); await breathe();
-  save(); saveThumbs(); saveMidi();
+  save(); await saveThumbs(); saveMidi();
   let files = []; try { files = await idbAll(); } catch (e) {}
   const ls = {}; PROJ_LS.forEach(k => { const v = localStorage.getItem(k); if (v != null) ls[k] = v; });
+  ls.visualdj = JSON.stringify(state); ls.virtualvj_thumbs = JSON.stringify(sceneThumbs);   // da memória: o arquivo sai completo mesmo com o armazenamento cheio. As miniaturas ficam no mesmo lugar de sempre, para versões antigas abrirem
   const head = new TextEncoder().encode(JSON.stringify({ app: 'Virtual VJ', v: 1, saved: new Date().toISOString(), ls,
     files: files.map(f => ({ key: f.key, type: f.blob.type || '', name: f.blob.name || '', size: f.blob.size })) }));
   const len = new Uint8Array(4); new DataView(len.buffer).setUint32(0, head.length, true);
@@ -2199,11 +2232,15 @@ async function openProject(file) {
   try {
     const total = p.blobs.reduce((n, f) => n + f.blob.size, 0) || 1; let done = 0, i = 0;
     showLoading('Reading the project…'); await breathe();
+    await thumbQ;                                              // termina de gravar miniaturas do projeto antigo antes de limpar
     await idb('readwrite', s => s.clear());
     for (const f of p.blobs) {
       showLoading('Copying file ' + (++i) + ' of ' + p.blobs.length + ' (' + Math.round(total / 1048576) + ' MB in total)', done / total); await breathe();
       await idb('readwrite', s => s.put(f.blob, f.key)); done += f.blob.size;
     }
+    let th = {}; try { th = JSON.parse(p.head.ls.virtualvj_thumbs) || {}; } catch (e) {}   // miniaturas: do cabeçalho para o IndexedDB
+    await idb('readwrite', s => { for (const k in th) if (typeof th[k] === 'string') s.put(th[k], 'thumb_' + k); });
+    localStorage.removeItem('virtualvj_thumbs');
   } catch (e) { opening = false; hideLoading(); alert('Could not store the project files: ' + (e && e.message || e)); return false; }
   PROJ_LS.forEach(k => { try { if (k in p.head.ls) localStorage.setItem(k, p.head.ls[k]); else localStorage.removeItem(k); } catch (e) {} });
   showLoading('Restarting with the project…');
@@ -2732,7 +2769,7 @@ function initRemotePhone() {
     let m; try { m = JSON.parse(e.data); } catch (x) { return; }
     if (m.t === 'list') {
       $('#rmBanks').innerHTML = ''; $('#rmScenes').innerHTML = '';
-      m.banks.forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.classList.toggle('on', i === m.bank); b.onclick = () => tap('bank' + i); $('#rmBanks').appendChild(b); });
+      m.banks.forEach((n, i) => { const b = document.createElement('button'); b.textContent = n; b.classList.toggle('on', i === m.bank); b.onclick = () => tap('bank' + i); $('#rmBanks').appendChild(b); if (i === m.bank) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
       m.scenes.forEach((s, i) => {
         const b = document.createElement('button'); b.className = s ? '' : 'empty';
         b.innerHTML = '<b></b>' + (s ? '<i></i>' : ''); b.firstChild.textContent = i + 1;
@@ -2997,7 +3034,7 @@ async function init() {
   if (!(state.style < EFFECTS.length)) state.style = 0;
   delete state.off;                                            // lista de estilos desligados (opção removida)
   delete state.slots;                                                                     // loop de estilos da versão anterior: substituído pelas cenas
-  initBanks();
+  initBanks(); await loadThumbs();
   if (state.source === 'file') state.source = 'video';          // por segurança: "arquivo" é só o nome do tipo no editor de cena
   initSettings(); initPanel(); initCollapse(); initMidi(); initOverlay(); initSceneDialog(); const fontsReady = initFonts(); initProject(); initRemote(); initIsf(); setStyle(state.style);
   requestAnimationFrame(loop); startBgDriver();
