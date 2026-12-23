@@ -38,7 +38,7 @@ Here is what you get:
 | | |
 |---|---|
 | **129 styles** | ASCII, digital rain, neon edges, glitch, VHS, tunnel, feedback, datamosh, pixel sort, synthwave, hologram and many more. 48 of them are made for videos with a black background. |
-| **24 scenes per collection** | A scene saves a full look: background, style, colors and logo. You can keep up to 12 collections. |
+| **24 scenes per collection** | A scene saves a full look: background, style, colors and logo. You can keep up to 100 collections. |
 | **4 kinds of background** | Webcam, abstract shapes, a video or image file, or animated text. |
 | **21 color palettes** | Matrix, Neon, Fire, Vaporwave, Cyberpunk, the real camera colors, and more. |
 | **Scene transitions** | Cut, fade, wipe, slide, zoom, glitch, blur and others, about 20 in total. |
