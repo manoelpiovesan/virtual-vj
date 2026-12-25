@@ -103,6 +103,11 @@ var appFiles = map[string]struct{ file, ctype string }{
 	"/index.html":    {"index.html", "text/html; charset=utf-8"},
 	"/css/app.css":   {"css/app.css", "text/css; charset=utf-8"},
 	"/js/effects.js": {"js/effects.js", "text/javascript; charset=utf-8"},
+	// recorte de pessoa (MediaPipe)
+	"/mediapipe/vision_bundle.mjs":                 {"mediapipe/vision_bundle.mjs", "text/javascript; charset=utf-8"},
+	"/mediapipe/vision_wasm_internal.js":           {"mediapipe/vision_wasm_internal.js", "text/javascript; charset=utf-8"},
+	"/mediapipe/vision_wasm_internal.wasm":         {"mediapipe/vision_wasm_internal.wasm", "application/wasm"},
+	"/mediapipe/selfie_segmenter_landscape.tflite": {"mediapipe/selfie_segmenter_landscape.tflite", "application/octet-stream"},
 	"/js/isf.js":     {"js/isf.js", "text/javascript; charset=utf-8"},
 }
 

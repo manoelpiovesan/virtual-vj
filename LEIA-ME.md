@@ -59,6 +59,7 @@ Visuais ao vivo para DJ, gerados a partir da webcam e reagindo ao som. Não prec
 - **Coleções de cenas**: as abas acima dos slots são coleções (pastas), cada uma com a própria página de 24 cenas. Um clique na aba troca os slots; a imagem no ar só muda quando você chamar uma cena. Os botões ficam à direita da linha da transição: **+** cria uma coleção, **✎** (ou duplo clique na aba) renomeia e **✕** apaga a coleção com as cenas dela. São até 100 (role a roda do mouse sobre as abas para ver todas), cada aba pode ir para um pad no MIDI Learn, e ◀ ▶, a troca automática e o **clear** valem só para a coleção aberta. O que você já tinha vira a coleção *Set 1*.
 - **Transição entre cenas**: no seletor **Transition**, na linha logo acima dos slots (cada coleção guarda a sua transição e a duração; uma coleção nova começa com as da atual), escolha *Cut* (corte seco, o padrão), *Fade*, *Dip to black*, *White flash*, *Wipe*, *Wipe up*, *Slide*, *Slide up*, *Zoom*, *Shrink*, *Spin*, *Flip*, *Circle*, *Diamond*, *Doors*, *Clock*, *Blinds*, *Blocks*, *Pixelate*, *Glitch*, *Blur* ou *Random* (sorteia a cada troca). O controle ao lado é a duração (0,15 a 2 s, mapeável no MIDI Learn). Vale para cliques, ◀ ▶, teclado, MIDI e troca automática, na prévia e no projetor; o quadro antigo fica na tela até o fundo da nova cena carregar.
 - **Flash em glow**: no botão de opções ao lado do **Flash**, escolha **White** (a tela inteira fica branca, o padrão) ou **Glow** (só as partes claras acendem e ganham um halo; o preto continua preto). Vale para o botão, o *Flash on beat*, o MIDI e o celular. O mesmo menu tem a **intensidade** do glow. No painel Visual, o slider **Glow**, abaixo do **Strobe**, pisca o glow no ritmo da música, do mesmo jeito que o strobo (que continua branco).
+- **Cutout person** (recorte de pessoa): ao criar ou editar uma cena de **webcam**, marque a opção para ficar só a pessoa, com o fundo preto. Fica salva na cena. Precisa do `VirtualVJ.exe` (ou do `remote_server.py`) e de uma boa placa de vídeo; não funciona abrindo o `index.html` direto do disco.
 - **Decks A e B** (opcional): ligue em **⚙ Settings → Decks → 2 decks**; o padrão é **1 deck**, em que clicar numa cena já a põe no ar. Com 2 decks, embaixo da prévia ficam os decks A e B com um **crossfader** no meio, e a saída é a mistura dos dois. **Arraste** um slot até um deck para carregar a cena nele. **Clicar** num slot (ou usar um pad MIDI, as setas ou o celular) carrega a cena no deck que está mais no ar, com a transição escolhida. Carregar o deck que está fora do ar não aparece na saída, então dá para preparar a próxima cena ali. Diferente da transição, que congela a cena antiga, aqui as duas continuam vivas, e os ajustes, as cores e os efeitos se misturam no caminho. O painel acompanha o deck mais no ar, e o que você mexer fica nele, sem mudar a cena salva. No meio do fader, com estilos ou fundos diferentes, o app desenha as duas cenas e exige mais da placa de vídeo. O crossfader também pode ir para um fader MIDI. Ao voltar para 1 deck, continua no ar a cena do deck que estava mais no ar.
   - **O que entra na cena**: o tipo de fundo com as configurações dele (formas, texto ou o arquivo de vídeo/imagem), o estilo, Intensity, Detail, Exposure, Contrast e Threshold, paleta, Hue, Animated colors, o botão No FX e a imagem/logo (a imagem em si, tamanho, posição, opacidade e modo).
   - **O que não entra**: câmera/microfone/BPM, resolução, calibração do projetor (Keystone), Blackout e o Strobe manual.
@@ -229,3 +230,16 @@ Todos os efeitos rodam na **placa de vídeo** (WebGL2). O processador fica livre
 - Se ficar lento, troque **Resolution** para *Medium* ou *Light*.
 - Sem câmera, o app usa uma animação de demonstração (útil para testar).
 - As configurações ficam salvas. O perfil do navegador fica na pasta `perfil` e pode ser apagado à vontade.
+
+## Licença
+
+O Virtual VJ tem o código disponível sob a [PolyForm Noncommercial License 1.0.0](LICENSE), com uma permissão extra para apresentações.
+
+- **Pode** usar, estudar, modificar e compartilhar para fins não comerciais.
+- **Pode** usar para fazer o visual de apresentações e eventos, **inclusive pagos**.
+- **Não pode** vender, alugar ou cobrar pelo software, modificado ou não.
+- Outros usos comerciais precisam da autorização do autor.
+
+Este resumo não substitui o [texto da licença](LICENSE), que é em inglês.
+
+Copyright (c) 2026 Manoel Rodrigues. Os arquivos da pasta `mediapipe/` são do Google, sob a Apache License 2.0.
