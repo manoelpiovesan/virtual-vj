@@ -30,6 +30,13 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
 <div id="app"><div class="window">
   <div class="toolbar">
     <button id="btnFlash" data-midi="flash" data-label="Flash">Flash<kbd>Space</kbd></button>
+    <button id="btnFlashCfg" popovertarget="flashPop" aria-label="Flash options" title="Flash options: white or glow, and how strong the glow is"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 4h14M1 12h14"/><path d="M5 1.5v5M11 9.5v5"/></svg></button>
+    <div id="flashPop" popover>
+      <h3>Flash</h3>
+      <div class="seg" id="flashStyles"><button type="button" data-flash="white" title="The whole frame turns white">White</button><button type="button" data-flash="glow" title="Only the bright areas light up; black stays black">Glow</button></div>
+      <div class="f strobe-row"><label for="glowAmount">Intensity</label><input type="range" id="glowAmount" min="0" max="2" step=".05" data-midi="glowAmount" data-label="Glow intensity"><output id="glowAmountV"></output></div>
+      <div class="hint2">Intensity changes the glow, both in Flash and in the Glow slider.</div>
+    </div>
     <button id="btnBlack" data-midi="blackout" data-label="Blackout">Blackout<kbd>B</kbd></button>
     <button id="btnBypass" data-midi="bypass" data-label="No effect (bypass)" title="Show the raw video / webcam with no effect applied">No FX<kbd>N</kbd></button>
     <button id="btnWarp" class="small" title="Adjust projector keystone">Keystone</button>
@@ -57,7 +64,7 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
 
     <section class="pane">
       <div class="workspace">
-        <div class="pvwrap"><div class="pv" title="Keys: 1–0, Shift+1–0 and Alt+1–0 pick a style · ← → step (full list under ?)"><div class="pvc"><canvas id="pv" width="480" height="270"></canvas><canvas class="mix" hidden></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><i class="hdl r"></i><i class="hdl b"></i><i class="hdl rb"></i></div></div>
+        <div class="pvwrap"><div class="pv" title="Keys: 1–0, Shift+1–0 and Alt+1–0 pick a style · ← → step (full list under ?)"><div class="pvc"><canvas id="pv" width="480" height="270"></canvas><canvas class="mix" hidden></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><canvas class="glow" width="480" height="270" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><i class="hdl r"></i><i class="hdl b"></i><i class="hdl rb"></i></div></div>
         <div class="split" role="separator" aria-orientation="horizontal" title="Drag to resize the preview · double-click to reset"></div>
         <div class="decks" hidden><div class="deck" id="deckA" data-side="0" title="Deck A: drag a scene here to load it. Clicking a scene loads it on the deck that is most on air"><span class="dk-t"><img alt="" hidden draggable="false"><canvas width="192" height="108"></canvas></span><span class="dk-i"><i>A</i><b></b><small></small></span></div><label class="xf" title="Crossfader: the output is the mix of deck A and deck B. Both stay alive, and sliders, colors and effects blend on the way. Works great on a MIDI fader"><input type="range" id="morphK" min="0" max="1" step=".001" value="0" data-midi="morphK" data-label="Crossfader A / B" aria-label="Crossfader from deck A to deck B"><output id="morphKV" hidden></output></label><div class="deck" id="deckB" data-side="1" title="Deck B: drag a scene here to load it. Clicking a scene loads it on the deck that is most on air"><span class="dk-t"><img alt="" hidden draggable="false"><canvas width="192" height="108"></canvas></span><span class="dk-i"><i>B</i><b></b><small></small></span></div></div>
         <div class="slotbar">
@@ -76,6 +83,7 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
         <div class="f" title="Contrast of the camera. Double-click to reset"><label for="contrast">Contrast</label><input type="range" id="contrast" min=".5" max="3" step=".05" data-midi="contrast" data-label="Contrast"><output id="contrastV"></output></div>
         <div class="f" title="Everything darker than this turns black. Double-click to reset"><label for="threshold">Threshold</label><input type="range" id="threshold" min="0" max=".7" step=".01" data-midi="threshold" data-label="Threshold"><output id="thresholdV"></output></div>
         <div class="f strobe-row"><label for="strobeRate">Strobe</label><input type="range" id="strobeRate" min="0" max="1" step=".01" data-midi="strobeRate" data-label="Strobe (rate)"><output id="strobeRateV"></output></div>
+        <div class="f strobe-row" title="Like Strobe, but each blink is a glow: only the bright areas light up"><label for="glowRate">Glow</label><input type="range" id="glowRate" min="0" max="1" step=".01" data-midi="glowRate" data-label="Glow (rate)"><output id="glowRateV"></output></div>
         <div class="chk"><label><input type="checkbox" id="strobeSync" data-midi="strobeSync" data-label="Strobe synced to BPM"> Strobe synced to BPM</label></div>
         <div class="f sel" id="sAutoRow" title="Speed of the automated sliders (the wave buttons beside them): one full wave every N beats of the BPM"><label for="sAutoBeats">Automation</label><select id="sAutoBeats"><option value="0.5">Every ½ beat</option><option value="1">Every beat</option><option value="2">Every 2 beats</option><option value="4">Every 4 beats</option><option value="8">Every 8 beats</option><option value="16">Every 16 beats</option><option value="32">Every 32 beats</option></select></div>
       </fieldset>
@@ -297,7 +305,7 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
   <div class="ft"><button id="warpOk" class="primary">Done</button></div>
 </dialog>
 
-<div id="outwrap"><div id="stage"><div id="content"><canvas id="out"></canvas><canvas class="mix" hidden></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><div id="grid2"></div></div><div id="hint">Click here or press F for fullscreen</div></div>
+<div id="outwrap"><div id="stage"><div id="content"><canvas id="out"></canvas><canvas class="mix" hidden></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><canvas class="glow" width="480" height="270" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><div id="grid2"></div></div><div id="hint">Click here or press F for fullscreen</div></div>
 
 <script src="js/effects.js"></script>
 <script src="js/isf.js"></script>
@@ -314,7 +322,7 @@ if (isRemote) document.body.classList.add('remote');
 /* ---------- estado ---------- */
 const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: true, mirror: true, strobe: false,
   blackout: false, bypass: false, auto: false, autoSec: 20, cam: '', mic: '', gain: 1.2, bpm: 124, audioMode: 'mic', quality: 1280,
-  fpsCap: 60, preview: true, corners: null, calib: false, strobeRate: 0, strobeSync: true, master: 1,   // opacidade da saída inteira (global, não é da cena)
+  fpsCap: 60, preview: true, corners: null, calib: false, strobeRate: 0, strobeSync: true, flashStyle: 'white', glowRate: 0, glowAmount: 1, master: 1,   // opacidade da saída inteira (global, não é da cena)
   pvH: 0, ovlOn: true, ovlMode: 'top', ovlBlend: 'normal', ovlScale: .3, ovlX: .5, ovlY: .5, ovlAlpha: 1, ovlPulse: true, ovlFx: 'none', ovlSpeed: 1,
   source: 'cam', shapeSet: 'mix', shapeCount: 12, shapeSpeed: .4, shapeLine: 3, exposure: 0, contrast: 1, threshold: .12,
   text: 'VIRTUAL VJ', textMotion: 'auto', textFont: 'impact', textSize: .6, textSpeed: .5, textColor: '#ffffff', textLine: false,
@@ -330,7 +338,7 @@ const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: tr
   // fontes carregadas: { id, name } (o arquivo fica no IndexedDB em font_<id>)   // fundo "arquivo" (vídeo/imagem): nome mostrado e id da cena cujo arquivo está ativo (para reabrir)
 const FLAT = () => [[0, 0], [1, 0], [1, 1], [0, 1]];   // cantos: sup-esq, sup-dir, inf-dir, inf-esq (0..1)
 const state = { ...DEF, corners: FLAT() };
-if (!isOut) { try { Object.assign(state, JSON.parse(localStorage.getItem('visualdj') || '{}'), { blackout: false, calib: false, strobeRate: 0, master: 1, morph: null }); } catch (e) {} }
+if (!isOut) { try { Object.assign(state, JSON.parse(localStorage.getItem('visualdj') || '{}'), { blackout: false, calib: false, strobeRate: 0, glowRate: 0, master: 1, morph: null }); } catch (e) {} }
 if (!Array.isArray(state.corners) || state.corners.length !== 4) state.corners = FLAT();
 
 /* ---------- perspectiva (corner pin) ---------- */
@@ -814,7 +822,7 @@ function createEngine(canvas, wrap, opt = {}) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false,
     preserveDrawingBuffer: !!opt.keep, powerPreference: 'high-performance' });
   if (!gl) return null;
-  const fl = wrap && wrap.querySelector('.flash'), dk = wrap && wrap.querySelector('.dark'), ovEl = wrap && wrap.querySelector('img.ovl');
+  const fl = wrap && wrap.querySelector('.flash'), dk = wrap && wrap.querySelector('.dark'), gw = wrap && wrap.querySelector('canvas.glow'), ovEl = wrap && wrap.querySelector('img.ovl');
   const FB = gl.FRAMEBUFFER, T2 = gl.TEXTURE_2D;
   const isfRun = {};   // estado de cada shader ISF nesta janela: { frame, targets } (os buffers dos passes)
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -1029,6 +1037,26 @@ function createEngine(canvas, wrap, opt = {}) {
   }
 
   // flash / fade / blackout e imagem "por cima" = camadas HTML (custo zero na GPU); roda com ou sem efeito
+  // flash em glow: copia o quadro recém-desenhado (na mesma tarefa, o WebGL não o guarda), apaga o escuro e soma um halo. Preto vale zero: continua preto.
+  // O desfoque é só reduzir e ampliar de novo: bem mais leve que ctx.filter
+  let glowBuf = null;
+  function drawGlow(out, mix) {
+    const W = out.width, H = out.height, x = out.getContext('2d');
+    if (!glowBuf) glowBuf = [1, 4, 8, 16].map(d => { const c = document.createElement('canvas'); c.width = W / d; c.height = Math.ceil(H / d); return c.getContext('2d'); });
+    const put = (c, img, w, h, a = 1) => { c.globalAlpha = a; c.drawImage(img, 0, 0, w, h); c.globalAlpha = 1; };
+    const frame = (c, a) => { put(c, canvas, W, H, a); if (mix && !mix.hidden) put(c, mix, W, H, a * mix.style.opacity); };
+    const [full, q, e, s] = glowBuf;
+    full.globalCompositeOperation = 'source-over'; frame(full, 1);
+    full.globalCompositeOperation = 'multiply'; full.drawImage(full.canvas, 0, 0);   // ao quadrado: o que é escuro quase some, o claro fica
+    put(q, full.canvas, q.canvas.width, q.canvas.height); put(e, q.canvas, e.canvas.width, e.canvas.height); put(s, e.canvas, s.canvas.width, s.canvas.height);
+    x.globalCompositeOperation = 'source-over'; x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+    x.globalCompositeOperation = 'lighter';
+    for (let left = state.glowAmount; left > 0; left--) {      // intensidade: 1 = uma passada; acima disso soma de novo
+      const a = Math.min(1, left);
+      put(x, q.canvas, W, H, .8 * a); put(x, e.canvas, W, H, .9 * a); put(x, s.canvas, W, H, a); put(x, s.canvas, W, H, a);   // halo: perto, médio e largo
+      put(x, full.canvas, W, H, a); frame(x, .35 * a);                                            // e as próprias áreas claras acendem
+    }
+  }
   function drawLayers(dt, aud, t) {
     if (aud.beatId !== layBeat) { if (layBeat >= 0) { layBeatT = t; if (state.strobe) { flash = 1; flashT = FLASH_S; } } layBeat = aud.beatId; }   // Flash on beat: igual ao botão Flash
     fxCur = ovlAnim(t, t - layBeatT, aud);
@@ -1042,7 +1070,9 @@ function createEngine(canvas, wrap, opt = {}) {
       }
     }
     if (fl) {   // flash = corte seco: acende na hora e apaga na hora, sem fade (o strobo também é liga/desliga)
-      fl.style.opacity = strobeOn ? 1 : flashT > 0 ? flash : 0;
+      const glow = !strobeOn && (glowOn || state.flashStyle === 'glow' && flashT > 0 && flash > 0);   // o strobo branco vence
+      fl.style.opacity = strobeOn ? 1 : flashT > 0 && state.flashStyle !== 'glow' ? flash : 0;
+      if (gw) { gw.hidden = !glow; if (glow) drawGlow(gw, wrap.querySelector('canvas.mix')); }
       if (flashT > 0) { flashT -= dt; if (flashT <= 0) flash = 0; }   // o quadro em que nasce sempre aparece, mesmo com dt grande
     }
     if (dk) dk.style.opacity = state.blackout ? 1 : Math.max(1 - state.master, fade, 0);
@@ -1197,8 +1227,9 @@ function updateAudio(dt, now) {
 /* ---------- strobo (slider/knob) ---------- */
 // 0 = desligado; subindo, pisca mais rápido. Sincronizado: divisões da batida, travadas em cada beat.
 const STB_DIV = [4, 2, 1, .5, .25, .125], STB_LBL = ['1 BAR', '2 BEATS', '1 BEAT', '1/8', '1/16', '1/32'];
-let strobeOn = false, stbPhase = 0, stbBeat = -1, stbFire = -1e9, beatTimes = [], estBpm = 0;
-let grid = 0, lastSlot = null, lastDiv = 0;   // grid = posição em batidas, sempre andando no BPM
+let strobeOn = false, glowOn = false, stbBeat = -1, beatTimes = [], estBpm = 0;
+let grid = 0;                                   // posição em batidas, sempre andando no BPM
+const mkRate = () => ({ phase: 0, slot: null, div: 0, fire: -1e9 }), stbW = mkRate(), stbG = mkRate();   // um relógio para o strobo e outro para o glow
 const stbIndex = v => Math.min(5, Math.floor((v - .02) / .98 * 6));
 const stbHz = v => 1.5 * Math.pow(10, (v - .02) / .98);   // modo livre: 1,5 a 15 Hz
 function strobeLabel(v) {
@@ -1217,20 +1248,23 @@ function strobeTick(dt, now) {
   const bpm = state.audioMode === 'mic' && analyser && estBpm ? estBpm : state.bpm;
   grid += dt * bpm / 60;
   if (newBeat && Math.abs(grid - Math.round(grid)) < .3) grid = Math.round(grid);
-  const v = state.strobeRate;
-  if (v < .02) { stbPhase = 0; lastSlot = null; return false; }
+  glowOn = rateTick(stbG, state.glowRate, dt, now, bpm);
+  return rateTick(stbW, state.strobeRate, dt, now, bpm);
+}
+function rateTick(c, v, dt, now, bpm) {                        // aceso neste quadro?
+  if (v < .02) { c.phase = 0; c.slot = null; return false; }
   let fire = false, periodMs;
   if (state.strobeSync) {
     const div = STB_DIV[stbIndex(v)], slot = Math.floor(grid / div + 1e-6);
     periodMs = 60000 / bpm * div;
-    if (lastSlot === null || div !== lastDiv) { lastSlot = slot; lastDiv = div; }   // mudou a divisão: espera a próxima marca
-    else if (slot > lastSlot) { lastSlot = slot; fire = true; }
+    if (c.slot === null || div !== c.div) { c.slot = slot; c.div = div; }   // mudou a divisão: espera a próxima marca
+    else if (slot > c.slot) { c.slot = slot; fire = true; }
   } else {
     const hz = stbHz(v); periodMs = 1000 / hz;
-    stbPhase += dt * hz; if (stbPhase >= 1) { stbPhase %= 1; fire = true; }
+    c.phase += dt * hz; if (c.phase >= 1) { c.phase %= 1; fire = true; }
   }
-  if (fire) stbFire = now;
-  return now - stbFire < Math.min(45, periodMs * .5);       // flash curto e duro
+  if (fire) c.fire = now;
+  return now - c.fire < Math.min(45, periodMs * .5);         // flash curto e duro
 }
 
 /* ---------- imagem sobreposta (PNG / logo) ---------- */
@@ -1526,7 +1560,7 @@ function loop(now) {
 function driveAudio(dt, now) {
   updateAudio(dt, now);
   strobeOn = strobeTick(dt, now);
-  send({ t: 'a', a: audio, s: strobeOn });
+  send({ t: 'a', a: audio, s: strobeOn, g: glowOn });
   if (state.auto && now - lastAuto > state.autoSec * 1000) stepStyle(1);
 }
 let bgLast = performance.now();
@@ -1568,7 +1602,7 @@ function stepStyle(d) {
 /* ---------- cenas: 12 instantâneos completos do que está na tela ---------- */
 // tudo que define o "visual" (fonte, estilo, ajustes de imagem, cores, formas/texto/vídeo, logo). Fica de fora o que é do equipamento
 // (câmera/áudio/BPM/resolução), a calibração do projetor, o blackout e o strobo manual.
-const SCENE_KEYS = ['source', 'style', 'intensity', 'detail', 'exposure', 'contrast', 'threshold', 'palette', 'hue', 'drift', 'strobe', 'bypass',
+const SCENE_KEYS = ['source', 'style', 'intensity', 'detail', 'exposure', 'contrast', 'threshold', 'palette', 'hue', 'drift', 'bypass',
   'shapeSet', 'shapeCount', 'shapeSpeed', 'shapeLine', 'text', 'textMotion', 'textFont', 'textSize', 'textSpeed', 'textColor', 'textLine', 'fileName', 'bgScale', 'bgX', 'bgY',
   'ovlOn', 'ovlMode', 'ovlBlend', 'ovlScale', 'ovlX', 'ovlY', 'ovlAlpha', 'ovlPulse', 'ovlFx', 'ovlSpeed'];
 const lookSnapshot = () => {
@@ -2610,10 +2644,14 @@ function initPanel() {
   }));
   ['drift', 'mirror', 'strobe', 'auto', 'strobeSync', 'ovlOn', 'ovlPulse', 'ledOn'].forEach(k => check(k, k)); range('ledVel', 'ledVel');
   const pct = v => Math.round(v * 100);
+  range('glowRate', 'glowRate', strobeLabel); range('glowAmount', 'glowAmount', v => Math.round(v * 100) + '%');
+  const fsBtns = [...document.querySelectorAll('#flashStyles button')], fsPaint = () => fsBtns.forEach(b => { const on = b.dataset.flash === state.flashStyle; b.classList.toggle('picked', on); b.setAttribute('aria-pressed', String(on)); });
+  fsBtns.forEach(b => { b.onclick = () => { state.flashStyle = b.dataset.flash; fsPaint(); commit(); flash(); }; }); fsPaint(); panelSync.push(fsPaint);   // ao escolher, mostra como fica
+  $('#glowAmount').addEventListener('change', () => flash());
   field('transition', 'transition'); range('transTime', 'transTime', v => v.toFixed(1) + 's'); range('bgScale', 'bgScale', pct); range('bgX', 'bgX', pct); range('bgY', 'bgY', pct); range('ovlScale', 'ovlScale', pct); range('ovlX', 'ovlX', pct); range('ovlY', 'ovlY', pct); range('ovlAlpha', 'ovlAlpha', pct);
   range('master', 'master', v => pct(v) + '%');
   ['ovlMode', 'ovlBlend', 'ovlFx'].forEach(k => field(k, k)); range('ovlSpeed', 'ovlSpeed', v => v.toFixed(2) + '×');
-  $('#strobeSync').addEventListener('change', () => { $('#strobeRateV').textContent = strobeLabel(state.strobeRate); });
+  $('#strobeSync').addEventListener('change', () => { $('#strobeRateV').textContent = strobeLabel(state.strobeRate); $('#glowRateV').textContent = strobeLabel(state.glowRate); });
   const pv = $('#preview'); pv.checked = state.preview;
   const pvShow = () => { layoutPv(); applyMask(); };
   pv.onchange = () => { state.preview = pv.checked; pvShow(); save(); }; pvShow();
@@ -3001,8 +3039,8 @@ const QR = (() => {
 /* ---------- controle remoto pelo celular ----------
    O remote_server.py serve o app na rede local e repassa mensagens entre o painel (role "app") e o celular (role "phone").
    O celular manda { t: 'cmd', id, v? } com o mesmo id do MIDI Learn (data-midi); o painel responde com a lista de cenas e o estado. */
-const REMOTE_IDS = /^(scene\d+|bank\d+|flash|blackout|bypass|randomize|tap|prev|next|intensity|detail|strobeRate|master|hue|exposure|morphK)$/;   // lista fechada: o celular não salva, abre nem apaga nada
-const REMOTE_RANGES = ['intensity', 'detail', 'strobeRate', 'master', 'hue', 'exposure', 'morphK'];
+const REMOTE_IDS = /^(scene\d+|bank\d+|flash|blackout|bypass|randomize|tap|prev|next|intensity|detail|strobeRate|glowRate|master|hue|exposure|morphK)$/;   // lista fechada: o celular não salva, abre nem apaga nada
+const REMOTE_RANGES = ['intensity', 'detail', 'strobeRate', 'glowRate', 'master', 'hue', 'exposure', 'morphK'];
 const remote = { on: false, token: '', url: '', peers: 0, tick: 0, list: '', live: '' };
 const remotePost = (to, m, token = remote.token) => fetch('/remote/send?to=' + to + '&token=' + token, { method: 'POST', body: JSON.stringify(m) }).catch(() => {});
 function remoteCmd(m) {
@@ -3055,7 +3093,7 @@ function initRemote() {
 // a página do celular: aberta pelo QR (…/#remote=TOKEN). Só botões, cenas e sliders; nada de câmera, áudio ou GPU
 function initRemotePhone() {
   document.title = 'VJ remote';
-  const SL = [['intensity', 'Intensity'], ['detail', 'Detail'], ['strobeRate', 'Strobe'], ['master', 'Opacity'], ['hue', 'Hue'], ['exposure', 'Exposure'], ['morphK', 'Decks A / B']];
+  const SL = [['intensity', 'Intensity'], ['detail', 'Detail'], ['strobeRate', 'Strobe'], ['glowRate', 'Glow'], ['master', 'Opacity'], ['hue', 'Hue'], ['exposure', 'Exposure'], ['morphK', 'Decks A / B']];
   const BT = [['flash', 'Flash'], ['blackout', 'Blackout'], ['bypass', 'No FX'], ['randomize', 'Random']];
   $('#rmt').innerHTML = `<header><b>Virtual VJ</b><span id="rmSt">connecting…</span><span class="dot" id="rmDot"></span></header>
     <div class="rbtn">${BT.map(([id, t]) => `<button data-id="${id}">${t}</button>`).join('')}</div>
@@ -3334,7 +3372,7 @@ async function init() {
         if (src !== lastCam) { lastCam = src; if (cam) startCam(state.cam); else stopCam(); }
         if (state.source === 'video' && BG.url) BG.vid.play().catch(() => {}); else if (state.source !== 'video' && BG.url) BG.vid.pause();
         if (BG2.url) { if (now && now.far.source === 'video') BG2.vid.play().catch(() => {}); else BG2.vid.pause(); }
-      } else if (m.t === 'a') { Object.assign(audio, m.a); strobeOn = !!m.s; lastAudioMsg = performance.now(); }
+      } else if (m.t === 'a') { Object.assign(audio, m.a); strobeOn = !!m.s; glowOn = !!m.g; lastAudioMsg = performance.now(); }
       else if (m.t === 'flash') outEng.kick();
       else if (m.t === 'ovlimg') setOverlay(m.blob || null);
       else if (m.t === 'bgfile') setBgFile(m.blob || null);

@@ -10,4 +10,4 @@ if not defined B (
   exit /b
 )
 rem Perfil proprio (portatil), permissoes de camera/microfone automaticas e sem "economia" de janelas em segundo plano
-start "" "%B%" --user-data-dir="%DIR%perfil" --app="%URL%" --use-fake-ui-for-media-stream --autoplay-policy=no-user-gesture-required --disable-features=CalculateNativeWinOcclusion --disable-renderer-backgrounding --disable-background-timer-throttling --no-first-run --window-size=1280,820
+start "" "%B%" --user-data-dir="%DIR%perfil" --app="%URL%" --auto-accept-camera-and-microphone-capture --autoplay-policy=no-user-gesture-required --disable-features=CalculateNativeWinOcclusion --disable-renderer-backgrounding --disable-background-timer-throttling --no-first-run --window-size=1280,820
