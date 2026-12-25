@@ -42,6 +42,7 @@ Here is what you get:
 | **4 kinds of background** | Webcam, abstract shapes, a video or image file, or animated text. |
 | **21 color palettes** | Matrix, Neon, Fire, Vaporwave, Cyberpunk, the real camera colors, and more. |
 | **Scene transitions** | Cut, fade, wipe, slide, zoom, glitch, blur and others, about 20 in total. |
+| **Two decks** (optional) | Load a scene on deck A and another on deck B, and mix them with the crossfader. Both stay alive while effects, colors and sliders blend. |
 | **Projector tools** | Fix a tilted projector with 4 corners. Show only a rectangle or circle and keep the rest black. |
 | **Logo overlay** | Put your logo on top of the visuals, or mix it into the image so it gets the effect too. |
 | **Project files** | Save all your scenes, settings and media into one `.vvj` file. |
@@ -116,6 +117,10 @@ The tabs above the slots are **collections**. Each one holds 24 scenes and its o
 
 The **Transition** menu sets how one scene changes into the next. The knob next to it sets the time, from 0.15 to 2 seconds.
 
+Want to mix two scenes like a DJ? Open **⚙ Settings → Decks** and pick **2 decks** (the default is **1 deck**). Below the preview you get two **decks**, **A** and **B**, with a **crossfader** between them. The output is the mix of the two. Drag a scene to a deck to load it there. A click on a scene (or a MIDI pad, the arrow keys or the phone) loads it on the deck that is most on air, with the transition you picked. Loading the deck that is off air is invisible, so you can prepare the next scene there.
+
+Unlike a transition, both scenes keep moving, and their sliders, colors and effects mix on the way. The control panel follows the deck that is most on air, and what you change stays on that deck without changing the saved scene. While the fader is between two different styles or backgrounds, the app draws both, so it needs more from the graphics card.
+
 ### Backgrounds
 
 Each scene has its own background. The style is drawn on top of it.
@@ -179,6 +184,7 @@ The keystone and the mask belong to your room setup. Because of this, they are s
 
 Click **⚙** to open the settings.
 
+- **Decks**: **1 deck** plays the scene you click. **2 decks** adds decks A and B with a crossfader. If you go back to 1 deck, the scene that is most on air keeps playing.
 - **Interface style**: choose one of six looks, each with a dark and a light mode. The default is *Hardware*. This changes only the control panel, never the projector.
 - **Project**: **Save project…** writes everything to one `.vvj` file. This includes scenes, settings, MIDI mappings, videos, images, the logo and fonts. **Open project…** loads such a file and replaces the current project. You can also drop a `.vvj` file on the window.
 
@@ -195,7 +201,7 @@ You can control Virtual VJ from your phone over Wi-Fi. The phone shows your scen
 2. Open `VirtualVJ.exe`. (On macOS or Linux: run `python3 remote_server.py` in the app folder, then open `http://localhost:8765/` in Chrome.)
 3. Open **Settings** (⚙) and click **Connect a phone…**. Scan the QR code with the phone camera. If the code does not scan, type the address shown under it. While a phone is connected, a small green remote icon shows near ⚙.
 
-On the phone you can pick scenes and collections, press Flash, Blackout, No FX, Randomize, Prev, Next and TAP, and move the faders for Intensity, Detail, Strobe, Opacity, Hue and Exposure. The phone cannot save, open or delete anything.
+On the phone you can pick scenes and collections, press Flash, Blackout, No FX, Randomize, Prev, Next and TAP, and move the faders for Intensity, Detail, Strobe, Opacity, Hue, Exposure and, with 2 decks, the crossfader. The phone cannot save, open or delete anything.
 
 > [!WARNING]
 > Anyone on the same Wi-Fi who has the link can control your visuals. The link holds a secret code that changes each time you start the app. At events, use your phone hotspot or a private network.
