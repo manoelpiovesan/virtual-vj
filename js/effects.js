@@ -142,6 +142,24 @@ float num(vec2 p, float cw, float v, float n){   // número de n dígitos
 float ln(float d, float w){ return smoothstep(w + .8, w - .8, d); }
 `;
 
+/* funções dos estilos de tela (LCD, pixel) */
+const PIX_GLSL = `
+float tone(vec2 cell, float px, float n){                 // brilho da célula em n degraus com pontilhado; 0 no fundo preto
+  vec3 c = camL((cell + .5) * px / uRes, cellLod(px)); float m = obj(c);
+  vec2 b = mod(cell, 2.);
+  float d = (b.x * 2. + b.y * 3. - b.x * b.y * 4.) / 4., l = clamp(pow(luma(c) * uExp, .85) * 1.15, 0., 1.) * m;
+  return clamp(floor(l * n + d * .8 + .2 * m), 0., n) / n;
+}
+vec3 ink(vec2 cell, float px, float l){ return uCamCol > .5 ? min(camL((cell + .5) * px / uRes, cellLod(px)) * uExp * 1.5, 1.) : pal(.25 + .7 * l); }
+vec3 halo(vec2 g, float px, float k){                     // luz que vaza dos pixels acesos em volta (k: quanto menor, mais longe)
+  vec3 s = vec3(0); vec2 c0 = floor(g);
+  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+    vec2 c = c0 + vec2(x, y), r = (g - c - .5) / 2.5; float l = tone(c, px, 4.);
+    if (l > 0.) s += ink(c, px, l) * l * exp(-dot(r, r) * k) * max(0., 1. - dot(r, r));
+  }
+  return s * .16;
+}
+`;
 const EFFECTS = [
 { name: 'ASCII', fs: `
 void main(){
@@ -2020,5 +2038,153 @@ void main(){
     col = max(col, tint * fio(vUv - dir * k, lod, .5, gain) * (1. - .17 * k));
   }
   o = vec4(min(col * flashBeat(), 1.), 1);
+}` },
+
+/* --- telas: LCD, pixel e pixel com brilho (o preto continua preto) --- */
+{ name: 'Pixel Glow', fs: PIX_GLSL + `
+void main(){
+  float px = uRes.x / floor(44. + uD * 100.);
+  vec2 g = gl_FragCoord.xy / px, cell = floor(g), f = g - cell - .5;
+  float l = tone(cell, px, 4.), d = max(abs(f.x), abs(f.y));
+  vec3 col = ink(cell, px, l) * l * smoothstep(.44, .36, d) * (1. + .5 * smoothstep(.3, 0., d));   // pixel com miolo mais claro
+  o = vec4(min(col + halo(g, px, 3.2 - 1.4 * uPulse * uK) * (.4 + 1.1 * uK) * (1. + uPulse), 1.), 1);
+}` },
+
+{ name: 'Pixel Neon', fs: PIX_GLSL + `
+float edge(vec2 cell, float px){                                                            // 1 nos pixels do contorno do objeto
+  vec2 uv = (cell + .5) * px / uRes, e = px / uRes; float n = cellLod(px);
+  float c = step(.5, obj(camL(uv, n))), s = 0.;
+  if (c < .5) return 0.;
+  for (int i = 0; i < 4; i++) { vec2 q = i == 0 ? vec2(1, 0) : i == 1 ? vec2(-1, 0) : i == 2 ? vec2(0, 1) : vec2(0, -1); s += step(.5, obj(camL(uv + q * e, n))); }
+  if (s < 3.5) return 1.;
+  return step(1.1 - .45 * uK, length(sobel(uv, n)));                                       // e os contornos fortes de dentro
+}
+void main(){
+  float px = uRes.x / floor(70. + uD * 130.);
+  vec2 g = gl_FragCoord.xy / px, cell = floor(g), f = g - cell - .5;
+  vec3 col = vec3(0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 q = cell + vec2(x, y), r = g - q - .5; float e = edge(q, px); if (e < .5) continue;
+    vec3 tint = uCamCol > .5 ? min(camL((q + .5) * px / uRes, 2.) * 1.7, 1.) : pal(.3 + .7 * tri((q.x + q.y) * .012 + uFlow * .004));
+    float core = x == 0 && y == 0 ? step(max(abs(f.x), abs(f.y)), .42) : 0.;
+    col += tint * (core + exp(-dot(r, r) * .9) * max(0., 1. - dot(r, r) / 2.25) * (.2 + .5 * uK) * (.6 + uPulse));
+  }
+  o = vec4(min(col * (.85 + .5 * uPulse), 1.), 1);
+}` },
+
+{ name: 'Pixel Trails', fb: true, fs: PIX_GLSL + `
+void main(){
+  float px = uRes.x / floor(60. + uD * 120.);
+  vec2 g = gl_FragCoord.xy / px, cell = floor(g), f = g - cell - .5;
+  float l = tone(cell, px, 4.), m = step(max(abs(f.x), abs(f.y)), .42);
+  vec2 up = vec2(floor(sin(uT * .7) * 1.5 + .5), 1.) * step(h21(cell + floor(uT * 24.)), .35 + .4 * uK);   // o rastro anda de pixel em pixel
+  vec3 prev = texture(uPrev, (gl_FragCoord.xy - up * px) / uRes).rgb;
+  prev = max(prev * (.8 + .15 * uK) - 3. / 255., 0.);
+  vec3 cur = min(ink(cell, px, l) * l * (1. + uPulse * .4 * uK), 1.) * m;
+  o = vec4(max(cur, l > 0. ? prev * .3 : prev * m), 1);
+}` },
+
+{ name: 'Pixel Burst', fs: PIX_GLSL + `
+void main(){
+  float px = uRes.x / floor(60. + uD * 110.);
+  vec2 g = gl_FragCoord.xy / px, mid = uRes / px * .5;
+  float hit = exp(-uBeatAge * 3.5) * uK;
+  vec3 col = vec3(0);
+  for (int i = 0; i < 5; i++) {                                                             // camadas de pixels que se soltam do centro a cada batida
+    float k = float(i), z = 1. + hit * k * .16;
+    vec2 p = (g - mid) / z + mid, cell = floor(p), f = p - cell - .5;
+    float keep = i == 0 ? 1. : step(h21(cell + floor(uSeed) + k * 17.), .42 - k * .06) * step(.02, hit);
+    float l = tone(cell, px, 4.) * keep, s = .44 - .06 * k * min(1., hit * 2.);
+    col = max(col, ink(cell, px, l) * l * step(max(abs(f.x), abs(f.y)), s) * (1. - k * .14));
+  }
+  o = vec4(min(col * (1. + uPulse * .4) + halo(g, px, 2.4) * (.12 + .25 * uK), 1.), 1);
+}` },
+
+{ name: 'Dot Glow', fs: PIX_GLSL + `
+void main(){
+  float px = uRes.x / floor(50. + uD * 100.);
+  vec2 g = gl_FragCoord.xy / px, cell = floor(g), f = g - cell - .5;
+  float l = tone(cell, px, 5.), r = length(f), aa = 1.2 / px;
+  float dotm = smoothstep(.42 + aa, .42 - aa, r), hot = smoothstep(.34, 0., r);
+  vec3 c = ink(cell, px, l);
+  vec3 col = mix(c, vec3(1), hot * .45 * l) * l * dotm;                                     // LED redondo, quase branco no meio
+  float ghost = dotm * .07 * smoothstep(.02, .2, obj(camL(vUv, 5.)));                       // LEDs apagados perto do objeto
+  o = vec4(min(col + pal(.5) * ghost + halo(g, px, 2.6 - uPulse * uK) * (.2 + .55 * uK) * (1. + uPulse * .8), 1.), 1);
+}` },
+
+{ name: 'LCD Macro', fs: PIX_GLSL + `
+void main(){
+  float px = uRes.x / floor(26. + uD * 60.);                                                // tela vista de muito perto
+  vec2 g = gl_FragCoord.xy / px, cell = floor(g), f = g - cell;
+  vec3 c = camL((cell + .5) * px / uRes, cellLod(px)); float m = obj(c), l = tone(cell, px, 8.);
+  vec3 v = (uCamCol > .5 ? min(c * uExp * 1.4, 1.) : pal(.2 + .75 * l) * (.35 + .65 * l)) * m;
+  float bend = (abs(f.y - .5) - .25) * .32 * (mod(cell.y, 2.) < .5 ? 1. : -1.);             // subpixels em "V", como nas telas IPS
+  float x = fract(f.x + bend) * 3., si = floor(x), sx = fract(x) - .5;
+  vec3 sub = si < .5 ? vec3(1, .06, .04) : si < 1.5 ? vec3(.05, 1, .12) : vec3(.08, .16, 1);
+  float lit = dot(v, si < .5 ? vec3(1, 0, 0) : si < 1.5 ? vec3(0, 1, 0) : vec3(0, 0, 1));
+  float bar = smoothstep(.42, .3, abs(sx)) * smoothstep(.47, .4, abs(f.y - .5));
+  vec3 col = sub * lit * bar * (1.8 + uPulse * .7 * uK);
+  o = vec4(min(col + v * (.08 + .22 * uK), 1.), 1);                                         // luz de fundo vazando
+}` },
+
+{ name: 'LCD Ghost', fb: true, fs: PIX_GLSL + `
+void main(){
+  float px = uRes.x / floor(100. + uD * 170.);
+  vec2 g = gl_FragCoord.xy / px, cell = floor(g), f = g - cell;
+  float l = tone(cell, px, 3.), grid = step(.14, f.x) * step(.14, f.y);
+  vec3 cur = ink(cell, px, l) * l * (1. + uPulse * .35 * uK);
+  vec3 prev = texture(uPrev, (cell + .57) * px / uRes).rgb;                                 // cristal lento: acende e apaga aos poucos
+  float rise = .5 - .3 * uK, fall = .22 - .17 * uK;
+  vec3 v = mix(prev, cur, vec3(rise) * step(prev, cur) + vec3(fall) * step(cur, prev) * (1. - step(prev, cur)));
+  v = max(v - 1.5 / 255. * step(l, 0.), 0.);
+  o = vec4(min(v, 1.) * grid, 1);
+}` },
+
+{ name: 'LCD Segments', fs: PIX_GLSL + `
+float seg(vec2 p, vec2 a, vec2 b){ return smoothstep(.11, .075, sdSeg(p, a, b)); }
+void main(){
+  float cw = uRes.x / floor(40. + uD * 80.);
+  vec2 sz = vec2(cw, cw * 1.7), g = gl_FragCoord.xy / sz, cell = floor(g), f = g - cell;
+  vec3 c = camL((cell + .5) * sz / uRes, cellLod(cw)); float m = obj(c);
+  if (m < .1) { o = vec4(0, 0, 0, 1); return; }
+  float l = clamp(pow(luma(c) * uExp, .8) * 1.15 * (1. + uPulse * .4 * uK), 0., 1.);
+  float n = floor(clamp(l * 7.5 + (h21(cell + floor(uT * 6.)) - .5) * 2.5 * uK, 0., 7.));   // quanto mais claro, mais segmentos
+  int on = n < 1. ? 64 : n < 2. ? 6 : n < 3. ? 7 : n < 4. ? 102 : n < 5. ? 91 : n < 6. ? 109 : n < 7. ? 111 : 127;
+  vec2 p = vec2((f.x - .5) * 1.25 - (f.y - .5) * .12, (f.y - .5) * 1.7 * 1.12);             // levemente inclinado
+  float a = .3, h = .36, s = .07, lit = 0., all = 0.;
+  for (int i = 0; i < 7; i++) {
+    float d = i == 0 ? seg(p, vec2(-a + s, 2. * h), vec2(a - s, 2. * h)) : i == 1 ? seg(p, vec2(a, 2. * h - s), vec2(a, s)) : i == 2 ? seg(p, vec2(a, -s), vec2(a, -2. * h + s))
+      : i == 3 ? seg(p, vec2(-a + s, -2. * h), vec2(a - s, -2. * h)) : i == 4 ? seg(p, vec2(-a, -s), vec2(-a, -2. * h + s)) : i == 5 ? seg(p, vec2(-a, 2. * h - s), vec2(-a, s)) : seg(p, vec2(-a + s, 0), vec2(a - s, 0));
+    all = max(all, d); if ((on >> i & 1) == 1) lit = max(lit, d);
+  }
+  vec3 tint = uCamCol > .5 ? min(c * uExp * 1.5, 1.) : pal(.35 + .6 * l);
+  o = vec4(min(tint * (lit * (.45 + .55 * l) * (1. + uPulse * .5) + all * .09) * m, 1.), 1);   // segmento apagado fica como fantasma
+}` },
+
+{ name: 'Virtual Depth', fs: PIX_GLSL + `
+void main(){
+  float px = uRes.x / floor(130. + uD * 200.);
+  vec2 g = gl_FragCoord.xy / px, cell = floor(g), f = g - cell;
+  float sway = sin(uT * .8) * (3. + 8. * uK) + uPulse * uK * 6.;
+  vec3 col = vec3(0);
+  for (int i = 4; i >= 0; i--) {                                                            // cinco planos do visor, balançando em profundidade
+    float k = float(i), l = tone(cell + vec2(floor(sway * k * .5 + .5), floor(k * uK * 1.5)), px, 3.);
+    if (l > 0.) col = (uCamCol > .5 ? vec3(1, .07, .04) : pal(.95 - .16 * k)) * l * pow(.55, k);
+  }
+  o = vec4(min(col * step(.22, f.y) * (1. + uPulse * .3), 1.), 1);
+}` },
+
+{ name: 'Arcade Glow', fs: PIX_GLSL + `
+void main(){
+  vec2 q = vUv - .5; float r2 = dot(q, q);
+  vec2 uv = .5 + q * (1. + r2 * .16), in2 = step(vec2(0), uv) * step(uv, vec2(1));          // tubo levemente curvo
+  float px = uRes.x / floor(110. + uD * 150.);
+  vec2 g = uv * uRes / px, cell = floor(g), f = g - cell - .5;
+  float l = tone(cell, px, 5.), w = .2 + .22 * l;                                           // a linha engrossa onde há mais luz
+  vec3 v = ink(cell, px, l) * l * exp(-f.y * f.y / (w * w) * .9);
+  float t = mod(floor(gl_FragCoord.x * 1280. / uRes.x), 3.);
+  v *= mix(vec3(1), (t < .5 ? vec3(1.5, .6, .6) : t < 1.5 ? vec3(.6, 1.5, .6) : vec3(.6, .6, 1.5)), .35 + .4 * uK);   // máscara RGB
+  v += halo(g, px, 3.4) * (.2 + .5 * uK) * (1. + uPulse);
+  o = vec4(min(v * in2.x * in2.y * (1. - r2 * .7) * (1. + uPulse * .25), 1.), 1);
 }` },
 ];
