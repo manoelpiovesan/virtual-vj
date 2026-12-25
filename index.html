@@ -1755,6 +1755,7 @@ function undoSpot(it) {
 }
 async function undo() {
   const e = undoStack[undoStack.length - 1]; if (!e || undoing || scEdit) return;
+  if (e.batch) { undoStack.pop(); batchRestore(e); renderUndo(); return; }   // paleta ou estilo aplicado à coleção
   undoing = true;
   try {
     if (e.bank && !state.banks.includes(e.bank.b)) {
@@ -2712,49 +2713,81 @@ function sAutoButtons(el, key) {
   paint(); panelSync.push(paint);
 }
 const syncPanel = () => panelSync.forEach(f => f());
-/* ---------- botão direito numa paleta: põe ela em todos os slots da coleção, com um balão para salvar ou desfazer ---------- */
-let palPick = 0, palPending = null;
+/* ---------- botão direito numa paleta ou num estilo: põe em todos os slots da coleção, com um balão para salvar ou desfazer ----------
+   cada aplicação vira um passo do desfazer (Ctrl+Z), com o que cada cena tinha antes. O balão guarda os passos feitos desde que abriu */
+let palPick = null, palPending = null;
 const inPalMenu = (el, x, y) => { el.style.left = clamp(x - el.offsetWidth / 2, 8, innerWidth - el.offsetWidth - 8) + 'px'; el.style.top = Math.max(8, y - el.offsetHeight - 10) + 'px'; };   // acima do ponto clicado
-function palMenuOpen(i, x, y) {
-  palPick = i; const m = $('#palMenu');
+function palMenuOpen(kind, i, e) {
+  e.preventDefault();
+  palPick = { kind, i, el: e.currentTarget }; const m = $('#palMenu'), name = kind === 'palette' ? PALS[i].n : EFFECTS[i].name;
   $('#palAll').disabled = !!scEdit || !state.scenes.some(s => s);
-  $('#palAll').title = $('#palAll').disabled ? 'This collection has no saved scenes' : 'Use "' + PALS[i].n + '" in every scene of this collection';
-  m.showPopover(); inPalMenu(m, x, y);
+  $('#palAll').title = $('#palAll').disabled ? 'This collection has no saved scenes' : 'Use "' + name + '" in every scene of this collection';
+  m.showPopover(); inPalMenu(m, e.clientX, e.clientY);
 }
-function setLivePalette(ids, pick) {                           // o que está no ar (um deck ou os dois) também muda, se for da coleção
+function batchValues(kind, i) {                                // o que muda em cada cena
+  if (kind === 'palette') return { palette: i };
+  const I = isfOf(i);
+  if (!I) return { style: i, styleIsf: undefined, isfv: undefined, isfa: undefined };
+  return { style: i, styleIsf: I.id, isfv: structuredClone(state.isfVals[I.id] || isfDefaults(I.def)), isfa: structuredClone(state.isfAuto[I.id] || {}) };
+}
+const putValues = (o, v) => { for (const k in v) { if (v[k] === undefined) delete o[k]; else o[k] = structuredClone(v[k]); } };
+function setLive(pick) {                                       // o que está no ar (um deck ou os dois) também muda, se for da coleção
+  const look = v => { const o = { ...v }; if ('styleIsf' in o) o.styleIsf = o.styleIsf || ''; if ('style' in o && o.styleIsf) o.style = morphStyle(o); delete o.isfv; delete o.isfa; return o; };
+  const isf = v => { if (v.styleIsf && v.isfv) { state.isfVals[v.styleIsf] = structuredClone(v.isfv); state.isfAuto[v.styleIsf] = structuredClone(v.isfa || {}); } };
   if (state.morph) {
-    state.decks.forEach((d, side) => { const p = pick(d && d.id); if (p == null) return; d.palette = p; if (side === state.morph.side) state.palette = p; else state.morph.far.palette = p; });
-  } else if (ids.has(liveId)) state.palette = pick(liveId);
+    state.decks.forEach((d, side) => {
+      const v = d && pick(d.id); if (!v) return;
+      putValues(d, v); isf(v); Object.assign(side === state.morph.side ? state : state.morph.far, look(v)); deckPrep(side);
+    });
+  } else {
+    const v = pick(liveId); if (!v) return;
+    isf(v); Object.assign(state, look(v));
+    if ('style' in v) setStyle(state.style);
+  }
+  paintStyle();
 }
-function palApply(i) {
+function palApply(kind, i, anchor) {
   const list = state.scenes.filter(Boolean); if (!list.length) return;
-  if (palPending && palPending.bank !== state.banks[state.bank]) palDone(true);   // outra coleção: a anterior fica como está
-  if (!palPending) palPending = { bank: state.banks[state.bank], old: new Map(), live: state.palette };
-  for (const sc of list) if (!palPending.old.has(sc)) palPending.old.set(sc, { palette: sc.palette, stale: sc.stale, thumb: sceneThumbs[sc.id] });
+  const bank = state.banks[state.bank], name = kind === 'palette' ? PALS[i].n : EFFECTS[i].name, v = batchValues(kind, i);
+  if (palPending && palPending.bank !== bank) palDone(true);   // outra coleção: a anterior fica como está
+  if (!palPending) palPending = { bank, steps: [] };
+  const step = { label: (kind === 'palette' ? 'palette ' : 'style ') + name + ' on all slots', batch: list.map(sc => {
+    const old = {}; for (const k in v) old[k] = sc[k];
+    return { sc, old, stale: sc.stale, thumb: sceneThumbs[sc.id] };
+  }) };
+  palPending.steps.push(step);
+  undoStack.push(step); if (undoStack.length > UNDO_MAX) undoStack.shift(); renderUndo();
   const ids = new Set(list.map(s => s.id));
-  for (const sc of list) { sc.palette = i; sc.stale = true; }  // stale: a miniatura ainda mostra a paleta antiga (refeita no Save ou quando a cena for ao ar)
-  setLivePalette(ids, id => ids.has(id) ? i : null);
-  const live = list.find(s => s.id === liveId);
-  if (live) { delete live.stale; thumbReq = live.id; }
+  for (const sc of list) { putValues(sc, v); sc.stale = true; }  // stale: a miniatura ainda mostra o visual antigo (refeita no Save ou quando a cena for ao ar)
+  setLive(id => ids.has(id) ? v : null);
   syncPanel(); commit(); renderScenes();
-  $('#palBubbleTx').textContent = '"' + PALS[i].n + '" added to ' + list.length + (list.length > 1 ? ' slots' : ' slot') + ' of ' + palPending.bank.name;
-  const b = $('#palBubble'), r = $('#swatches').children[i].getBoundingClientRect(); b.showPopover(); inPalMenu(b, r.left + r.width / 2, r.top);
+  const live = list.find(s => s.id === liveId); if (live) rethumb([live]);   // a que está no ar já ganha a miniatura nova
+  $('#palBubbleTx').textContent = '"' + name + '" added to ' + list.length + (list.length > 1 ? ' slots' : ' slot') + ' of ' + bank.name;
+  const b = $('#palBubble'), r = anchor.getBoundingClientRect(); b.showPopover(); inPalMenu(b, r.left + r.width / 2, r.top);
+}
+function batchRestore(step) {                                  // volta um passo: cada cena ganha o que tinha, com a miniatura de antes
+  const byId = new Map();
+  for (const { sc, old, stale, thumb } of step.batch) {
+    putValues(sc, old); if (stale) sc.stale = true; else delete sc.stale;
+    if (thumb) sceneThumbs[sc.id] = thumb; else delete sceneThumbs[sc.id];
+    byId.set(sc.id, old);
+  }
+  setLive(id => byId.get(id) || null);
+  if (palPending) {
+    palPending.steps = palPending.steps.filter(s => s !== step);
+    if (!palPending.steps.length) { palPending = null; $('#palBubble').hidePopover(); }
+  }
+  saveThumbs(); syncPanel(); commit(); renderScenes();
 }
 function palDone(keep) {
   const P = palPending; if (!P) return; palPending = null; $('#palBubble').hidePopover();
-  if (!keep) {
-    const byId = new Map();
-    for (const [sc, was] of P.old) {
-      sc.palette = was.palette; if (was.stale) sc.stale = true; else delete sc.stale;
-      if (was.thumb) sceneThumbs[sc.id] = was.thumb; else delete sceneThumbs[sc.id];
-      if (thumbReq === sc.id) thumbReq = null;
-      byId.set(sc.id, was.palette);
-    }
-    setLivePalette(byId, id => byId.has(id) ? byId.get(id) : null);
-    saveThumbs(); syncPanel(); renderScenes();
+  const scenes = [...new Set(P.steps.flatMap(s => s.batch.map(x => x.sc)))];
+  if (keep) { for (const sc of scenes) sc.stale = true; commit(); rethumb(scenes); return; }   // Save: todas as miniaturas são refeitas
+  for (const step of [...P.steps].reverse()) {
+    const k = undoStack.indexOf(step); if (k >= 0) undoStack.splice(k, 1);
+    batchRestore(step);
   }
-  commit();
-  if (keep) { for (const sc of P.old.keys()) sc.stale = true; rethumb([...P.old.keys()]); }   // Save: todas as miniaturas ganham a paleta nova
+  renderUndo();
 }
 /* refaz as miniaturas de cenas fora do ar: cada uma é desenhada num motor separado, com o state trocado só durante o desenho (síncrono) */
 let rethumbQ = Promise.resolve();
@@ -2786,6 +2819,7 @@ async function rethumbRun(list) {
         if (sc.img) { const b = await idb('readonly', s => s.get(imgKey(sc))); if (b) logo = await createImageBitmap(b); }
         te.setOverlay(logo); te.prepare(style);
         for (let n = 0; n < 200 && !te.isReady(style); n++) await idle();
+        const before = JSON.stringify(sc);                     // se a cena mudar durante a espera, esta miniatura não vale mais
         const use = {};
         SCENE_KEYS.forEach(key => { if (key in sc) use[key] = sc[key]; else if (/^bg|^ovlFx|^ovlSpeed|^cutout|^chroma|^key/.test(key)) use[key] = DEF[key]; });
         Object.assign(use, { style, blackout: false });
@@ -2807,14 +2841,14 @@ async function rethumbRun(list) {
           Object.assign(state, keep); BG = keepBg; if (sc.styleIsf) state.isfVals[sc.styleIsf] = keepVals;
           frameId++; buildLut(now);
         }
-        if (sc.palette === use.palette && state.banks.some(b => b.scenes.includes(sc))) { sceneThumbs[sc.id] = url; delete sc.stale; renderScenes(); }
+        if (JSON.stringify(sc) === before && state.banks.some(b => b.scenes.includes(sc))) { sceneThumbs[sc.id] = url; delete sc.stale; renderScenes(); }
       } catch (e) { console.error(e); }                        // esta fica como estava: refeita quando for ao ar
       finally { if (bg && bg.url) { bg.vid.removeAttribute('src'); bg.vid.load(); URL.revokeObjectURL(bg.url); } if (logo) logo.close(); await idle(); }
     }
   } finally { te.destroy(); saveThumbs(); save(); }
 }
 function initPalAll() {
-  $('#palAll').onclick = () => { $('#palMenu').hidePopover(); palApply(palPick); };
+  $('#palAll').onclick = () => { $('#palMenu').hidePopover(); palApply(palPick.kind, palPick.i, palPick.el); };
   $('#palSave').onclick = () => palDone(true);
   $('#palUndo').onclick = () => palDone(false);
 }
@@ -2851,7 +2885,7 @@ function initPanel() {
     const b = document.createElement('button'); b.className = 'sw'; b.title = p.n; b.style.background = grad(p);
     b.dataset.midi = 'pal' + i; b.dataset.label = 'Palette: ' + p.n;
     b.textContent = p.cam ? 'CAM' : ''; if (p.cam) b.style.order = 1; b.onclick = () => { state.palette = i; showPal(); commit(); };
-    b.oncontextmenu = e => { e.preventDefault(); palMenuOpen(i, e.clientX, e.clientY); };
+    b.oncontextmenu = e => palMenuOpen('palette', i, e);
     $('#swatches').appendChild(b); return b;
   });
   initPalAll();
@@ -3447,6 +3481,7 @@ function makeCard(e, i) {
     b.title = e.name; b.dataset.midi = 'style' + i; b.dataset.label = 'Style: ' + e.name;
   }
   b.onclick = () => setStyle(i);
+  b.oncontextmenu = e => palMenuOpen('style', i, e);
   return b;
 }
 function renderIsfCards() {
