@@ -237,6 +237,7 @@ dialog.warp{width:min(92vw,620px);max-width:none}
 #content,.pvc{position:absolute;inset:0;overflow:hidden}
 .pvc canvas.trans,#content canvas.trans{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}   /* último quadro da cena anterior, animado na transição */
 .pvc canvas.trans[hidden],#content canvas.trans[hidden]{display:none}
+.pvc canvas.glow,#content canvas.glow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}   /* flash em glow: só soma luz */
 .slot-h .trn{display:flex;align-items:center;gap:6px;margin-right:8px}
 .slot-h .trn input{width:70px}
 .slot-h .trn output{min-width:30px}
@@ -558,6 +559,9 @@ dialog.ask{width:min(92vw,360px)}
 dialog.ask .msg{padding:16px;line-height:1.45;overflow-wrap:anywhere}
 dialog.ask .ft{gap:8px}
 dialog.settings{width:min(92vw,580px);max-width:none}
+dialog.settings[open]{display:flex;flex-direction:column;max-height:94vh}   /* muito conteúdo: só o miolo rola; título e OK ficam à vista */
+dialog.settings .set-in{overflow:auto;min-height:0}
+dialog.settings .set-in>*{flex:none}
 .set-in{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .set-in h3{margin:0;font-family:var(--px);font-size:11px;font-weight:400;color:var(--y)}
 html[data-flat] .set-in h3{font-family:var(--ui);font-size:10.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
@@ -721,3 +725,7 @@ body.remote #rmt{display:block;max-width:560px;margin:0 auto;padding:12px 14px 4
 .xf{flex:1 1 160px;min-width:90px;display:flex}
 .xf input{width:100%}
 .xf input:disabled{opacity:.35}
+/* menu do flash: abre sob o botão, sem travar o resto (a prévia continua à vista) */
+#flashPop{position:fixed;inset:52px auto auto 12px;margin:0;width:300px;padding:12px 14px;background:var(--face);color:var(--tx);border:2px solid var(--hi);box-shadow:6px 6px 0 #0009}
+#flashPop:popover-open{display:flex;flex-direction:column;gap:10px}
+#flashPop h3{margin:0;font-size:11px;color:var(--mut)}

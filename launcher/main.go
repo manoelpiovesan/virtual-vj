@@ -265,7 +265,7 @@ func findBrowser() string {
 func launch(browser, url, profile string) (*exec.Cmd, error) {
 	cmd := exec.Command(browser,
 		"--user-data-dir="+profile, "--app="+url,
-		"--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required",
+		"--auto-accept-camera-and-microphone-capture", "--autoplay-policy=no-user-gesture-required",
 		"--disable-features=CalculateNativeWinOcclusion", "--disable-renderer-backgrounding",
 		"--disable-background-timer-throttling", "--disable-background-mode",
 		"--no-first-run", "--no-default-browser-check", "--window-size=1280,820")

@@ -42,6 +42,7 @@ Here is what you get:
 | **4 kinds of background** | Webcam, abstract shapes, a video or image file, or animated text. |
 | **21 color palettes** | Matrix, Neon, Fire, Vaporwave, Cyberpunk, the real camera colors, and more. |
 | **Scene transitions** | Cut, fade, wipe, slide, zoom, glitch, blur and others, about 20 in total. |
+| **Flash** | A full white flash, or a **Glow** flash that lights up only the bright areas and keeps black black. Pick it with the button next to **Flash**, with an intensity slider. A **Glow** slider, below **Strobe**, blinks the glow in time with the music. |
 | **Two decks** (optional) | Load a scene on deck A and another on deck B, and mix them with the crossfader. Both stay alive while effects, colors and sliders blend. |
 | **Projector tools** | Fix a tilted projector with 4 corners. Show only a rectangle or circle and keep the rest black. |
 | **Logo overlay** | Put your logo on top of the visuals, or mix it into the image so it gets the effect too. |
