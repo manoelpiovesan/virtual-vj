@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get('VVJ_PORT', 8765))
 TOKEN = os.environ.get('VVJ_TOKEN') or secrets.token_urlsafe(6)   # the phone needs it; it changes on every start
 MAX_BODY = 4 * 1024 * 1024                                          # a scene list with thumbnails is a few hundred KB
-TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg'}
+TYPES = {'.mjs': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg'}
 
 
 def lan_ip():
@@ -94,7 +94,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         query = urllib.parse.parse_qs(url.query)
         if url.path in ('/', '/index.html'):
             return self.file(os.path.join(ROOT, 'index.html'))
-        if url.path in ('/css/app.css', '/js/effects.js', '/js/isf.js'):
+        if url.path in ('/css/app.css', '/js/effects.js', '/js/isf.js', '/mediapipe/vision_bundle.mjs', '/mediapipe/vision_wasm_internal.js',
+                        '/mediapipe/vision_wasm_internal.wasm', '/mediapipe/selfie_segmenter_landscape.tflite'):
             return self.file(os.path.join(ROOT, *url.path.split('/')))
         if url.path.startswith('/docs/'):
             name = os.path.basename(url.path)

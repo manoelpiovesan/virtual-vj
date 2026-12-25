@@ -240,7 +240,8 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
       <button class="theme stype" data-t="file"><b>File</b><small>A video or an image from your computer</small></button>
       <button class="theme stype" data-t="text"><b>Text</b><small>Animated typography</small></button>
     </div>
-    <div class="sc-pane" data-spanel="cam" hidden><div class="hint2">Uses the webcam selected under <b>Video &amp; performance</b>. Mirror, exposure and the other image controls apply to it.</div></div>
+    <div class="sc-pane" data-spanel="cam" hidden><div class="hint2">Uses the webcam selected under <b>Video &amp; performance</b>. Mirror, exposure and the other image controls apply to it.</div>
+      <div class="chk" title="Keeps only the people in front of the camera; everything behind them turns black. Needs a good graphics card"><label><input type="checkbox" id="cutout"> Cutout person <small id="cutInfo" class="hint2"></small></label></div></div>
     <div class="sc-pane" data-spanel="file" hidden>
       <div class="sc-file"><button id="scFileBtn">Choose file…</button><span id="scFileName" class="hint2">No file yet</span></div>
       <input type="file" id="scFile" accept="video/*,image/*" hidden>
@@ -320,7 +321,7 @@ const isRemote = !!rmtToken && !isOut;
 if (isRemote) document.body.classList.add('remote');
 
 /* ---------- estado ---------- */
-const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: true, mirror: true, strobe: false,
+const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: true, mirror: true, cutout: false, strobe: false,
   blackout: false, bypass: false, auto: false, autoSec: 20, cam: '', mic: '', gain: 1.2, bpm: 124, audioMode: 'mic', quality: 1280,
   fpsCap: 60, preview: true, corners: null, calib: false, strobeRate: 0, strobeSync: true, flashStyle: 'white', glowRate: 0, glowAmount: 1, master: 1,   // opacidade da saída inteira (global, não é da cena)
   pvH: 0, ovlOn: true, ovlMode: 'top', ovlBlend: 'normal', ovlScale: .3, ovlX: .5, ovlY: .5, ovlAlpha: 1, ovlPulse: true, ovlFx: 'none', ovlSpeed: 1,
@@ -495,6 +496,42 @@ function hookVfc() {
   video.requestVideoFrameCallback(cb);
 }
 // demo = só para as miniaturas da galeria e quando a câmera falhou de vez (sem permissão/sem câmera); nunca como espera pela imagem
+/* ---------- recorte de pessoa (webcam): o MediaPipe acha quem está na frente e o resto vira preto. Precisa de http (o .exe), não funciona em file:// ---------- */
+const cutCv = document.createElement('canvas'), cutX = cutCv.getContext('2d');
+const cutIn = document.createElement('canvas'), cutInX = cutIn.getContext('2d'); cutIn.width = 256; cutIn.height = 144;   // o modelo trabalha pequeno
+const cutGl = document.createElement('canvas'); cutGl.width = 256; cutGl.height = 144;
+let cutSeg = null, cutDraw = null, cutLoad = null, cutFailed = false, cutFrame = -1;
+const cutInfo = txt => { const e = $('#cutInfo'); if (e) e.textContent = txt; };
+function loadCut() {                                           // uma vez por janela, só quando alguma cena usa
+  return cutLoad || (cutLoad = (async () => {
+    cutInfo('loading…');
+    try {
+      const m = await import('./mediapipe/vision_bundle.mjs');
+      const seg = await m.ImageSegmenter.createFromOptions(
+        { wasmLoaderPath: './mediapipe/vision_wasm_internal.js', wasmBinaryPath: './mediapipe/vision_wasm_internal.wasm' },
+        { canvas: cutGl, baseOptions: { modelAssetPath: './mediapipe/selfie_segmenter_landscape.tflite', delegate: 'GPU' },
+          runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
+      cutDraw = new m.DrawingUtils(cutGl.getContext('webgl2')); cutSeg = seg; cutInfo('');
+    } catch (e) {
+      console.error(e); cutFailed = true;
+      const why = location.protocol === 'file:' ? 'needs VirtualVJ.exe' : 'could not start on this computer';
+      cutInfo(why); if (!isOut) setChip('chCam', 'cutout: ' + why, 'bad');
+    }
+  })());
+}
+function cutPerson(src) {
+  if (!cutSeg) { if (cutFailed) return src; loadCut(); return blank; }   // carregando: preto, para o fundo não aparecer
+  if (frameId === cutFrame) return cutCv;                      // mesmo quadro da câmera: a análise já foi feita
+  cutFrame = frameId;
+  const [w, h] = dims(src), k = Math.min(1, 1280 / w), cw = Math.round(w * k), ch = Math.round(h * k);
+  if (cutCv.width !== cw || cutCv.height !== ch) { cutCv.width = cw; cutCv.height = ch; }
+  cutInX.drawImage(src, 0, 0, 256, 144);
+  cutSeg.segmentForVideo(cutIn, performance.now(), r => cutDraw.drawConfidenceMask(r.confidenceMasks[0], [0, 0, 0, 0], [255, 255, 255, 255]));
+  cutX.globalCompositeOperation = 'copy'; cutX.drawImage(src, 0, 0, cw, ch);
+  cutX.globalCompositeOperation = 'destination-in'; cutX.drawImage(cutGl, 0, 0, cw, ch);          // fica só onde a máscara diz "pessoa"
+  cutX.globalCompositeOperation = 'destination-over'; cutX.fillStyle = '#000'; cutX.fillRect(0, 0, cw, ch);
+  return cutCv;
+}
 function getSource(t, demoOk = false) {
   if (state.source === 'shapes') { frameId++; return shp; }   // desenhado no loop por drawShapes()
   if (state.source === 'text') { frameId++; return txt; }     // desenhado no loop por drawText()
@@ -508,7 +545,7 @@ function getSource(t, demoOk = false) {
     if (demoOk) { drawDemo(t); frameId++; return demo; }
     frameId++; return blank;                                  // sem arquivo ou ainda carregando: preto
   }
-  if (camLive && video.readyState >= 2 && video.videoWidth) { if (!vfc) frameId++; return video; }
+  if (camLive && video.readyState >= 2 && video.videoWidth) { if (!vfc) frameId++; return state.cutout ? cutPerson(video) : video; }
   if (demoOk || camFailed) { drawDemo(t); frameId++; return demo; }
   frameId++; return blank;                                    // câmera ainda abrindo: preto até chegar a imagem
 }
@@ -1602,7 +1639,7 @@ function stepStyle(d) {
 /* ---------- cenas: 12 instantâneos completos do que está na tela ---------- */
 // tudo que define o "visual" (fonte, estilo, ajustes de imagem, cores, formas/texto/vídeo, logo). Fica de fora o que é do equipamento
 // (câmera/áudio/BPM/resolução), a calibração do projetor, o blackout e o strobo manual.
-const SCENE_KEYS = ['source', 'style', 'intensity', 'detail', 'exposure', 'contrast', 'threshold', 'palette', 'hue', 'drift', 'bypass',
+const SCENE_KEYS = ['source', 'style', 'intensity', 'detail', 'exposure', 'contrast', 'threshold', 'palette', 'hue', 'drift', 'bypass', 'cutout',
   'shapeSet', 'shapeCount', 'shapeSpeed', 'shapeLine', 'text', 'textMotion', 'textFont', 'textSize', 'textSpeed', 'textColor', 'textLine', 'fileName', 'bgScale', 'bgX', 'bgY',
   'ovlOn', 'ovlMode', 'ovlBlend', 'ovlScale', 'ovlX', 'ovlY', 'ovlAlpha', 'ovlPulse', 'ovlFx', 'ovlSpeed'];
 const lookSnapshot = () => {
@@ -1840,7 +1877,7 @@ async function recallScene(i, side) {                          // side: deck esc
   const tr = state.transition === 'random' ? TRANS[Math.random() * TRANS.length | 0] : state.transition, dur = state.transTime;
   if (tr !== 'cut') { freezeFrame(); send({ t: 'freeze' }); }
   curScene = i; liveId = sc.id; const run = ++recallRun;
-  SCENE_KEYS.forEach(k => { if (k in sc) state[k] = sc[k]; else if (/^bg|^ovlFx|^ovlSpeed/.test(k)) state[k] = DEF[k]; });   // cena antiga: fundo em tela cheia
+  SCENE_KEYS.forEach(k => { if (k in sc) state[k] = sc[k]; else if (/^bg|^ovlFx|^ovlSpeed|^cutout/.test(k)) state[k] = DEF[k]; });   // cena antiga: fundo em tela cheia, sem recorte
   state.sAuto = sc.sa ? { ...sc.sa } : {}; state.sBase = {}; for (const k in state.sAuto) state.sBase[k] = state[k];   // automação dos sliders do painel
   if (sc.styleIsf) {                                           // shader ISF: acha pelo id; se foi removido, cai no primeiro estilo
     const k = isfIndex(sc.styleIsf);
@@ -1891,6 +1928,7 @@ function withFar(fn) {
 const morphSameFile = () => !!BG.blob && !!BG2.blob && BG.blob.size === BG2.blob.size && BG.blob.name === BG2.blob.name;
 function morphSame() {                                         // as duas cenas só diferem em ajustes que se misturam?
   const f = state.morph.far, eq = k => (f[k] || '') === (state[k] || ''), s = state.source;
+  if (s === 'cam' && !eq('cutout')) return false;
   if (!eq('style') || !eq('styleIsf') || !eq('bypass') || !eq('source') || !PALS[f.palette]?.cam !== !PALS[state.palette]?.cam) return false;
   return s === 'shapes' ? eq('shapeSet') : s === 'text' ? ['text', 'textMotion', 'textFont', 'textLine'].every(eq) : s === 'cam' || morphSameFile();
 }
@@ -2642,7 +2680,7 @@ function initPanel() {
   ['master', 'exposure', 'contrast', 'threshold', 'bgScale', 'bgX', 'bgY', 'ovlSpeed'].forEach(k => $('#' + k).addEventListener('dblclick', () => {   // duplo clique volta ao padrão
     $('#' + k).value = state[k] = DEF[k]; $('#' + k).dispatchEvent(new Event('input'));
   }));
-  ['drift', 'mirror', 'strobe', 'auto', 'strobeSync', 'ovlOn', 'ovlPulse', 'ledOn'].forEach(k => check(k, k)); range('ledVel', 'ledVel');
+  ['drift', 'mirror', 'cutout', 'strobe', 'auto', 'strobeSync', 'ovlOn', 'ovlPulse', 'ledOn'].forEach(k => check(k, k)); range('ledVel', 'ledVel');
   const pct = v => Math.round(v * 100);
   range('glowRate', 'glowRate', strobeLabel); range('glowAmount', 'glowAmount', v => Math.round(v * 100) + '%');
   const fsBtns = [...document.querySelectorAll('#flashStyles button')], fsPaint = () => fsBtns.forEach(b => { const on = b.dataset.flash === state.flashStyle; b.classList.toggle('picked', on); b.setAttribute('aria-pressed', String(on)); });
@@ -3401,6 +3439,7 @@ async function init() {
   delete state.off;                                            // lista de estilos desligados (opção removida)
   delete state.slots;                                                                     // loop de estilos da versão anterior: substituído pelas cenas
   initBanks(); await loadThumbs(); initDecks();
+  if (!isOut && state.banks.some(b => b.scenes.some(s => s && s.cutout))) loadCut();   // alguma cena usa o recorte: já deixa pronto
   if (state.source === 'file') state.source = 'video';          // por segurança: "arquivo" é só o nome do tipo no editor de cena
   initSettings(); initPanel(); initCollapse(); initMidi(); initOverlay(); initSceneDialog(); const fontsReady = initFonts(); initProject(); initRemote(); initIsf(); setStyle(state.style);
   requestAnimationFrame(loop); startBgDriver();

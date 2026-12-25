@@ -43,6 +43,7 @@ Here is what you get:
 | **21 color palettes** | Matrix, Neon, Fire, Vaporwave, Cyberpunk, the real camera colors, and more. |
 | **Scene transitions** | Cut, fade, wipe, slide, zoom, glitch, blur and others, about 20 in total. |
 | **Flash** | A full white flash, or a **Glow** flash that lights up only the bright areas and keeps black black. Pick it with the button next to **Flash**, with an intensity slider. A **Glow** slider, below **Strobe**, blinks the glow in time with the music. |
+| **Cutout person** | In a webcam scene, keep only the people and turn the background black. Needs the Windows app and a good graphics card. |
 | **Two decks** (optional) | Load a scene on deck A and another on deck B, and mix them with the crossfader. Both stay alive while effects, colors and sliders blend. |
 | **Projector tools** | Fix a tilted projector with 4 corners. Show only a rectangle or circle and keep the rest black. |
 | **Logo overlay** | Put your logo on top of the visuals, or mix it into the image so it gets the effect too. |
@@ -279,3 +280,16 @@ If you enjoy Virtual VJ and want to help it grow, you can support it on Ko-fi:
 <a href="https://ko-fi.com/L3L61SRB88">
   <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi">
 </a>
+
+## License
+
+Virtual VJ is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE), with an extra permission for performances.
+
+- **You can** use it, study it, change it and share it for noncommercial purposes.
+- **You can** use it to make visuals at performances and events, **including paid ones**.
+- **You cannot** sell it, rent it or charge for it, modified or not.
+- Other commercial uses need the author's permission.
+
+This summary does not replace the [license text](LICENSE).
+
+Copyright (c) 2026 Manoel Rodrigues. The files in `mediapipe/` are by Google, under the Apache License 2.0.
