@@ -57,8 +57,9 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
 
     <section class="pane">
       <div class="workspace">
-        <div class="pvwrap"><div class="pv" title="Keys: 1–0, Shift+1–0 and Alt+1–0 pick a style · ← → step (full list under ?)"><div class="pvc"><canvas id="pv" width="480" height="270"></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><i class="hdl r"></i><i class="hdl b"></i><i class="hdl rb"></i></div></div>
+        <div class="pvwrap"><div class="pv" title="Keys: 1–0, Shift+1–0 and Alt+1–0 pick a style · ← → step (full list under ?)"><div class="pvc"><canvas id="pv" width="480" height="270"></canvas><canvas class="mix" hidden></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><i class="hdl r"></i><i class="hdl b"></i><i class="hdl rb"></i></div></div>
         <div class="split" role="separator" aria-orientation="horizontal" title="Drag to resize the preview · double-click to reset"></div>
+        <div class="decks" hidden><div class="deck" id="deckA" data-side="0" title="Deck A: drag a scene here to load it. Clicking a scene loads it on the deck that is most on air"><span class="dk-t"><img alt="" hidden draggable="false"><canvas width="192" height="108"></canvas></span><span class="dk-i"><i>A</i><b></b><small></small></span></div><label class="xf" title="Crossfader: the output is the mix of deck A and deck B. Both stay alive, and sliders, colors and effects blend on the way. Works great on a MIDI fader"><input type="range" id="morphK" min="0" max="1" step=".001" value="0" data-midi="morphK" data-label="Crossfader A / B" aria-label="Crossfader from deck A to deck B"><output id="morphKV" hidden></output></label><div class="deck" id="deckB" data-side="1" title="Deck B: drag a scene here to load it. Clicking a scene loads it on the deck that is most on air"><span class="dk-t"><img alt="" hidden draggable="false"><canvas width="192" height="108"></canvas></span><span class="dk-i"><i>B</i><b></b><small></small></span></div></div>
         <div class="slotbar">
           <div class="slot-h" title="Click an empty slot to add a scene (pick its background, then save) · click a scene to recall it · right-click a scene to change its color · hover a scene to edit its background, overwrite it with what is on screen or delete it · drag to reorder · ◀ ▶ and auto-switch cycle the saved scenes"><b>Scenes</b><div class="banks" id="banks" role="tablist" aria-label="Scene collections"></div></div>
           <div class="slot-h trn-row"><span class="trn" title="How one scene turns into the next. Each collection keeps its own transition">Transition <select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="black">Dip to black</option><option value="flash">White flash</option><option value="wipe">Wipe</option><option value="wipeup">Wipe up</option><option value="slide">Slide</option><option value="slideup">Slide up</option><option value="zoom">Zoom</option><option value="shrink">Shrink</option><option value="spin">Spin</option><option value="flip">Flip</option><option value="iris">Circle</option><option value="diamond">Diamond</option><option value="doors">Doors</option><option value="clock">Clock</option><option value="blinds">Blinds</option><option value="blocks">Blocks</option><option value="pixelate">Pixelate</option><option value="glitch">Glitch</option><option value="blur">Blur</option><option value="random">Random</option></select><input type="range" id="transTime" min=".15" max="2" step=".05" data-midi="transTime" data-label="Transition time" aria-label="Transition time"><output id="transTimeV"></output></span><span class="scn-nav"><button id="btnPrev" class="mini" data-midi="prev" data-label="Previous scene" aria-label="Previous scene" title="Previous scene (←)">◀</button><button id="btnNext" class="mini" data-midi="next" data-label="Next scene" aria-label="Next scene" title="Next scene (→)">▶</button></span><span class="bank-tools"><button class="mini" id="btnUndo" disabled>↶ undo</button><button class="mini" id="bankAdd" title="New collection" aria-label="New collection">+</button><button class="mini" id="bankRen" title="Rename this collection (or double-click its tab)" aria-label="Rename collection">✎</button><button class="mini" id="bankDel" title="Delete this collection" aria-label="Delete collection">✕</button><button id="btnScenesClear" class="mini" title="Delete all scenes of this collection">clear</button></span></div>
@@ -204,6 +205,9 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
       <h3>Phone remote</h3>
       <div class="sc-file"><button id="btnRemote">Connect a phone…</button><span class="hint2">Control the app from your phone over Wi-Fi</span></div>
     </div>
+    <h3>Decks</h3>
+    <div class="seg" id="deckModes"><button data-decks="1">1 deck</button><button data-decks="2">2 decks</button></div>
+    <div class="hint2">1 deck: click a scene and it plays. 2 decks: load scenes on A and B and mix them with a crossfader (uses more of the graphics card).</div>
     <h3>Mode</h3>
     <div class="seg" id="modes"><button data-mode="dark">Dark</button><button data-mode="light">Light</button><button data-mode="system" title="Follow the Windows light/dark setting">System</button></div>
     <h3>Style</h3>
@@ -293,7 +297,7 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
   <div class="ft"><button id="warpOk" class="primary">Done</button></div>
 </dialog>
 
-<div id="outwrap"><div id="stage"><div id="content"><canvas id="out"></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><div id="grid2"></div></div><div id="hint">Click here or press F for fullscreen</div></div>
+<div id="outwrap"><div id="stage"><div id="content"><canvas id="out"></canvas><canvas class="mix" hidden></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><div id="grid2"></div></div><div id="hint">Click here or press F for fullscreen</div></div>
 
 <script src="js/effects.js"></script>
 <script src="js/isf.js"></script>
@@ -321,10 +325,12 @@ const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: tr
   ledOn: true, ledVel: 127,   // luzes do controlador MIDI: ligadas e a velocity enviada (em muitos pads é a cor)
   transition: 'cut', transTime: .6,   // transição entre cenas (global, não é da cena)
   bgScale: 1, bgX: .5, bgY: .5,   // tamanho e posição do fundo de arquivo (vídeo/imagem); o resto fica preto
-  fonts: [], isf: [], isfVals: {}, styleIsf: '', isfAuto: {}, isfAutoBeats: 4, sAuto: {}, sBase: {} };   // fontes carregadas: { id, name } (o arquivo fica no IndexedDB em font_<id>)   // fundo "arquivo" (vídeo/imagem): nome mostrado e id da cena cujo arquivo está ativo (para reabrir)
+  fonts: [], isf: [], isfVals: {}, styleIsf: '', isfAuto: {}, isfAutoBeats: 4, sAuto: {}, sBase: {},
+  deckMode: 1, decks: null, morphK: 0, morph: null };   // decks: o visual de cada deck [A, B] (null enquanto o B está vazio), a posição do crossfader e o que o projetor precisa para misturar: { k, side, far, wave }
+  // fontes carregadas: { id, name } (o arquivo fica no IndexedDB em font_<id>)   // fundo "arquivo" (vídeo/imagem): nome mostrado e id da cena cujo arquivo está ativo (para reabrir)
 const FLAT = () => [[0, 0], [1, 0], [1, 1], [0, 1]];   // cantos: sup-esq, sup-dir, inf-dir, inf-esq (0..1)
 const state = { ...DEF, corners: FLAT() };
-if (!isOut) { try { Object.assign(state, JSON.parse(localStorage.getItem('visualdj') || '{}'), { blackout: false, calib: false, strobeRate: 0, master: 1 }); } catch (e) {} }
+if (!isOut) { try { Object.assign(state, JSON.parse(localStorage.getItem('visualdj') || '{}'), { blackout: false, calib: false, strobeRate: 0, master: 1, morph: null }); } catch (e) {} }
 if (!Array.isArray(state.corners) || state.corners.length !== 4) state.corners = FLAT();
 
 /* ---------- perspectiva (corner pin) ---------- */
@@ -430,8 +436,14 @@ const PALS = [
 ].map(([n, s, k]) => ({ n, s, hsl: s.map(h => rgb2hsl(...hex2rgb(h))), mono: !!k, cam: k === 'cam' }));
 
 // paleta como tabela de 256 cores; vira uma textura 256×1 na GPU
-const lut = new Uint8Array(768);
+const lut = new Uint8Array(768), lutFar = new Uint8Array(768);
 function buildLut(t) {
+  lutOf(lut, t);
+  const M = state.morph; if (!M || M.k <= 0 || M.k >= 1) return;
+  withFar(() => lutOf(lutFar, t));                             // morph: as duas paletas misturadas
+  const f = M.side ? 1 - M.k : M.k; for (let i = 0; i < 768; i++) lut[i] = lut[i] * (1 - f) + lutFar[i] * f;
+}
+function lutOf(lut, t) {
   const p = PALS[state.palette] || PALS[0];
   const sh = p.mono ? 0 : (state.hue + (state.drift ? t * 18 : 0)) / 360;
   const st = p.hsl.map(([h, s, l]) => hsl2rgb((((h + sh) % 1) + 1) % 1, s, l)), n = st.length - 1;
@@ -444,9 +456,14 @@ function buildLut(t) {
 /* ---------- fonte de vídeo (webcam ou demo) ---------- */
 const video = document.createElement('video'); video.muted = true; video.playsInline = true;
 // fonte "Video file": um clipe importado que roda em loop e passa pelos efeitos como a câmera
-const fvid = document.createElement('video'); fvid.muted = true; fvid.loop = true; fvid.playsInline = true;
-let fvidReady = false, fvidUrl = '', bgBlob = null;
-fvid.addEventListener('loadeddata', () => { fvidReady = fvid.videoWidth > 0; });
+// BG é o arquivo da cena no ar; BG2, o do outro deck (os dois tocam ao mesmo tempo)
+function mkBg() {
+  const m = { vid: document.createElement('video'), img: document.createElement('canvas'), ready: false, imgOk: false, url: '', blob: null, run: 0 }, v = m.vid;
+  v.muted = v.loop = v.playsInline = true; m.img.width = 960; m.img.height = 540;   // img: a imagem de fundo ampliada para preencher o quadro (cover)
+  v.addEventListener('loadeddata', () => { m.ready = v.videoWidth > 0; });
+  return m;
+}
+let BG = mkBg(), BG2 = mkBg();
 const demo = document.createElement('canvas'); demo.width = 640; demo.height = 360;
 const dctx = demo.getContext('2d');
 function drawDemo(t) {
@@ -473,13 +490,13 @@ function hookVfc() {
 function getSource(t, demoOk = false) {
   if (state.source === 'shapes') { frameId++; return shp; }   // desenhado no loop por drawShapes()
   if (state.source === 'text') { frameId++; return txt; }     // desenhado no loop por drawText()
-  if (state.source === 'image') {                              // imagem de fundo: já foi desenhada em imgc (cover) ao escolher o arquivo
-    frameId++; if (imgReady) return imgc;
+  if (state.source === 'image') {                              // imagem de fundo: já foi desenhada em BG.img (cover) ao escolher o arquivo
+    frameId++; if (BG.imgOk) return BG.img;
     if (demoOk) { drawDemo(t); return demo; }
     return blank;
   }
   if (state.source === 'video') {
-    if (fvidReady && fvid.readyState >= 2 && fvid.videoWidth) { frameId++; return fvid; }
+    if (BG.ready && BG.vid.readyState >= 2 && BG.vid.videoWidth) { frameId++; return BG.vid; }
     if (demoOk) { drawDemo(t); frameId++; return demo; }
     frameId++; return blank;                                  // sem arquivo ou ainda carregando: preto
   }
@@ -742,7 +759,7 @@ function drawText(dt, a) {
   }
 }
 function stopCam() { camToken++; if (camStream) camStream.getTracks().forEach(t => t.stop()); camStream = null; camLive = false; camFailed = false; }
-function dims(s) { return s === video ? [video.videoWidth, video.videoHeight] : s === fvid ? [fvid.videoWidth, fvid.videoHeight] : [s.width, s.height]; }
+function dims(s) { return s === video ? [video.videoWidth, video.videoHeight] : s.videoWidth ? [s.videoWidth, s.videoHeight] : [s.width, s.height]; }
 
 let camStream = null, camToken = 0;
 async function startCam(id) {
@@ -859,7 +876,7 @@ function createEngine(canvas, wrap, opt = {}) {
   const ovlTex = tex(false); let ovlW = 0, ovlH = 0;   // imagem sobreposta (modo "junto da câmera")
   gl.texImage2D(T2, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
 
-  let W = 0, H = 0, camA, camB, fbA, fbB, style = -1, flash = 0, flashT = 0, fade = 0, lastBeat = -1, beatT = -99, fxCur = { x: 0, y: 0, r: 0, sx: 1, sy: 1, a: 1 }, seed = 0, flow = 0, lastFrame = -1, sliceN = 0;
+  let W = 0, H = 0, camA, camB, fbA, fbB, style = -1, flash = 0, flashT = 0, fade = 0, lastBeat = -1, beatT = -99, layBeat = -1, layBeatT = -99, fxCur = { x: 0, y: 0, r: 0, sx: 1, sy: 1, a: 1 }, seed = 0, flow = 0, lastFrame = -1, sliceN = 0;
   const slices = new Float32Array(24);
   function alloc(w, h) {
     canvas.width = W = w; canvas.height = H = h;
@@ -871,7 +888,7 @@ function createEngine(canvas, wrap, opt = {}) {
   }
   alloc(canvas.width, canvas.height);
 
-  function setStyle(i) {
+  function setStyle(i, quiet) {                                  // quiet: sem o breve escurecer da troca de estilo
     if (!EFFECTS[i]) i = 0;                                      // ex.: um shader ISF que ainda não chegou ou que foi removido
     if (i === style) return; style = i;
     const E = EFFECTS[i];
@@ -880,7 +897,7 @@ function createEngine(canvas, wrap, opt = {}) {
       try { prog('isf:' + E.isf.id, E.isf.glsl); } catch (e) { E.isf.error = String(e.message || e); }
     } else prog(i, HEAD + E.fs);
     clearFbo(fbA); clearFbo(fbB); gl.bindFramebuffer(FB, null);
-    fade = 1;
+    if (!quiet) fade = 1;
   }
   const bind = (unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(T2, t); };
 
@@ -1012,7 +1029,9 @@ function createEngine(canvas, wrap, opt = {}) {
   }
 
   // flash / fade / blackout e imagem "por cima" = camadas HTML (custo zero na GPU); roda com ou sem efeito
-  function drawLayers(dt, aud) {
+  function drawLayers(dt, aud, t) {
+    if (aud.beatId !== layBeat) { if (layBeat >= 0) { layBeatT = t; if (state.strobe) { flash = 1; flashT = FLASH_S; } } layBeat = aud.beatId; }   // Flash on beat: igual ao botão Flash
+    fxCur = ovlAnim(t, t - layBeatT, aud);
     if (ovEl) {
       const on = state.ovlOn && !!ovlURL && state.ovlMode === 'top';
       ovEl.style.display = on ? 'block' : 'none';
@@ -1070,7 +1089,8 @@ function createEngine(canvas, wrap, opt = {}) {
       else gl.texImage2D(T2, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
       lastFrame = -1;
     },
-    render(src, t, dt, aud = audio) {
+    layers: drawLayers,                                          // só as camadas (flash, logo, escurecer): no morph elas são da saída, não de uma das cenas
+    render(src, t, dt, aud = audio, bare = false) {
       if (style < 0) setStyle(state.style);
       fxCur = ovlAnim(t, t - beatT, aud);
       gl.bindVertexArray(tri);
@@ -1090,7 +1110,6 @@ function createEngine(canvas, wrap, opt = {}) {
         const first = lastBeat < 0; lastBeat = aud.beatId;
         if (!first) {
           beatT = t; seed = Math.random() * 100;
-          if (state.strobe) { flash = 1; flashT = FLASH_S; }                  // igual ao botão Flash
           if (Math.random() < .35 + state.intensity * .6) {
             sliceN = 6; const n = 3 + Math.random() * 4 | 0;
             for (let i = 0; i < 6; i++) slices.set(i < n ? [Math.random(), .02 + Math.random() * .1, (Math.random() - .5) * (.05 + state.intensity * .2), 1] : [0, 0, 0, 0], i * 4);
@@ -1104,12 +1123,12 @@ function createEngine(canvas, wrap, opt = {}) {
       const raw = () => {
         camPass(src); bind(5, vidTex); gl.bindFramebuffer(FB, null); gl.viewport(0, 0, W, H);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-        drawLayers(dt, aud);
+        if (!bare) drawLayers(dt, aud, t);
       };
       if (state.bypass) return raw();
       // 3) efeito
       const E = EFFECTS[style];
-      if (E.isf) { if (renderIsf(E, t, dt, aud)) drawLayers(dt, aud); else raw(); return; }   // ISF que não compila: mostra a imagem sem efeito
+      if (E.isf) { if (renderIsf(E, t, dt, aud)) { if (!bare) drawLayers(dt, aud, t); } else raw(); return; }   // ISF que não compila: mostra a imagem sem efeito
       const P = prog(style, HEAD + E.fs);
       gl.bindFramebuffer(FB, E.fb ? fbB.f : null); gl.viewport(0, 0, W, H);
       gl.useProgram(P.p);
@@ -1133,7 +1152,7 @@ function createEngine(canvas, wrap, opt = {}) {
         [fbA, fbB] = [fbB, fbA];
       }
 
-      drawLayers(dt, aud);
+      if (!bare) drawLayers(dt, aud, t);
     },
   };
 }
@@ -1238,7 +1257,7 @@ async function setOverlay(blob, { persist = true } = {}) {
   if (ovlURL) URL.revokeObjectURL(ovlURL);
   ovlBlob = blob; ovlURL = url; ovlImg = img;
   document.querySelectorAll('img.ovl').forEach(el => { if (url) el.src = url; else el.removeAttribute('src'); });
-  [pvEng, outEng].forEach(e => e && e.setOverlay(img));
+  [pvEng, outEng, mixEng].forEach(e => e && e.setOverlay(img));
   if (!isOut) {
     const th = $('#ovlThumb'); if (url) th.src = url; else th.removeAttribute('src');
     th.parentNode.classList.toggle('has', !!url);
@@ -1248,23 +1267,22 @@ async function setOverlay(blob, { persist = true } = {}) {
   return true;
 }
 // toca um arquivo (vídeo ou imagem) como fundo e espelha para o projetor; o arquivo de cada cena fica guardado com a própria cena
-const imgc = document.createElement('canvas'); imgc.width = 960; imgc.height = 540;   // imagem de fundo, ampliada para preencher o quadro (cover)
-let imgReady = false;
-async function setBgFile(blob) {
+const setBgFile = blob => loadBg(BG, blob);
+async function loadBg(m, blob) {
   if (blob && !/^(video|image)\//.test(blob.type)) return false;
-  if (fvidUrl) { URL.revokeObjectURL(fvidUrl); fvidUrl = ''; }
-  fvidReady = false; imgReady = false; bgBlob = blob || null;
-  if (blob && /^video\//.test(blob.type)) { fvidUrl = URL.createObjectURL(blob); fvid.src = fvidUrl; fvid.loop = true; fvid.muted = true; try { await fvid.play(); } catch (e) {} }
-  else { fvid.removeAttribute('src'); fvid.load(); }
+  const run = ++m.run, v = m.vid;
+  if (m.url) { URL.revokeObjectURL(m.url); m.url = ''; }
+  m.ready = m.imgOk = false; m.blob = blob || null;
+  if (!isOut) send({ t: m === BG2 ? 'bg2file' : 'bgfile', blob });
+  if (blob && /^video\//.test(blob.type)) { m.url = URL.createObjectURL(blob); v.src = m.url; try { await v.play(); } catch (e) {} }
+  else { v.removeAttribute('src'); v.load(); }
   if (blob && /^image\//.test(blob.type)) {
     try {
-      const bm = await createImageBitmap(blob), c = imgc.getContext('2d'), k = Math.max(imgc.width / bm.width, imgc.height / bm.height);
-      c.fillStyle = '#000'; c.fillRect(0, 0, imgc.width, imgc.height);
-      c.drawImage(bm, (imgc.width - bm.width * k) / 2, (imgc.height - bm.height * k) / 2, bm.width * k, bm.height * k);
-      if (bm.close) bm.close(); imgReady = true;
+      const bm = await createImageBitmap(blob), W = m.img.width, H = m.img.height, c = m.img.getContext('2d'), k = Math.max(W / bm.width, H / bm.height);
+      if (run === m.run) { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.drawImage(bm, (W - bm.width * k) / 2, (H - bm.height * k) / 2, bm.width * k, bm.height * k); m.imgOk = true; }
+      if (bm.close) bm.close();
     } catch (e) {}
   }
-  if (!isOut) send({ t: 'bgfile', blob });
   return !!blob;
 }
 /* ---------- fontes carregadas pelo usuário para o fundo de texto (guardadas no IndexedDB, enviadas ao projetor) ---------- */
@@ -1334,16 +1352,16 @@ async function sceneBlob(sc) {
   try { const b = await idb('readonly', s => s.get(fileKey(sc.id))); if (b) fileCache[sc.id] = b; return b || null; } catch (e) { return null; }
 }
 let scEdit = null;                                            // { slot, mode, prev, prevBlob, prevScene, saved, type } enquanto o diálogo está aberto
-const canSaveScene = () => !!scEdit && !!scEdit.type && (scEdit.type !== 'file' || (!!bgBlob && (state.source === 'video' || state.source === 'image')));
+const canSaveScene = () => !!scEdit && !!scEdit.type && (scEdit.type !== 'file' || (!!BG.blob && (state.source === 'video' || state.source === 'image')));
 function showScenePane(t) {
   scEdit.type = t || null;
   document.querySelectorAll('#scTypes .stype').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('picked', on); b.setAttribute('aria-pressed', String(on)); });
   document.querySelectorAll('#sceneDlg .sc-pane').forEach(p => { p.hidden = p.dataset.spanel !== t; });
-  $('#scFileName').textContent = bgBlob && (state.source === 'video' || state.source === 'image') ? state.fileName : 'No file yet';
+  $('#scFileName').textContent = BG.blob && (state.source === 'video' || state.source === 'image') ? state.fileName : 'No file yet';
   $('#scSave').disabled = !canSaveScene();
 }
 function openSceneDialog(slot, mode) {                         // 'new' (slot vazio) ou 'edit' (a cena já foi recarregada)
-  scEdit = { slot, mode, prev: lookSnapshot(), prevBlob: bgBlob, prevScene: curScene, saved: false, type: null };
+  scEdit = { slot, mode, prev: lookSnapshot(), deck: state.morph && structuredClone(deckNear()), prevBlob: BG.blob, prevScene: curScene, saved: false, type: null };
   $('#scTitle').textContent = (mode === 'edit' ? 'Edit scene ' : 'New scene ') + (slot + 1);
   showScenePane(mode === 'edit' ? typeOf(state.source) : null);
   $('#scName').value = state.scenes[slot]?.name || '';
@@ -1400,6 +1418,7 @@ function initSceneDialog() {
   dlg.addEventListener('close', () => {                         // fechar sem salvar desfaz o que foi mexido ao vivo
     const e = scEdit; scEdit = null; if (!e || e.saved) return;
     if (e.mode === 'edit') { recallScene(e.slot); return; }
+    if (state.morph && e.deck) { deckPut(state.morph.side, e.deck, e.prevBlob); return; }
     Object.assign(state, e.prev); syncPanel(); applySource(); setBgFile(e.prevBlob); curScene = e.prevScene; setStyle(state.style); renderScenes();
   });
   (async () => {
@@ -1415,7 +1434,7 @@ function initSceneDialog() {
       if (changed) { save(); renderScenes(); }
     } catch (e) {}
     try {                                                         // ao reabrir: devolve o arquivo da cena que estava ativa
-      if ((state.source === 'video' || state.source === 'image') && state.fileScene) {
+      if (!state.morph && (state.source === 'video' || state.source === 'image') && state.fileScene) {   // com os dois decks, o initDecks já carregou
         const b = await sceneBlob({ id: state.fileScene, fileName: state.fileName || 'x' });
         if (b) { await setBgFile(b); applySource(); }
       }
@@ -1425,22 +1444,25 @@ function initSceneDialog() {
 function initOverlay() {
   const file = $('#ovlFile');
   $('#btnOvlLoad').onclick = () => file.click();
-  file.onchange = () => { if (file.files[0]) setOverlay(file.files[0]).then(ok => { if (ok && !state.ovlOn) $('#ovlOn').click(); }); file.value = ''; };
+  file.onchange = () => { const f = file.files[0]; if (f) setOverlay(f).then(ok => { if (!ok) return; if (state.morph) deckImg.set(deckNear(), f); if (!state.ovlOn) $('#ovlOn').click(); }); file.value = ''; };
   $('#btnOvlDel').onclick = () => setOverlay(null);
-  // arrastar e soltar um arquivo de imagem em qualquer lugar do painel
-  addEventListener('dragover', e => { if ([...e.dataTransfer.items].some(i => i.kind === 'file')) { e.preventDefault(); document.body.classList.add('dropping'); } });
+  // arquivos soltos na janela: vídeo, projeto ou shader. O logo só entra pelo botão Load…
+  addEventListener('dragover', e => {
+    const files = slotDrag ? [] : [...e.dataTransfer.items].filter(i => i.kind === 'file'); if (!files.length) return;
+    e.preventDefault();                                        // sem isto o navegador abriria o arquivo no lugar do app
+    if (files.every(i => /^image\//.test(i.type))) e.dataTransfer.dropEffect = 'none'; else document.body.classList.add('dropping');
+  });
   addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
   addEventListener('drop', e => {
     e.preventDefault(); document.body.classList.remove('dropping');
+    if (slotDrag) return;
     const files = [...e.dataTransfer.files];
     const proj = files.find(x => /\.vvj$/i.test(x.name));
     if (proj) { openProject(proj); return; }                     // projeto solto na janela = abrir o projeto
     const isf = files.filter(x => /\.(fs|isf|frag|zip)$/i.test(x.name));
     if (isf.length) { isfImportFiles(isf); return; }             // shaders ISF (ou um .zip com eles) soltos na janela = importar
-    const img = files.find(x => /^image\//.test(x.type));
-    if (img) setOverlay(img).then(ok => { if (ok && !state.ovlOn) $('#ovlOn').click(); });
     const vid = files.find(x => /^video\//.test(x.type));
-    if (vid) sceneFromFile(vid);                                // vídeo solto na janela = cena nova (imagem solta continua sendo o logo)
+    if (vid) sceneFromFile(vid);                                // vídeo solto na janela = cena nova
   });
   idb('readonly', s => s.get('overlay')).then(b => b && setOverlay(b, { persist: false })).catch(() => {});
 }
@@ -1450,7 +1472,7 @@ let outEng, pvEng, outWin = null, lastAudioMsg = 0, lastAuto = 0, fpsN = 0, fpsT
 
 function send(m) { if (outWin && !outWin.closed) { try { outWin.postMessage(m, '*'); } catch (e) {} } }
 const pushState = () => send({ t: 'state', s: state });
-function save() { try { localStorage.setItem('visualdj', JSON.stringify(state)); saveFailed('state', false); } catch (e) { saveFailed('state', true); } }
+function save() { if (state.morph) morphCapture(); try { localStorage.setItem('visualdj', JSON.stringify(state)); saveFailed('state', false); } catch (e) { saveFailed('state', true); } }
 // aviso fixo na barra de status enquanto algo não couber no armazenamento (sem alert: ele congelaria o projetor)
 const saveFails = new Set();
 function saveFailed(what, bad) {
@@ -1476,21 +1498,22 @@ function loop(now) {
   buildLut(t);
   if (isOut) {
     if (now - lastAudioMsg > 1500) { audio.pulse *= Math.exp(-dt * 5); clockAudio(dt); }
-    if (state.source === 'shapes') drawShapes(dt, audio); else if (state.source === 'text') drawText(dt, audio);
+    if (!state.morph) drawSource(dt);
     sAutoTick();
-    outEng.render(getSource(t), t, dt);
+    drawFrame(t, dt);
     fpsN++;
     if (now - fpsT > 1000) { if (window.opener) window.opener.postMessage({ t: 'fps', fps: fpsN }, '*'); fpsN = 0; fpsT = now; }
   } else {
+    if (morphWant != null) morphApply();
     driveAudio(dt, now); remoteTick(now);
     sAutoTick(); for (let k = 0; k < isfTick.length; k++) isfTick[k]();
-    if (state.source === 'shapes') drawShapes(dt, audio); else if (state.source === 'text') drawText(dt, audio);
+    if (!state.morph) drawSource(dt);
     // a prévia roda a meia taxa: é só para conferir
     if (pvEng && (thumbReq || (state.preview && (pvTick++ & 1) === 0))) {
-      pvEng.render(getSource(t), t, dt * 2);
+      drawFrame(t, dt * 2); deckShots(now);
       if (thumbReq) {                                             // miniatura da cena recém-salva: copia a prévia logo após desenhar
         const cv = document.createElement('canvas'); cv.width = 320; cv.height = 180;
-        try { cv.getContext('2d').drawImage($('#pv'), 0, 0, 320, 180); sceneThumbs[thumbReq] = cv.toDataURL('image/jpeg', .65); saveThumbs(); } catch (e) {}
+        try { snapTo(cv.getContext('2d'), 320, 180, true); sceneThumbs[thumbReq] = cv.toDataURL('image/jpeg', .65); saveThumbs(); } catch (e) {}
         thumbReq = null; renderScenes();
       }
     }
@@ -1526,10 +1549,10 @@ function setStyle(i) {
   const I = isfOf(i);
   state.styleIsf = I ? I.id : '';                              // shader ISF: a cena guarda o id, porque a posição na lista pode mudar
   if (I && !state.isfVals[I.id]) state.isfVals[I.id] = isfDefaults(I.def);
-  if (pvEng) pvEng.setStyle(i);
-  document.querySelectorAll('.card').forEach((el, k) => el.classList.toggle('sel', k === i));
-  renderIsfBox(); commit();
+  if (pvEng && !state.morph) pvEng.setStyle(i);                // com os dois decks, o drawFrame escolhe o estilo de cada motor
+  paintStyle(); commit();
 }
+function paintStyle() { document.querySelectorAll('.card').forEach((el, k) => el.classList.toggle('sel', k === state.style)); renderIsfBox(); }
 // próxima/anterior (◀ ▶ ao lado das cenas, setas do teclado, troca automática): percorre as cenas salvas, em ordem.
 // Sem nenhuma cena salva, percorre os estilos, para o app e a troca automática continuarem fazendo algo.
 function stepStyle(d) {
@@ -1549,6 +1572,7 @@ const SCENE_KEYS = ['source', 'style', 'intensity', 'detail', 'exposure', 'contr
   'shapeSet', 'shapeCount', 'shapeSpeed', 'shapeLine', 'text', 'textMotion', 'textFont', 'textSize', 'textSpeed', 'textColor', 'textLine', 'fileName', 'bgScale', 'bgX', 'bgY',
   'ovlOn', 'ovlMode', 'ovlBlend', 'ovlScale', 'ovlX', 'ovlY', 'ovlAlpha', 'ovlPulse', 'ovlFx', 'ovlSpeed'];
 const lookSnapshot = () => {
+  if (state.morph) { morphCapture(); const n = deckNear(), o = {}; [...SCENE_KEYS, 'sa', 'styleIsf', 'isfv', 'isfa'].forEach(k => { if (n[k] != null && (k !== 'styleIsf' || n[k])) o[k] = n[k]; }); return structuredClone(o); }   // o visual do deck no ar, sem a mistura
   const o = {}; SCENE_KEYS.forEach(k => o[k] = (state.sAuto && state.sAuto[k] && k in state.sBase) ? state.sBase[k] : state[k]);
   if (state.sAuto && Object.keys(state.sAuto).length) o.sa = { ...state.sAuto };
   if (state.styleIsf) { o.styleIsf = state.styleIsf; o.isfv = JSON.parse(JSON.stringify(state.isfVals[state.styleIsf] || {})); o.isfa = JSON.parse(JSON.stringify(state.isfAuto[state.styleIsf] || {})); }   // shader ISF: o id e os valores dos controles
@@ -1653,13 +1677,14 @@ async function saveScene(i, name, color) {                           // sem name
   sc.id = old ? old.id : 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   sc.name = name ?? old?.name ?? '';
   sc.color = color ?? old?.color ?? '';
-  const logo = ovlBlob, bg = bgBlob, prev = old ? await stashScene(list, i) : null;   // guarda a versão anterior para o desfazer
+  const logo = ovlBlob, bg = BG.blob, prev = old ? await stashScene(list, i) : null;   // guarda a versão anterior para o desfazer
   sc.img = !!(logo && sc.ovlOn);                       // a imagem (logo) só entra na cena se estiver aparecendo
   try { await idb('readwrite', s => sc.img ? s.put(logo, imgKey(sc)) : s.delete(imgKey(sc))); } catch (e) {}
   const isFile = (sc.source === 'video' || sc.source === 'image') && !!bg;   // o arquivo de fundo também é da cena
   if (!isFile) sc.fileName = '';
   try { await idb('readwrite', s => isFile ? s.put(bg, fileKey(sc.id)) : s.delete(fileKey(sc.id))); } catch (e) {}
   if (isFile) { fileCache[sc.id] = bg; state.fileScene = sc.id; } else delete fileCache[sc.id];
+  if (state.morph) Object.assign(deckNear(), { id: sc.id, name: sc.name, img: sc.img, file: sc.id, fileName: sc.fileName });
   list[i] = sc; liveId = sc.id; if (list === state.scenes) curScene = i; save();
   if (prev) pushUndo('overwrite scene ' + (i + 1), [prev]);
   if (pvEng) thumbReq = sc.id;                               // a miniatura é tirada do próximo quadro (desenhado mesmo com a prévia desligada)
@@ -1707,9 +1732,9 @@ function freezeFrame() {
   if (!eng || !c) return;
   transRun++; c.getAnimations().forEach(a => a.cancel());
   const t = performance.now() / 1000;
-  eng.render(getSource(t), t, 0);                             // redesenha e copia na mesma tarefa: o WebGL não guarda o quadro
+  drawFrame(t, 0);                             // redesenha e copia na mesma tarefa: o WebGL não guarda o quadro
   c.width = gl.width; c.height = gl.height;
-  const x = c.getContext('2d'); x.drawImage(gl, 0, 0);
+  const x = c.getContext('2d'); snapTo(x, c.width, c.height);
   if (state.ovlOn && ovlImg && state.ovlMode === 'top') {      // logo por cima também sai junto com a cena antiga
     const w = state.ovlScale * c.width, hh = w * (ovlImg.naturalHeight || 1) / (ovlImg.naturalWidth || 1);
     const f = eng.fx;
@@ -1720,7 +1745,7 @@ function freezeFrame() {
   }
   c.hidden = false;
 }
-const sourceReady = () => state.source === 'video' ? fvidReady : state.source === 'image' ? imgReady : state.source === 'cam' ? (camFailed || (camLive && video.videoWidth > 0)) : true;
+const sourceReady = () => state.source === 'video' ? BG.ready : state.source === 'image' ? BG.imgOk : state.source === 'cam' ? (camFailed || (camLive && video.videoWidth > 0)) : true;
 function playTransition(type, secs) {
   const c = $(isOut ? '#out' : '#pv').parentNode.querySelector('canvas.trans'), run = transRun, t0 = performance.now();
   if (!c || c.hidden) return;
@@ -1774,8 +1799,10 @@ function playTransition(type, secs) {
   };
   setTimeout(go, 50);                                          // um instante para o novo estado ser desenhado
 }
-async function recallScene(i) {
+async function recallScene(i, side) {                          // side: deck escolhido (0 = A, 1 = B); sem ele, vai para o que está mais no ar
   const sc = state.scenes[i]; if (!sc) return;
+  if (state.morph || side === 1) return deckPut(side ?? state.morph.side, { ...structuredClone(sc), file: sc.id });
+  const bg = BG;
   const tr = state.transition === 'random' ? TRANS[Math.random() * TRANS.length | 0] : state.transition, dur = state.transTime;
   if (tr !== 'cut') { freezeFrame(); send({ t: 'freeze' }); }
   curScene = i; liveId = sc.id; const run = ++recallRun;
@@ -1791,9 +1818,283 @@ async function recallScene(i) {
   setStyle(state.style); renderScenes();
   if (sc.source === 'video' || sc.source === 'image') {          // o arquivo de fundo da cena (vem do cache, ou do disco na primeira vez)
     const b = await sceneBlob(sc);
-    if (run === recallRun) { await setBgFile(b); if (b) { state.fileScene = sc.id; save(); } }
+    if (run === recallRun) { await loadBg(bg, b); if (b) { state.fileScene = sc.id; save(); } }
   }
   if (tr !== 'cut' && run === recallRun) { send({ t: 'transgo', type: tr, dur }); playTransition(tr, dur); }
+}
+/* ---------- decks A e B e o crossfader ----------
+   Cada deck guarda uma cópia da cena carregada mais o que você mexer ao vivo; a saída é a mistura dos dois. Com o B vazio, o state é o deck A e nada disto roda.
+   As duas cenas ficam vivas: A é desenhada no canvas de sempre e B num segundo motor, no canvas .mix por cima, com a opacidade do fader.
+   Os ajustes numéricos e as paletas são misturados e valem para as duas. O state é sempre o da cena mais perto do fader (side: 0 = A, 1 = B),
+   para o painel, o "salvar cena" e os controles continuarem funcionando; o que só a outra cena usa (estilo, fundo, texto…) fica em state.morph.far.
+   Quando A e B têm o mesmo estilo e o mesmo fundo, um motor só basta: é uma mistura pura de ajustes. */
+let mixEng = null, morphWant = null, morphSaveT = 0, slotDrag = false;   // morphWant: posição pedida, aplicada uma vez por quadro
+let mixed = null;                                              // o que o morphMix escreveu no state: o que estiver diferente foi você que mexeu
+const deckImg = new WeakMap();                                 // logo (blob) de cada deck
+const deckNear = () => state.decks[state.morph.side], deckId = side => state.morph ? state.decks[side].id : side ? null : liveId;
+const slotDragEnd = () => { slotDrag = false; document.body.classList.remove('slotdrag'); };
+const MORPH_USES = { '': () => true, shapes: s => s.source === 'shapes', text: s => s.source === 'text', file: s => s.source === 'video' || s.source === 'image', ovl: s => !!s.ovlOn };
+const MORPH_NUM = { '': ['intensity', 'detail', 'exposure', 'contrast', 'threshold', 'hue'], shapes: ['shapeCount', 'shapeSpeed', 'shapeLine'],
+  text: ['textSize', 'textSpeed'], file: ['bgScale', 'bgX', 'bgY'], ovl: ['ovlScale', 'ovlX', 'ovlY', 'ovlAlpha', 'ovlSpeed'] };
+const MORPH_DISC = [...SCENE_KEYS.filter(k => !Object.values(MORPH_NUM).flat().includes(k)), 'styleIsf'];
+const mixCanvas = () => $(isOut ? '#out' : '#pv').parentNode.querySelector('canvas.mix');
+const drawSource = dt => { if (state.source === 'shapes') drawShapes(dt, audio); else if (state.source === 'text') drawText(dt, audio); };
+function morphLerp(key, a, b, k) {
+  if (key !== 'hue') return a + (b - a) * k;
+  return ((a + (((b - a) % 360 + 540) % 360 - 180) * k) % 360 + 360) % 360;   // matiz: pelo lado mais curto do círculo
+}
+function mixEngine() {
+  if (!mixEng) { mixEng = createEngine(mixCanvas(), null); if (mixEng && ovlImg) mixEng.setOverlay(ovlImg); }
+  return mixEng;
+}
+// roda fn com o state (e o arquivo de fundo) da outra cena; tudo síncrono, volta ao normal em seguida
+function withFar(fn) {
+  const far = state.morph.far, keep = {};
+  for (const k in far) { keep[k] = state[k]; state[k] = far[k]; }
+  [BG, BG2] = [BG2, BG];
+  try { return fn(); } finally { [BG, BG2] = [BG2, BG]; Object.assign(state, keep); }
+}
+const morphSameFile = () => !!BG.blob && !!BG2.blob && BG.blob.size === BG2.blob.size && BG.blob.name === BG2.blob.name;
+function morphSame() {                                         // as duas cenas só diferem em ajustes que se misturam?
+  const f = state.morph.far, eq = k => (f[k] || '') === (state[k] || ''), s = state.source;
+  if (!eq('style') || !eq('styleIsf') || !eq('bypass') || !eq('source') || !PALS[f.palette]?.cam !== !PALS[state.palette]?.cam) return false;
+  return s === 'shapes' ? eq('shapeSet') : s === 'text' ? ['text', 'textMotion', 'textFont', 'textLine'].every(eq) : s === 'cam' || morphSameFile();
+}
+function morphSwapBg() { if (!(state.source === state.morph.far.source && morphSameFile())) [BG, BG2] = [BG2, BG]; }   // mesmo arquivo: segue no que já está tocando, sem pulo
+// desenha um quadro da saída (ou da prévia)
+function drawFrame(t, dt) {
+  const eng = isOut ? outEng : pvEng, mc = mixCanvas(), M = state.morph;
+  if (!M) { mc.hidden = true; eng.render(getSource(t), t, dt); return; }
+  const same = morphSame() || !mixEngine(), both = state.source === M.far.source;
+  const one = (e, d) => { e.setStyle(state.style, true); drawSource(d); e.render(getSource(t), t, dt, audio, true); };
+  if (same) one(eng, dt);
+  else {
+    const g = $(isOut ? '#out' : '#pv'); mixEng.resize(g.width, g.height);
+    [1 - M.k, M.k].forEach((share, side) => {
+      if (share <= 0) return;                                  // no fim do curso só uma cena é desenhada
+      const e = side ? mixEng : eng;
+      if (side === M.side) one(e, dt); else withFar(() => one(e, both ? 0 : dt));   // mesmo tipo de fundo: a animação já andou neste quadro
+    });
+  }
+  mc.hidden = same || M.k <= 0; mc.style.opacity = M.k;
+  eng.layers(dt, audio, t);
+}
+function snapTo(x, w, h, near) {                               // copia o que está na tela (near: só o deck mais no ar); só vale na mesma tarefa do drawFrame
+  const mc = mixCanvas();
+  if (near && !mc.hidden && state.morph.side) { x.drawImage(mc, 0, 0, w, h); return; }
+  x.drawImage($(isOut ? '#out' : '#pv'), 0, 0, w, h); if (near) return;
+  if (!mc.hidden) { x.globalAlpha = state.morph.k; x.drawImage(mc, 0, 0, w, h); x.globalAlpha = 1; }
+}
+function deckPrepare(side, i) { const e = side ? mixEngine() : isOut ? outEng : pvEng; if (e && EFFECTS[i]) e.prepare(i); }   // compila antes, para o fader não engasgar na primeira vez
+function deckPrep(side) { const b = morphStyle(state.decks[side]); if (pvEng) deckPrepare(side, b); send({ t: 'mprep', side, b }); }
+const morphStyle = sc => { const i = sc.styleIsf ? isfIndex(sc.styleIsf) : sc.style; return i >= 0 && EFFECTS[i] ? i : 0; };
+function morphDisc(sc) {                                       // da cena: o que não dá para misturar
+  const o = {}; MORPH_DISC.forEach(k => { o[k] = k in sc ? sc[k] : DEF[k]; });
+  o.style = morphStyle(sc); if (sc.styleIsf && !isfOf(o.style)) o.styleIsf = '';
+  return o;
+}
+async function morphMedia(sc, m, blob) {                       // arquivo de fundo do deck em BG ou BG2
+  if (!MORPH_USES.file(sc)) return;
+  const b = blob || await sceneBlob({ id: sc.file || sc.id, fileName: sc.fileName });
+  if (state.decks && state.decks.includes(sc) && m.blob !== b) await loadBg(m, b);   // m é o mesmo objeto mesmo que os decks troquem de lado
+}
+async function deckLogo() {                                    // só há uma imagem de logo por vez: a do deck no ar ou, se ele não tem, a do outro
+  const d = [deckNear(), state.decks[1 - state.morph.side]].find(x => x.ovlOn); if (!d) return;
+  if (!deckImg.has(d)) {
+    if (!d.img) return;
+    let b = null; try { b = await idb('readonly', s => s.get(imgKey(d))); } catch (e) {}
+    if (b && !deckImg.has(d)) deckImg.set(d, b);
+    return b && state.decks.includes(d) ? deckLogo() : undefined;
+  }
+  const b = deckImg.get(d); if (b && b !== ovlBlob) setOverlay(b);
+}
+function morphNear() {                                         // mudou o deck mais no ar, ou a cena dele: painel, câmera e logo acompanham
+  const sc = deckNear();
+  liveId = sc.id; curScene = state.scenes.findIndex(s => s && s.id === liveId); if (MORPH_USES.file(sc)) state.fileScene = sc.file || sc.id;
+  document.querySelectorAll('#scenes .slot').forEach((el, i) => el.classList.toggle('active', i === curScene));
+  deckLogo(); paintStyle(); applySource();
+}
+const deckVal = (sc, key) => sc[key] ?? DEF[key];
+const isfMixed = (p, q, f) => typeof p === 'number' ? p + (q - p) * f : p.map((n, i) => n + (q[i] - n) * f);
+const deckIsf = sc => sc.styleIsf && isfIndex(sc.styleIsf) >= 0 ? isfOf(isfIndex(sc.styleIsf)) : null;
+function morphMix() {                                          // escreve no state a mistura dos dois decks
+  const M = state.morph, [a, b] = state.decks, k = M.k, near = deckNear(), far = state.decks[1 - M.side], end = k <= 0 || k >= 1, wave = {};
+  mixed = {};
+  state.sAuto = { ...near.sa }; state.sBase = {}; for (const key in state.sAuto) state.sBase[key] = deckVal(near, key);
+  for (const g in MORPH_NUM) {
+    const ua = MORPH_USES[g](a), ub = MORPH_USES[g](b), A = ua || !ub ? a : b, B = ub || !ua ? b : a;   // só um dos decks usa (ex.: o texto): vale o dele, sem misturar com um valor que não aparece
+    for (const key of MORPH_NUM[g]) {
+      let va = deckVal(A, key), vb = deckVal(B, key); const wa = A.sa && A.sa[key], wb = B.sa && B.sa[key];
+      if (key === 'ovlAlpha') { if (!ua) va = 0; if (!ub) vb = 0; }   // logo só num dos decks: aparece e some com o fader
+      if ((wa || wb) && !end) { wave[key] = [va, vb, wa || '', wb || '']; continue; }
+      const v = end ? deckVal(near, key) : morphLerp(key, va, vb, k);
+      state[key] = key === 'hue' ? Math.round(v) : Math.round(v * 1000) / 1000;
+      if (!state.sAuto[key]) mixed[key] = state[key];
+    }
+  }
+  M.wave = Object.keys(wave).length ? wave : null;
+  mixed.ovlOn = state.ovlOn = end ? !!near.ovlOn : !!(a.ovlOn || b.ovlOn);
+  state.textColor = deckVal(near, 'textColor'); M.far.textColor = deckVal(far, 'textColor');
+  if (a.source === 'text' && b.source === 'text') {
+    const h = s => [1, 3, 5].map(i => parseInt(deckVal(s, 'textColor').slice(i, i + 2), 16)), x = h(a), y = h(b);
+    state.textColor = M.far.textColor = '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('');
+  }
+  mixed.textColor = state.textColor;
+  for (const sc of [far, near]) {                              // controles dos shaders ISF: o mesmo shader nos dois decks também se mistura
+    const I = deckIsf(sc); if (!I) continue;
+    const v = isfSanitize(I.def, structuredClone(sc.isfv)), o = sc === near ? far : near;
+    if (o.styleIsf === sc.styleIsf) {
+      const w = isfSanitize(I.def, o.isfv), f = M.side ? 1 - k : k;
+      if (sc === near) I.def.inputs.forEach(i => { if (/^(float|point2D|color)$/.test(i.type) && i.name in v) v[i.name] = isfMixed(v[i.name], w[i.name], f); });
+    }
+    state.isfVals[sc.styleIsf] = v; state.isfAuto[sc.styleIsf] = structuredClone(sc.isfa || {});
+    if (sc === near) mixed.isf = { id: sc.styleIsf, v: structuredClone(v) };
+  }
+}
+// o que você mexeu desde a última mistura vai para o deck no ar. No meio do fader, o valor do deck é o que faz a mistura dar o que está no slider
+function morphCapture() {
+  const M = state.morph; if (!M || !mixed) return;
+  const near = deckNear(), far = state.decks[1 - M.side], side = M.side, k = M.k, end = k <= 0 || k >= 1; let remix = false;
+  if (near.source !== state.source) remix = true;
+  MORPH_DISC.forEach(key => { if (key !== 'textColor' && key !== 'ovlOn') near[key] = state[key]; });
+  if (state.textColor !== mixed.textColor) mixed.textColor = near.textColor = state.textColor;
+  if (state.ovlOn !== mixed.ovlOn) {
+    near.ovlOn = state.ovlOn; if (!state.ovlOn && !end) far.ovlOn = M.far.ovlOn = false;
+    if (state.ovlOn && !deckImg.has(near) && ovlBlob) deckImg.set(near, ovlBlob);
+    remix = true;
+  }
+  if (JSON.stringify(near.sa || {}) !== JSON.stringify(state.sAuto)) { near.sa = { ...state.sAuto }; remix = true; }
+  for (const g in MORPH_NUM) {
+    const un = MORPH_USES[g](near), uf = MORPH_USES[g](far), s = un || !uf ? side : 1 - side, own = state.decks[s], other = state.decks[1 - s], alone = un !== uf;
+    for (const key of MORPH_NUM[g]) {
+      const v = state[key];
+      if (state.sAuto[key] || M.wave && M.wave[key]) { delete mixed[key]; continue; }   // automatizado: o valor na tela é da onda, não seu
+      if (!(key in mixed)) { mixed[key] = v; continue; }
+      if (v === mixed[key]) continue;
+      mixed[key] = v;
+      if (end) { near[key] = v; continue; }
+      if (alone && key !== 'ovlAlpha') { own[key] = v; continue; }
+      const o = alone ? 0 : deckVal(other, key), w = s ? k : 1 - k, el = document.getElementById(key);
+      if (key === 'hue') own[key] = Math.round((o + clamp((((v - o) % 360 + 540) % 360 - 180) / w, -180, 180)) % 360 + 360) % 360;
+      else own[key] = clamp(o + (v - o) / w, +el.min, +el.max);
+    }
+  }
+  const I = deckIsf(near);
+  if (I) {
+    const v = state.isfVals[I.id] || {}, same = !end && far.styleIsf === I.id && mixed.isf && mixed.isf.id === I.id;
+    if (!same) near.isfv = structuredClone(v);
+    else {
+      const w = isfSanitize(I.def, far.isfv), f = side ? k : 1 - k; near.isfv = isfSanitize(I.def, near.isfv);
+      I.def.inputs.forEach(i => { const n = i.name; if (!(n in v) || JSON.stringify(v[n]) === JSON.stringify(mixed.isf.v[n])) return; near.isfv[n] = /^(float|point2D|color)$/.test(i.type) ? isfMixed(w[n], v[n], 1 / f) : v[n]; });
+      near.isfv = isfSanitize(I.def, near.isfv);
+    }
+    near.isfa = structuredClone(state.isfAuto[I.id] || {}); mixed.isf = { id: I.id, v: structuredClone(v) };
+  }
+  if (remix) { morphMix(); syncPanel(); }
+}
+function morphMove(k) {                                        // o fader mexeu: aplica no próximo quadro (ou já, se a aba está oculta e não há quadros)
+  if (scEdit || !state.morph) { $('#morphK').value = state.morphK; return; }
+  morphWant = state.morphK = clamp(+k || 0); deckShare();
+  if (document.hidden) morphApply();
+}
+function morphApply() {
+  const k = morphWant, side = k < .5 ? 0 : 1, M = state.morph; morphWant = null;
+  if (!M || scEdit) return;
+  morphCapture();
+  const cross = side !== M.side;
+  if (cross) {                                                 // passou do meio: o outro deck vira o do painel
+    morphSwapBg(); M.side = side; M.far = morphDisc(state.decks[1 - side]); Object.assign(state, morphDisc(state.decks[side]));
+  }
+  M.k = k; morphMix(); if (cross) morphNear(); syncPanel(); pushState(); lastAuto = performance.now();
+  clearTimeout(morphSaveT); morphSaveT = setTimeout(save, 400);   // o fader manda muitos valores: grava só quando ele para
+}
+// carrega um visual num deck. Se ele estiver aparecendo, entra com a transição da coleção; escondido, ninguém vê a troca
+async function deckPut(side, deck, blob) {
+  if (morphWant != null) morphApply();
+  let M = state.morph; const vis = !M ? side === 0 : (side ? M.k : 1 - M.k) > 0;
+  const tr = !vis ? 'cut' : state.transition === 'random' ? TRANS[Math.random() * TRANS.length | 0] : state.transition, dur = state.transTime;
+  if (tr !== 'cut') { freezeFrame(); send({ t: 'freeze' }); }
+  if (M) morphCapture();
+  else {                                                       // primeira cena no B: o que está no ar vira o deck A
+    const live = state.banks.flatMap(b => b.scenes).find(s => s && s.id === liveId), a = { ...lookSnapshot(), id: liveId || '', name: live ? live.name : 'Live', file: state.fileScene };
+    a.img = !!(live && live.img); if (a.ovlOn && ovlBlob) deckImg.set(a, ovlBlob);
+    state.decks = [a, deck]; state.morphK = 0; M = state.morph = { id: newId('m'), k: 0, side: 0, far: {}, wave: null };
+  }
+  state.decks[side] = deck;
+  const near = side === M.side, m = near ? BG : BG2, run = vis ? ++recallRun : 0;
+  if (near) Object.assign(state, morphDisc(deck)); else M.far = morphDisc(deck);
+  morphMix(); morphNear(); syncPanel(); deckPrep(side); lastAuto = performance.now();
+  commit(); deckLive[side] = false; renderScenes();
+  await morphMedia(deck, m, blob);
+  if (tr !== 'cut' && run === recallRun) { send({ t: 'transgo', type: tr, dur }); playTransition(tr, dur); }
+}
+/* o desenho dos decks: miniatura da cena e, por cima, o deck ao vivo enquanto ele aparece na saída */
+const deckLive = [false, false], deckEls = () => [$('#deckA'), $('#deckB')];
+let deckT = 0;
+function deckShots(now) {
+  if (state.deckMode !== 2 || now - deckT < 120) return; deckT = now;
+  const M = state.morph, mc = mixCanvas();
+  deckEls().forEach((el, side) => {
+    const one = !M || mc.hidden && !(M.k >= 1 && !morphSame());   // um motor só: mostra no deck mais no ar
+    if (M ? (side ? M.k : 1 - M.k) <= 0 || one && side !== M.side : side) return;
+    const c = el.querySelector('canvas'); c.getContext('2d').drawImage(M && side && !mc.hidden ? mc : $('#pv'), 0, 0, c.width, c.height);
+    if (!deckLive[side]) { deckLive[side] = true; c.classList.add('live'); }
+  });
+}
+function deckShare() {
+  const M = state.morph, k = M ? state.morphK : 0, p = Math.round(k * 100);
+  $('#morphKV').textContent = M ? 'A ' + (100 - p) + ' / B ' + p : '';
+  deckEls().forEach((el, side) => {
+    const s = side ? p : 100 - p, empty = side === 1 && !M;
+    el.classList.toggle('air', !empty && s > 0); el.classList.toggle('near', side === (k < .5 ? 0 : 1));
+    el.querySelector('small').textContent = empty ? 'drag a scene here' : s > 0 ? 'on air ' + s + '%' : 'ready';
+  });
+}
+function renderDecks() {
+  $('.decks').hidden = state.deckMode !== 2;
+  document.querySelectorAll('#deckModes button').forEach(b => { const on = +b.dataset.decks === state.deckMode; b.classList.toggle('picked', on); b.setAttribute('aria-pressed', String(on)); });
+  const M = state.morph, live = M ? null : state.banks.flatMap(b => b.scenes).find(s => s && s.id === liveId);
+  deckEls().forEach((el, side) => {
+    const d = M ? state.decks[side] : side ? null : live, id = deckId(side) || '', th = sceneThumbs[id], im = el.querySelector('img');
+    if (el.dataset.id !== id) { el.dataset.id = id; deckLive[side] = false; }
+    el.classList.toggle('empty', side === 1 && !M);
+    el.querySelector('b').textContent = d ? d.name || (scFx(d) ? scFx(d).name : '?') : side ? 'Empty' : 'Live';
+    im.hidden = !th; if (th && im.src !== th) im.src = th;
+    el.querySelector('canvas').classList.toggle('live', deckLive[side]);
+  });
+  const f = $('#morphK'); f.disabled = !M; f.value = M ? state.morphK : 0; deckShare();
+}
+function setDeckMode(n) {                                      // 1 deck (padrão) ou 2 decks, nos Settings
+  if (n === state.deckMode) return;
+  if (state.morph) {                                           // volta para 1: fica no ar a cena do deck que está mais no ar
+    if (morphWant != null) morphApply();
+    morphCapture(); state.morph.k = state.morph.side; morphMix();
+    state.morph = state.decks = mixed = null; state.morphK = 0;
+    loadBg(BG2, null); if (pvEng) pvEng.setStyle(state.style); applySource(); syncPanel();
+  }
+  state.deckMode = n; commit(); renderScenes(); layoutPv();
+}
+function initDecks() {
+  document.querySelectorAll('#deckModes button').forEach(b => { b.onclick = () => setDeckMode(+b.dataset.decks); });
+  if (state.deckMode !== 2) { state.deckMode = 1; state.decks = null; }
+  deckEls().forEach((el, side) => {
+    el.ondragover = e => { if (slotDrag) { e.preventDefault(); el.classList.add('over'); } }; el.ondragleave = e => { if (!el.contains(e.relatedTarget)) el.classList.remove('over'); };
+    el.ondrop = e => {
+      e.preventDefault(); el.classList.remove('over'); slotDragEnd();
+      const d = e.dataTransfer.getData('text/plain'); if (d.startsWith('scene:')) recallScene(+d.slice(6), side);
+    };
+  });
+  $('#morphK').oninput = e => morphMove(e.target.value);
+  const D = state.decks, ok = Array.isArray(D) && D.length === 2 && D.every(d => d && typeof d === 'object');
+  if (!ok) { state.decks = null; state.morphK = 0; }
+  else {                                                       // reabriu com os dois decks carregados: volta como estava
+    const k = state.morphK = clamp(+state.morphK || 0), side = k < .5 ? 0 : 1;
+    state.morph = { id: newId('m'), k, side, far: morphDisc(D[1 - side]), wave: null };
+    Object.assign(state, morphDisc(D[side])); morphMix();
+    liveId = D[side].id; curScene = state.scenes.findIndex(s => s && s.id === liveId);
+    morphMedia(D[side], BG).then(() => applySource()); morphMedia(D[1 - side], BG2); deckPrep(0); deckPrep(1);
+  }
+  renderDecks();
 }
 async function deleteScene(i, list = state.scenes, keep = true) {   // keep = false: quem chamou já guardou para o desfazer
   const sc = list[i]; if (!sc) return;
@@ -1940,12 +2241,12 @@ function renderScenes() {
     el.draggable = !!sc;
     el.dataset.midi = 'scene' + i; el.dataset.label = 'Scene ' + (i + 1);   // mapeável no MIDI Learn
     if (sc) {
-      el.innerHTML = `<span class="sn">${i + 1}</span>${sceneThumbs[sc.id] ? '<img alt="">' : ''}<span class="lbl"><b></b></span><span class="acts">${SLOT_ACTS}</span>`;
+      el.innerHTML = `<span class="sn">${i + 1}</span>${sceneThumbs[sc.id] ? '<img alt="" draggable="false">' : ''}<span class="lbl"><b></b></span><span class="acts">${SLOT_ACTS}</span>`;
       if (sceneThumbs[sc.id]) el.querySelector('img').src = sceneThumbs[sc.id];
       el.querySelector('b').textContent = sc.name || (scFx(sc) ? scFx(sc).name : '?');
       el.title = sc.name || '';                                // nome inteiro quando o slot corta
     } else el.innerHTML = `<span class="sn">${i + 1}</span><span class="ph">+</span>`;
-    if (sc) paintScene(el, sc.color);
+    if (sc) { paintScene(el, sc.color); el.querySelector('.sn').textContent += (state.deckMode !== 2 ? '' : (sc.id === deckId(0) ? ' A' : '') + (sc.id === deckId(1) ? ' B' : '')); }   // em qual deck a cena está
     el.oncontextmenu = e => {                                  // botão direito: passa para a próxima cor, sem pôr a cena no ar
       if (!sc) return; e.preventDefault();
       const keys = Object.keys(SC_COLORS); sc.color = keys[(keys.indexOf(sc.color || '') + 1) % keys.length];
@@ -1955,14 +2256,15 @@ function renderScenes() {
     el.ondragover = e => { e.preventDefault(); el.classList.add('over'); };
     el.ondragleave = () => el.classList.remove('over');
     el.ondrop = e => {                                         // arrastar uma cena sobre outra troca as duas de lugar
-      e.preventDefault(); el.classList.remove('over');
+      e.preventDefault(); el.classList.remove('over'); slotDragEnd();
       const d = e.dataTransfer.getData('text/plain'); if (!d.startsWith('scene:')) return;
       const f = +d.slice(6); if (f === i) return;
       [state.scenes[f], state.scenes[i]] = [state.scenes[i], state.scenes[f]];
       if (curScene === f) curScene = i; else if (curScene === i) curScene = f;
       save(); renderScenes();
     };
-    el.ondragstart = e => { if (sc) { e.dataTransfer.setData('text/plain', 'scene:' + i); e.dataTransfer.effectAllowed = 'move'; } };
+    el.ondragstart = e => { if (sc) { slotDrag = true; document.body.classList.add('slotdrag'); e.dataTransfer.setData('text/plain', 'scene:' + i); e.dataTransfer.effectAllowed = 'move'; } };
+    el.ondragend = slotDragEnd;
     el.onclick = e => {
       const act = e.target.closest('[data-act]')?.dataset.act;
       if (act === 'rm') return confirmDelete(i);
@@ -1974,6 +2276,7 @@ function renderScenes() {
     };
     host.appendChild(el);
   });
+  renderDecks();
   renderMidi();                                                // reaplica o destaque "mapeado" nos slots recriados
 }
 // prévia desligada ou reduzida: escolhe o número de colunas que deixa os slots (16:9) o maior possível, todos visíveis sem rolagem
@@ -2352,7 +2655,7 @@ function initPanel() {
 
   const flash = () => { if (pvEng) pvEng.kick(); send({ t: 'flash' }); };
   const black = () => { state.blackout = !state.blackout; $('#btnBlack').classList.toggle('on', state.blackout); commit(); };
-  const bypass = () => { state.bypass = !state.bypass; $('#btnBypass').classList.toggle('on', state.bypass); commit(); };
+  const bypass = () => { state.bypass = !state.bypass; if (state.morph && state.morph.k > 0 && state.morph.k < 1) state.morph.far.bypass = state.decks[1 - state.morph.side].bypass = state.bypass; $('#btnBypass').classList.toggle('on', state.bypass); commit(); };
   // 🎲 sorteia um efeito (entre os que estão ligados) e embaralha só o "visual" dele. Não mexe em: fundo (webcam/formas/vídeo/texto e as
   // configurações de cada um), logo, espelho, flash/strobo, BPM/áudio e cenas. Desliga o No FX, senão o efeito sorteado nem apareceria.
   const randomize = () => {
@@ -2454,7 +2757,7 @@ function initPanel() {
   addEventListener('click', () => actx && actx.state === 'suspended' && actx.resume());
   addEventListener('message', e => {
     const m = e.data || {};
-    if (m.t === 'hello') { pushState(); if (ovlBlob) send({ t: 'ovlimg', blob: ovlBlob }); if (bgBlob) send({ t: 'bgfile', blob: bgBlob }); for (const id in fontBlobs) send({ t: 'font', id, blob: fontBlobs[id] }); isfBroadcast(); setChip('chOut', 'output: connected', 'ok'); }
+    if (m.t === 'hello') { pushState(); if (ovlBlob) send({ t: 'ovlimg', blob: ovlBlob }); if (BG.blob) send({ t: 'bgfile', blob: BG.blob }); if (BG2.blob) send({ t: 'bg2file', blob: BG2.blob }); if (state.morph) { deckPrep(0); deckPrep(1); } for (const id in fontBlobs) send({ t: 'font', id, blob: fontBlobs[id] }); isfBroadcast(); setChip('chOut', 'output: connected', 'ok'); }
     else if (m.t === 'fps') setChip('chOut', `output: ${m.fps} fps`, m.fps >= Math.min(24, (+state.fpsCap || 60) * .8) ? 'ok' : 'bad');
     else if (m.t === 'corners') { state.corners = m.c; selCorner = m.sel; drawKz(); save(); }
   });
@@ -2580,15 +2883,24 @@ function initMidi() {
   setInterval(ledSync, 100); addEventListener('pagehide', ledOff);
 }
 
+let camRun = null;                                             // pedido de câmera em andamento: carregar decks em sequência não pede de novo
+function camOn() {
+  if (camLive) return true;
+  if (camRun && camRun.tok === camToken) return camRun.p;
+  const p = startCam(state.cam); camRun = { p, tok: camToken };
+  return p.finally(() => { if (camRun && camRun.p === p) camRun = null; });
+}
 // liga o fundo da cena atual (webcam, formas, arquivo ou texto) e desliga o que não está em uso (câmera, decodificação do vídeo)
 async function applySource() {
-  const s = state.source;
-  if (s !== 'video' && fvidUrl) fvid.pause();                 // não decodifica o clipe fora do modo vídeo
+  const s = state.source, far = state.morph ? state.morph.far.source : '';
+  const stopCam = () => { if (far !== 'cam') window.stopCam(); else camOn(); };   // no morph, a outra cena pode estar usando a câmera
+  if (s !== 'video' && BG.url) BG.vid.pause();                 // não decodifica o clipe fora do modo vídeo
+  if (BG2.url) { if (far === 'video') BG2.vid.play().catch(() => {}); else BG2.vid.pause(); }
   if (s === 'shapes') { stopCam(); setChip('chCam', 'source: abstract shapes', 'ok'); return; }
   if (s === 'text') { stopCam(); setChip('chCam', 'source: text', 'ok'); return; }
-  if (s === 'image') { stopCam(); setChip('chCam', bgBlob ? 'source: image' : 'source: image (choose a file)', bgBlob ? 'ok' : ''); return; }
-  if (s === 'video') { stopCam(); if (fvidUrl) { try { await fvid.play(); } catch (e) {} } setChip('chCam', bgBlob ? 'source: video file' : 'source: video (choose a file)', bgBlob ? 'ok' : ''); return; }
-  const ok = await startCam(state.cam);
+  if (s === 'image') { stopCam(); setChip('chCam', BG.blob ? 'source: image' : 'source: image (choose a file)', BG.blob ? 'ok' : ''); return; }
+  if (s === 'video') { stopCam(); if (BG.url) { try { await BG.vid.play(); } catch (e) {} } setChip('chCam', BG.blob ? 'source: video file' : 'source: video (choose a file)', BG.blob ? 'ok' : ''); return; }
+  const ok = await (state.morph ? camOn() : startCam(state.cam));
   if (state.source === 'cam') setChip('chCam', ok ? 'camera: active' : 'camera: unavailable (demo mode)', ok ? 'ok' : 'bad');
 }
 
@@ -2689,8 +3001,8 @@ const QR = (() => {
 /* ---------- controle remoto pelo celular ----------
    O remote_server.py serve o app na rede local e repassa mensagens entre o painel (role "app") e o celular (role "phone").
    O celular manda { t: 'cmd', id, v? } com o mesmo id do MIDI Learn (data-midi); o painel responde com a lista de cenas e o estado. */
-const REMOTE_IDS = /^(scene\d+|bank\d+|flash|blackout|bypass|randomize|tap|prev|next|intensity|detail|strobeRate|master|hue|exposure)$/;   // lista fechada: o celular não salva, abre nem apaga nada
-const REMOTE_RANGES = ['intensity', 'detail', 'strobeRate', 'master', 'hue', 'exposure'];
+const REMOTE_IDS = /^(scene\d+|bank\d+|flash|blackout|bypass|randomize|tap|prev|next|intensity|detail|strobeRate|master|hue|exposure|morphK)$/;   // lista fechada: o celular não salva, abre nem apaga nada
+const REMOTE_RANGES = ['intensity', 'detail', 'strobeRate', 'master', 'hue', 'exposure', 'morphK'];
 const remote = { on: false, token: '', url: '', peers: 0, tick: 0, list: '', live: '' };
 const remotePost = (to, m, token = remote.token) => fetch('/remote/send?to=' + to + '&token=' + token, { method: 'POST', body: JSON.stringify(m) }).catch(() => {});
 function remoteCmd(m) {
@@ -2722,7 +3034,7 @@ function remoteTick(now) {                                    // chamado a cada 
     remote.list = list;
     remotePost('phone', { t: 'list', bank: state.bank, banks: state.banks.map(b => b.name), scenes: state.scenes.map(s => s ? { n: name(s), img: sceneThumbs[s.id] || '', c: s.color || '' } : null) });
   }
-  const live = { t: 'live', cur: curScene, black: state.blackout, byp: state.bypass,
+  const live = { t: 'live', cur: curScene, black: state.blackout, byp: state.bypass, decks: state.deckMode === 2,
     v: REMOTE_RANGES.map(k => { const el = $('#' + k); return +((state[k] - el.min) / (el.max - el.min)).toFixed(3); }),
     s: REMOTE_RANGES.map(k => $('#' + k + 'V').textContent) };
   const j = JSON.stringify(live);
@@ -2743,7 +3055,7 @@ function initRemote() {
 // a página do celular: aberta pelo QR (…/#remote=TOKEN). Só botões, cenas e sliders; nada de câmera, áudio ou GPU
 function initRemotePhone() {
   document.title = 'VJ remote';
-  const SL = [['intensity', 'Intensity'], ['detail', 'Detail'], ['strobeRate', 'Strobe'], ['master', 'Opacity'], ['hue', 'Hue'], ['exposure', 'Exposure']];
+  const SL = [['intensity', 'Intensity'], ['detail', 'Detail'], ['strobeRate', 'Strobe'], ['master', 'Opacity'], ['hue', 'Hue'], ['exposure', 'Exposure'], ['morphK', 'Decks A / B']];
   const BT = [['flash', 'Flash'], ['blackout', 'Blackout'], ['bypass', 'No FX'], ['randomize', 'Random']];
   $('#rmt').innerHTML = `<header><b>Virtual VJ</b><span id="rmSt">connecting…</span><span class="dot" id="rmDot"></span></header>
     <div class="rbtn">${BT.map(([id, t]) => `<button data-id="${id}">${t}</button>`).join('')}</div>
@@ -2781,6 +3093,7 @@ function initRemotePhone() {
       cur = m.cur; mark();
       document.querySelector('[data-id="blackout"]').classList.toggle('on', !!m.black);
       document.querySelector('[data-id="bypass"]').classList.toggle('on', !!m.byp);
+      $('#rs_morphK').parentNode.hidden = !m.decks;           // o crossfader só aparece com 2 decks
       SL.forEach(([id], i) => {                               // o dedo manda: ignora o eco do painel enquanto você mexe
         if (Date.now() - (touched[id] || 0) > 700) $('#rs_' + id).value = m.v[i];
         $('#ro_' + id).textContent = m.s[i];
@@ -2802,13 +3115,21 @@ function isfAutoVal(id, key, min, max) {
 /* automação dos sliders do painel: guarda o valor do usuário em sBase e escreve a onda em state[chave] a cada quadro, nas duas janelas */
 const SAUTO = ['intensity', 'detail', 'hue', 'exposure', 'contrast', 'threshold', 'bgScale', 'bgX', 'bgY', 'ovlScale', 'ovlX', 'ovlY', 'ovlAlpha', 'ovlSpeed', 'shapeCount', 'shapeSpeed', 'shapeLine', 'textSize', 'textSpeed'];
 const sAutoShow = {};                                          // id -> função que redesenha o slider e o número
+function waveVal(w, el) {
+  const min = +el.min, max = +el.max, ph = (Date.now() / 1000 * (+state.bpm || 120) / 60 / (+state.isfAutoBeats || 4)) % 1;
+  return min + (w === 'saw' ? ph : .5 - .5 * Math.cos(ph * 2 * Math.PI)) * (max - min);
+}
 function sAutoTick() {
-  const A = state.sAuto; if (!A) return;
+  const M = state.morph;
+  if (M && M.wave) for (const k in M.wave) {                   // morph: cada cena traz a sua onda (ou valor fixo) e o fader mistura as duas
+    const el = document.getElementById(k); if (!el) continue;
+    const [a, b, wa, wb] = M.wave[k]; state[k] = morphLerp(k, wa ? waveVal(wa, el) : a, wb ? waveVal(wb, el) : b, M.k);
+    if (sAutoShow[k]) sAutoShow[k]();
+  }
+  const A = state.sAuto; if (!A || M && M.k > 0 && M.k < 1) return;
   for (const k in A) {
     const el = document.getElementById(k); if (!el) continue;
-    const min = +el.min, max = +el.max;
-    const ph = (Date.now() / 1000 * (+state.bpm || 120) / 60 / (+state.isfAutoBeats || 4)) % 1;
-    state[k] = min + (A[k] === 'saw' ? ph : .5 - .5 * Math.cos(ph * 2 * Math.PI)) * (max - min);
+    state[k] = waveVal(A[k], el);
     if (sAutoShow[k]) sAutoShow[k]();
   }
 }
@@ -2852,7 +3173,9 @@ async function isfRemove(id) {
   state.isf = state.isf.filter(x => x.id !== id); delete isfSrc[id]; delete state.isfVals[id]; delete isfThumbs[id];
   try { await idb('readwrite', s => s.delete(isfKey(id))); } catch (e) {}
   if (pvEng) pvEng.isfForget(id);
+  if (mixEng) { mixEng.isfForget(id); mixEng.reset(); }
   isfSetList(isfItems()); isfBroadcast(); renderIsfCards();
+  if (state.morph) state.morph.far = morphDisc(state.decks[1 - state.morph.side]);
   setStyle(wasCur ? 0 : state.styleIsf ? isfIndex(state.styleIsf) : state.style);   // a posição dos outros ISF mudou: acha de novo
 }
 async function isfImportFiles(files) {
@@ -3004,18 +3327,23 @@ async function init() {
     addEventListener('message', e => {
       const m = e.data || {};
       if (m.t === 'state') {
-        Object.assign(state, m.s); outEng.setStyle(state.style); fit();
-        const src = state.source === 'cam' ? 'cam:' + state.cam : state.source;   // só 'cam' abre a câmera
-        if (src !== lastCam) { lastCam = src; if (state.source === 'cam') startCam(state.cam); else stopCam(); }
-        if (state.source === 'video' && fvidUrl) fvid.play().catch(() => {}); else if (state.source !== 'video' && fvidUrl) fvid.pause();
+        const was = state.morph, now = m.s.morph;
+        if (was && now && was.id === now.id && was.side !== now.side) morphSwapBg();   // antes do novo estado: compara as cenas como estavam
+        Object.assign(state, m.s); if (!now) outEng.setStyle(state.style); fit();
+        const cam = state.source === 'cam' || !!now && now.far.source === 'cam', src = cam ? 'cam:' + state.cam : state.source;   // só 'cam' abre a câmera
+        if (src !== lastCam) { lastCam = src; if (cam) startCam(state.cam); else stopCam(); }
+        if (state.source === 'video' && BG.url) BG.vid.play().catch(() => {}); else if (state.source !== 'video' && BG.url) BG.vid.pause();
+        if (BG2.url) { if (now && now.far.source === 'video') BG2.vid.play().catch(() => {}); else BG2.vid.pause(); }
       } else if (m.t === 'a') { Object.assign(audio, m.a); strobeOn = !!m.s; lastAudioMsg = performance.now(); }
       else if (m.t === 'flash') outEng.kick();
       else if (m.t === 'ovlimg') setOverlay(m.blob || null);
       else if (m.t === 'bgfile') setBgFile(m.blob || null);
+      else if (m.t === 'bg2file') loadBg(BG2, m.blob || null);
+      else if (m.t === 'mprep') deckPrepare(m.side, m.b);
       else if (m.t === 'freeze') freezeFrame();
       else if (m.t === 'transgo') playTransition(m.type, m.dur);
       else if (m.t === 'font') registerFont(m.id, m.blob).catch(() => {});
-      else if (m.t === 'isf') { isfSetList(m.list || []); outEng.reset(); }          // a lista de shaders ISF inteira, na mesma ordem do painel
+      else if (m.t === 'isf') { isfSetList(m.list || []); outEng.reset(); if (mixEng) mixEng.reset(); }          // a lista de shaders ISF inteira, na mesma ordem do painel
       else if (m.t === 'isfevt') (isfEvents[m.id] || (isfEvents[m.id] = {}))[m.name] = true;
     });
     const fs = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
@@ -3034,7 +3362,7 @@ async function init() {
   if (!(state.style < EFFECTS.length)) state.style = 0;
   delete state.off;                                            // lista de estilos desligados (opção removida)
   delete state.slots;                                                                     // loop de estilos da versão anterior: substituído pelas cenas
-  initBanks(); await loadThumbs();
+  initBanks(); await loadThumbs(); initDecks();
   if (state.source === 'file') state.source = 'video';          // por segurança: "arquivo" é só o nome do tipo no editor de cena
   initSettings(); initPanel(); initCollapse(); initMidi(); initOverlay(); initSceneDialog(); const fontsReady = initFonts(); initProject(); initRemote(); initIsf(); setStyle(state.style);
   requestAnimationFrame(loop); startBgDriver();
