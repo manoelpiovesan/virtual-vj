@@ -43,6 +43,7 @@ Here is what you get:
 | **21 color palettes** | Matrix, Neon, Fire, Vaporwave, Cyberpunk, the real camera colors, and more. |
 | **Scene transitions** | Cut, fade, wipe, slide, zoom, glitch, blur and others, about 20 in total. |
 | **Flash** | A full white flash, or a **Glow** flash that lights up only the bright areas and keeps black black. Pick it with the button next to **Flash**, with an intensity slider. A **Glow** slider, below **Strobe**, blinks the glow in time with the music. |
+| **Chroma key** | In a video or image scene, turn a green or blue screen black, with key color and tolerance. |
 | **Cutout person** | In a webcam scene, keep only the people and turn the background black. Needs the Windows app and a good graphics card. |
 | **Two decks** (optional) | Load a scene on deck A and another on deck B, and mix them with the crossfader. Both stay alive while effects, colors and sliders blend. |
 | **Projector tools** | Fix a tilted projector with 4 corners. Show only a rectangle or circle and keep the rest black. |
