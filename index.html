@@ -248,6 +248,8 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
       <div class="f"><label for="bgScale">Size</label><input type="range" id="bgScale" min=".1" max="2" step=".01" data-midi="bgScale" data-label="Background size"><output id="bgScaleV"></output></div>
       <div class="f"><label for="bgX">Position X</label><input type="range" id="bgX" min="0" max="1" step=".005" data-midi="bgX" data-label="Background X"><output id="bgXV"></output></div>
       <div class="f"><label for="bgY">Position Y</label><input type="range" id="bgY" min="0" max="1" step=".005" data-midi="bgY" data-label="Background Y"><output id="bgYV"></output></div>
+      <div class="chk" title="Turns a solid background colour (green or blue screen) black, in videos and images"><label><input type="checkbox" id="chroma"> Chroma key</label><label class="tcol">Key color <input type="color" id="keyColor"></label></div>
+      <div class="f"><label for="keyTol">Tolerance</label><input type="range" id="keyTol" min="0" max="1" step=".01" data-midi="keyTol" data-label="Chroma tolerance"><output id="keyTolV"></output></div>
       <div class="hint2">Videos loop. At 100% the file fills the frame and Position moves along the parts left out; smaller, you see more of it and the rest stays black (a vertical 9:16 video fits whole at 32%). Double-click a slider to reset. Tip: dropping a video on the window creates a scene for it.</div>
     </div>
     <div class="sc-pane" data-spanel="shapes" hidden>
@@ -321,7 +323,7 @@ const isRemote = !!rmtToken && !isOut;
 if (isRemote) document.body.classList.add('remote');
 
 /* ---------- estado ---------- */
-const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: true, mirror: true, cutout: false, strobe: false,
+const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: true, mirror: true, cutout: false, chroma: false, keyColor: '#00ff00', keyTol: .4, strobe: false,
   blackout: false, bypass: false, auto: false, autoSec: 20, cam: '', mic: '', gain: 1.2, bpm: 124, audioMode: 'mic', quality: 1280,
   fpsCap: 60, preview: true, corners: null, calib: false, strobeRate: 0, strobeSync: true, flashStyle: 'white', glowRate: 0, glowAmount: 1, master: 1,   // opacidade da saída inteira (global, não é da cena)
   pvH: 0, ovlOn: true, ovlMode: 'top', ovlBlend: 'normal', ovlScale: .3, ovlX: .5, ovlY: .5, ovlAlpha: 1, ovlPulse: true, ovlFx: 'none', ovlSpeed: 1,
@@ -532,16 +534,52 @@ function cutPerson(src) {
   cutX.globalCompositeOperation = 'destination-over'; cutX.fillStyle = '#000'; cutX.fillRect(0, 0, cw, ch);
   return cutCv;
 }
+/* ---------- chroma key (vídeo e imagem): a cor do fundo vira preto. Um shader pequeno, num canvas próprio ---------- */
+const keyCv = document.createElement('canvas');
+let keyGl = null, keyU = null;
+function initKey() {
+  const gl = keyCv.getContext('webgl', { alpha: false, antialias: false });
+  if (!gl) return;
+  const prog = gl.createProgram();
+  for (const [type, code] of [
+    [gl.VERTEX_SHADER, 'attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x + 1., 1. - p.y) * .5; gl_Position = vec4(p, 0., 1.); }'],
+    [gl.FRAGMENT_SHADER, `precision mediump float; varying vec2 uv; uniform sampler2D tex; uniform vec3 key; uniform float tol;
+      vec2 cc(vec3 c){ float y = dot(c, vec3(.299, .587, .114)); return vec2(c.b - y, c.r - y) / max(max(c.r, max(c.g, c.b)), .25); }   // só a cor, dividida pela luz: sombra no pano também sai
+      void main(){
+        vec3 c = texture2D(tex, uv).rgb;
+        float a = smoothstep(tol, tol + .1, distance(cc(c), cc(key)));
+        if (key.g > key.r && key.g > key.b) c.g = min(c.g, max(c.r, c.b));       // tira o reflexo verde das bordas
+        else if (key.b > key.r && key.b > key.g) c.b = min(c.b, max(c.r, c.g));  // ou azul
+        gl_FragColor = vec4(c * a, 1.);
+      }`]]) { const sh = gl.createShader(type); gl.shaderSource(sh, code); gl.compileShader(sh); gl.attachShader(prog, sh); }
+  gl.linkProgram(prog); gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  keyGl = gl; keyU = { key: gl.getUniformLocation(prog, 'key'), tol: gl.getUniformLocation(prog, 'tol') };
+}
+function chromaKey(src) {
+  if (!keyGl) initKey();
+  if (!keyGl) return src;
+  const gl = keyGl, [w, h] = dims(src), k = Math.min(1, 1920 / w), cw = Math.round(w * k), ch = Math.round(h * k), hex = parseInt(state.keyColor.slice(1), 16);
+  if (keyCv.width !== cw || keyCv.height !== ch) { keyCv.width = cw; keyCv.height = ch; gl.viewport(0, 0, cw, ch); }
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
+  gl.uniform3f(keyU.key, (hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255);
+  gl.uniform1f(keyU.tol, .05 + state.keyTol * .8);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  return keyCv;
+}
 function getSource(t, demoOk = false) {
   if (state.source === 'shapes') { frameId++; return shp; }   // desenhado no loop por drawShapes()
   if (state.source === 'text') { frameId++; return txt; }     // desenhado no loop por drawText()
   if (state.source === 'image') {                              // imagem de fundo: já foi desenhada em BG.img (cover) ao escolher o arquivo
-    frameId++; if (BG.imgOk) return BG.img;
+    frameId++; if (BG.imgOk) return state.chroma ? chromaKey(BG.img) : BG.img;
     if (demoOk) { drawDemo(t); return demo; }
     return blank;
   }
   if (state.source === 'video') {
-    if (BG.ready && BG.vid.readyState >= 2 && BG.vid.videoWidth) { frameId++; return BG.vid; }
+    if (BG.ready && BG.vid.readyState >= 2 && BG.vid.videoWidth) { frameId++; return state.chroma ? chromaKey(BG.vid) : BG.vid; }
     if (demoOk) { drawDemo(t); frameId++; return demo; }
     frameId++; return blank;                                  // sem arquivo ou ainda carregando: preto
   }
@@ -1442,7 +1480,7 @@ function openSceneDialog(slot, mode) {                         // 'new' (slot va
 async function useFile(file) {                                 // o arquivo escolhido vira o fundo ao vivo; a cena só o guarda quando você salvar
   const kind = kindOf(file); if (!kind) return false;
   state.fileName = file.name; state.source = kind;
-  if (!scEdit || scEdit.mode === 'new') { state.bgScale = DEF.bgScale; state.bgX = DEF.bgX; state.bgY = DEF.bgY; syncPanel(); }
+  if (!scEdit || scEdit.mode === 'new') { state.bgScale = DEF.bgScale; state.bgX = DEF.bgX; state.bgY = DEF.bgY; state.chroma = false; syncPanel(); }
   await setBgFile(file); applySource(); commit();
   if (scEdit) showScenePane('file');
   return true;
@@ -1639,7 +1677,7 @@ function stepStyle(d) {
 /* ---------- cenas: 12 instantâneos completos do que está na tela ---------- */
 // tudo que define o "visual" (fonte, estilo, ajustes de imagem, cores, formas/texto/vídeo, logo). Fica de fora o que é do equipamento
 // (câmera/áudio/BPM/resolução), a calibração do projetor, o blackout e o strobo manual.
-const SCENE_KEYS = ['source', 'style', 'intensity', 'detail', 'exposure', 'contrast', 'threshold', 'palette', 'hue', 'drift', 'bypass', 'cutout',
+const SCENE_KEYS = ['source', 'style', 'intensity', 'detail', 'exposure', 'contrast', 'threshold', 'palette', 'hue', 'drift', 'bypass', 'cutout', 'chroma', 'keyColor', 'keyTol',
   'shapeSet', 'shapeCount', 'shapeSpeed', 'shapeLine', 'text', 'textMotion', 'textFont', 'textSize', 'textSpeed', 'textColor', 'textLine', 'fileName', 'bgScale', 'bgX', 'bgY',
   'ovlOn', 'ovlMode', 'ovlBlend', 'ovlScale', 'ovlX', 'ovlY', 'ovlAlpha', 'ovlPulse', 'ovlFx', 'ovlSpeed'];
 const lookSnapshot = () => {
@@ -1877,7 +1915,7 @@ async function recallScene(i, side) {                          // side: deck esc
   const tr = state.transition === 'random' ? TRANS[Math.random() * TRANS.length | 0] : state.transition, dur = state.transTime;
   if (tr !== 'cut') { freezeFrame(); send({ t: 'freeze' }); }
   curScene = i; liveId = sc.id; const run = ++recallRun;
-  SCENE_KEYS.forEach(k => { if (k in sc) state[k] = sc[k]; else if (/^bg|^ovlFx|^ovlSpeed|^cutout/.test(k)) state[k] = DEF[k]; });   // cena antiga: fundo em tela cheia, sem recorte
+  SCENE_KEYS.forEach(k => { if (k in sc) state[k] = sc[k]; else if (/^bg|^ovlFx|^ovlSpeed|^cutout|^chroma|^key/.test(k)) state[k] = DEF[k]; });   // cena antiga: fundo em tela cheia, sem recorte nem chroma key
   state.sAuto = sc.sa ? { ...sc.sa } : {}; state.sBase = {}; for (const k in state.sAuto) state.sBase[k] = state[k];   // automação dos sliders do painel
   if (sc.styleIsf) {                                           // shader ISF: acha pelo id; se foi removido, cai no primeiro estilo
     const k = isfIndex(sc.styleIsf);
@@ -1929,6 +1967,7 @@ const morphSameFile = () => !!BG.blob && !!BG2.blob && BG.blob.size === BG2.blob
 function morphSame() {                                         // as duas cenas só diferem em ajustes que se misturam?
   const f = state.morph.far, eq = k => (f[k] || '') === (state[k] || ''), s = state.source;
   if (s === 'cam' && !eq('cutout')) return false;
+  if ((s === 'video' || s === 'image') && !['chroma', 'keyColor', 'keyTol'].every(eq)) return false;
   if (!eq('style') || !eq('styleIsf') || !eq('bypass') || !eq('source') || !PALS[f.palette]?.cam !== !PALS[state.palette]?.cam) return false;
   return s === 'shapes' ? eq('shapeSet') : s === 'text' ? ['text', 'textMotion', 'textFont', 'textLine'].every(eq) : s === 'cam' || morphSameFile();
 }
@@ -2680,13 +2719,13 @@ function initPanel() {
   ['master', 'exposure', 'contrast', 'threshold', 'bgScale', 'bgX', 'bgY', 'ovlSpeed'].forEach(k => $('#' + k).addEventListener('dblclick', () => {   // duplo clique volta ao padrão
     $('#' + k).value = state[k] = DEF[k]; $('#' + k).dispatchEvent(new Event('input'));
   }));
-  ['drift', 'mirror', 'cutout', 'strobe', 'auto', 'strobeSync', 'ovlOn', 'ovlPulse', 'ledOn'].forEach(k => check(k, k)); range('ledVel', 'ledVel');
+  ['drift', 'mirror', 'cutout', 'chroma', 'strobe', 'auto', 'strobeSync', 'ovlOn', 'ovlPulse', 'ledOn'].forEach(k => check(k, k)); range('ledVel', 'ledVel');
   const pct = v => Math.round(v * 100);
   range('glowRate', 'glowRate', strobeLabel); range('glowAmount', 'glowAmount', v => Math.round(v * 100) + '%');
   const fsBtns = [...document.querySelectorAll('#flashStyles button')], fsPaint = () => fsBtns.forEach(b => { const on = b.dataset.flash === state.flashStyle; b.classList.toggle('picked', on); b.setAttribute('aria-pressed', String(on)); });
   fsBtns.forEach(b => { b.onclick = () => { state.flashStyle = b.dataset.flash; fsPaint(); commit(); flash(); }; }); fsPaint(); panelSync.push(fsPaint);   // ao escolher, mostra como fica
   $('#glowAmount').addEventListener('change', () => flash());
-  field('transition', 'transition'); range('transTime', 'transTime', v => v.toFixed(1) + 's'); range('bgScale', 'bgScale', pct); range('bgX', 'bgX', pct); range('bgY', 'bgY', pct); range('ovlScale', 'ovlScale', pct); range('ovlX', 'ovlX', pct); range('ovlY', 'ovlY', pct); range('ovlAlpha', 'ovlAlpha', pct);
+  field('transition', 'transition'); range('transTime', 'transTime', v => v.toFixed(1) + 's'); range('bgScale', 'bgScale', pct); range('bgX', 'bgX', pct); range('bgY', 'bgY', pct); field('keyColor', 'keyColor', 'oninput'); range('keyTol', 'keyTol', pct); range('ovlScale', 'ovlScale', pct); range('ovlX', 'ovlX', pct); range('ovlY', 'ovlY', pct); range('ovlAlpha', 'ovlAlpha', pct);
   range('master', 'master', v => pct(v) + '%');
   ['ovlMode', 'ovlBlend', 'ovlFx'].forEach(k => field(k, k)); range('ovlSpeed', 'ovlSpeed', v => v.toFixed(2) + '×');
   $('#strobeSync').addEventListener('change', () => { $('#strobeRateV').textContent = strobeLabel(state.strobeRate); $('#glowRateV').textContent = strobeLabel(state.glowRate); });
