@@ -37,7 +37,7 @@ Here is what you get:
 
 | | |
 |---|---|
-| **139 styles** | ASCII, digital rain, neon edges, glitch, VHS, tunnel, feedback, datamosh, pixel sort, synthwave, hologram and many more. 58 of them are made for videos with a black background. |
+| **149 styles** | ASCII, digital rain, neon edges, glitch, VHS, tunnel, feedback, datamosh, pixel sort, synthwave, hologram and many more. 68 of them are made for videos with a black background. |
 | **24 scenes per collection** | A scene saves a full look: background, style, colors and logo. You can keep up to 100 collections. |
 | **4 kinds of background** | Webcam, abstract shapes, a video or image file, or animated text. |
 | **21 color palettes** | Matrix, Neon, Fire, Vaporwave, Cyberpunk, the real camera colors, and more. |
@@ -142,7 +142,7 @@ Each scene has its own background. The style is drawn on top of it.
 - **Opacity** on the toolbar fades the whole output. It is not saved in scenes.
 
 > [!NOTE]
-> The 58 black-background styles keep black areas black and only change the object. If the background is not fully black, raise **Threshold**. If the object disappears, raise **Exposure**.
+> The 68 black-background styles keep black areas black and only change the object. If the background is not fully black, raise **Threshold**. If the object disappears, raise **Exposure**.
 
 ### ISF shaders
 
