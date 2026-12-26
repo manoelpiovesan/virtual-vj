@@ -64,12 +64,13 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
 
     <section class="pane">
       <div class="workspace">
-        <div class="pvwrap"><div class="pv" title="Keys: 1–0, Shift+1–0 and Alt+1–0 pick a style · ← → step (full list under ?)"><div class="pvc"><canvas id="pv" width="480" height="270"></canvas><canvas class="mix" hidden></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><canvas class="glow" width="480" height="270" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><i class="hdl r"></i><i class="hdl b"></i><i class="hdl rb"></i></div></div>
+        <div class="pvwrap"><div class="pv" title="Keys: 1–0, Shift+1–0 and Alt+1–0 pick a style · ← → step (full list under ?)"><div class="pvc"><canvas id="pv" width="480" height="270"></canvas><canvas class="mix" hidden></canvas><canvas class="map" hidden></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><canvas class="glow" width="480" height="270" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><div id="areaPick" hidden></div><i class="hdl r"></i><i class="hdl b"></i><i class="hdl rb"></i></div></div>
         <div class="split" role="separator" aria-orientation="horizontal" title="Drag to resize the preview · double-click to reset"></div>
         <div class="decks" hidden><div class="deck" id="deckA" data-side="0" title="Deck A: drag a scene here to load it. Clicking a scene loads it on the deck that is most on air"><span class="dk-t"><img alt="" hidden draggable="false"><canvas width="192" height="108"></canvas></span><span class="dk-i"><i>A</i><b></b><small></small></span></div><label class="xf" title="Crossfader: the output is the mix of deck A and deck B. Both stay alive, and sliders, colors and effects blend on the way. Works great on a MIDI fader"><input type="range" id="morphK" min="0" max="1" step=".001" value="0" data-midi="morphK" data-label="Crossfader A / B" aria-label="Crossfader from deck A to deck B"><output id="morphKV" hidden></output></label><div class="deck" id="deckB" data-side="1" title="Deck B: drag a scene here to load it. Clicking a scene loads it on the deck that is most on air"><span class="dk-t"><img alt="" hidden draggable="false"><canvas width="192" height="108"></canvas></span><span class="dk-i"><i>B</i><b></b><small></small></span></div></div>
         <div class="slotbar">
           <div class="slot-h" title="Click an empty slot to add a scene (pick its background, then save) · click a scene to recall it · right-click a scene to change its color · hover a scene to edit its background, overwrite it with what is on screen or delete it · drag to reorder · ◀ ▶ and auto-switch cycle the saved scenes"><b>Scenes</b><div class="banks" id="banks" role="tablist" aria-label="Scene collections"></div></div>
           <div class="slot-h trn-row"><span class="trn" title="How one scene turns into the next. Each collection keeps its own transition">Transition <select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="black">Dip to black</option><option value="flash">White flash</option><option value="wipe">Wipe</option><option value="wipeup">Wipe up</option><option value="slide">Slide</option><option value="slideup">Slide up</option><option value="zoom">Zoom</option><option value="shrink">Shrink</option><option value="spin">Spin</option><option value="flip">Flip</option><option value="iris">Circle</option><option value="diamond">Diamond</option><option value="doors">Doors</option><option value="clock">Clock</option><option value="blinds">Blinds</option><option value="blocks">Blocks</option><option value="pixelate">Pixelate</option><option value="glitch">Glitch</option><option value="blur">Blur</option><option value="random">Random</option></select><input type="range" id="transTime" min=".15" max="2" step=".05" data-midi="transTime" data-label="Transition time" aria-label="Transition time"><output id="transTimeV"></output></span><span class="scn-nav"><button id="btnPrev" class="mini" data-midi="prev" data-label="Previous scene" aria-label="Previous scene" title="Previous scene (←)">◀</button><button id="btnNext" class="mini" data-midi="next" data-label="Next scene" aria-label="Next scene" title="Next scene (→)">▶</button></span><span class="bank-tools"><button class="mini" id="btnUndo" disabled>↶ undo</button><button class="mini" id="bankAdd" title="New collection" aria-label="New collection">+</button><button class="mini" id="bankRen" title="Rename this collection (or double-click its tab)" aria-label="Rename collection">✎</button><button class="mini" id="bankDel" title="Delete this collection" aria-label="Delete collection">✕</button><button id="btnScenesClear" class="mini" title="Delete all scenes of this collection">clear</button></span></div>
+          <div class="slot-h" id="areaBar" hidden></div>
           <div class="slots" id="scenes"></div>
         </div>
       </div>
@@ -287,7 +288,7 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
 <dialog id="warpDlg" class="warp">
   <div class="title"><span class="ic"></span><span class="name">Projector keystone</span><button id="warpX">✕</button></div>
   <div class="warp-in">
-    <div class="seg" id="warpTabs"><button data-tab="corners" class="picked">Corners</button><button data-tab="mask">Mask</button></div>
+    <div class="seg" id="warpTabs"><button data-tab="corners" class="picked">Corners</button><button data-tab="mask">Mask</button><button data-tab="areas">Areas</button></div>
     <div id="paneCorners" class="warp-pane">
       <div class="kz" id="kz"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon id="kzPoly" fill="#ffd60a22" stroke="#ffd60a" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>
       <div class="btns"><button id="btnCalib" data-midi="grid" data-label="Grid">Grid on projector<kbd>G</kbd></button><button id="btnWarpReset">Reset corners</button></div>
@@ -306,11 +307,21 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
       </div>
       <div class="btns"><button id="btnMaskReset">Reset mask</button></div>
     </div>
+    <div id="paneAreas" class="warp-pane" hidden>
+      <div class="hint2">Project on several objects at once. Draw one area for each object and choose what it shows. Everything outside the areas stays black.</div>
+      <div class="btns"><label class="area-on"><input type="checkbox" id="mapOn"> Use areas</label><button id="areaAdd">+ Add area</button></div>
+      <div class="area-box" id="areaBox"><canvas width="640" height="360"></canvas><span id="areaEmpty">No areas yet. Add one for each object.</span></div>
+      <div id="areaRow">
+        <div class="f sel"><label for="areaScene" id="areaNum">Area</label><select id="areaScene"></select></div>
+        <div class="btns"><label class="area-on"><input type="checkbox" id="areaRound"> Round</label><button id="areaDup">Duplicate</button><button id="areaDel">Delete area</button></div>
+      </div>
+      <div class="hint2">The outlines show on the projector while this tab is open. Drag an area to move it and a corner to fit the object. Arrow keys fine-tune (Shift = bigger steps). While areas are on, the Mask is not used and scene transitions become a fade. Each saved scene adds work for the graphics card.</div>
+    </div>
   </div>
   <div class="ft"><button id="warpOk" class="primary">Done</button></div>
 </dialog>
 
-<div id="outwrap"><div id="stage"><div id="content"><canvas id="out"></canvas><canvas class="mix" hidden></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><canvas class="glow" width="480" height="270" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><div id="grid2"></div></div><div id="hint">Click here or press F for fullscreen</div></div>
+<div id="outwrap"><div id="stage"><div id="content"><canvas id="out"></canvas><canvas class="mix" hidden></canvas><canvas class="map" hidden></canvas><img class="ovl" alt=""><canvas class="trans" hidden></canvas><canvas class="glow" width="480" height="270" hidden></canvas><div class="ov flash"></div><div class="ov dark"></div></div><div id="grid2"></div><div id="areaGuide" hidden></div></div><div id="hint">Click here or press F for fullscreen</div></div>
 
 <script src="js/effects.js"></script>
 <script src="js/isf.js"></script>
@@ -332,6 +343,7 @@ const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: tr
   source: 'cam', shapeSet: 'mix', shapeCount: 12, shapeSpeed: .4, shapeLine: 3, exposure: 0, contrast: 1, threshold: .12,
   text: 'VIRTUAL VJ', textMotion: 'auto', textFont: 'impact', textSize: .6, textSpeed: .5, textColor: '#ffffff', textLine: false,
   maskShape: 'off', maskX: .5, maskY: .5, maskW: .5, maskH: .5, maskR: .35,   // máscara da projeção (calibração, como os cantos: não entra nas cenas)
+  mapOn: false, areas: [], areaEdit: -1,   // áreas da projeção (js/areas.js): calibração também
   banks: [], bank: 0,   // coleções de cenas [{ id, name, scenes }]; scenes é sempre o mesmo array da coleção ativa
   scenes: Array(24).fill(null),   // 24 cenas completas (instantâneo de tudo que está na tela); ◀ ▶ e a troca automática percorrem as salvas
   fileName: '', fileScene: '',
@@ -343,7 +355,7 @@ const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: tr
   // fontes carregadas: { id, name } (o arquivo fica no IndexedDB em font_<id>)   // fundo "arquivo" (vídeo/imagem): nome mostrado e id da cena cujo arquivo está ativo (para reabrir)
 const FLAT = () => [[0, 0], [1, 0], [1, 1], [0, 1]];   // cantos: sup-esq, sup-dir, inf-dir, inf-esq (0..1)
 const state = { ...DEF, corners: FLAT() };
-if (!isOut) { try { Object.assign(state, JSON.parse(localStorage.getItem('visualdj') || '{}'), { blackout: false, calib: false, strobeRate: 0, glowRate: 0, master: 1, morph: null }); } catch (e) {} }
+if (!isOut) { try { Object.assign(state, JSON.parse(localStorage.getItem('visualdj') || '{}'), { blackout: false, calib: false, strobeRate: 0, glowRate: 0, master: 1, morph: null, areaEdit: -1 }); } catch (e) {} }
 if (!Array.isArray(state.corners) || state.corners.length !== 4) state.corners = FLAT();
 
 /* ---------- perspectiva (corner pin) ---------- */
@@ -372,6 +384,7 @@ function maskGeom(W, H) {
   return { round: false, l: x - w / 2, t: y - h / 2, w, h };
 }
 function maskCSS(W, H) {
+  if (mapOn()) return areaClip();
   if (state.maskShape === 'off') return 'none';
   const g = maskGeom(W, H), p = v => (v * 100).toFixed(3) + '%';
   if (g.round) return `ellipse(${p(g.w / 2)} ${p(g.h / 2)} at ${p(state.maskX)} ${p(state.maskY)})`;
@@ -491,12 +504,12 @@ function drawDemo(t) {
   dctx.beginPath(); dctx.ellipse(px, 300, 110, 120, 0, Math.PI, 0); dctx.fill();
 }
 // frameId só avança quando chega quadro novo da câmera: sem quadro novo, nada é enviado à GPU
-let camLive = false, camFailed = false, frameId = 0, vfc = false;
+let camLive = false, camFailed = false, frameId = 0, camSeq = 0, vfc = false;
 const blank = document.createElement('canvas'); blank.width = 16; blank.height = 9;   // preto: mostrado enquanto a câmera/vídeo ainda não tem imagem
 blank.getContext('2d').fillRect(0, 0, 16, 9);
 function hookVfc() {
   if (vfc || !video.requestVideoFrameCallback) return; vfc = true;
-  const cb = () => { frameId++; video.requestVideoFrameCallback(cb); };
+  const cb = () => { frameId++; camSeq++; video.requestVideoFrameCallback(cb); };
   video.requestVideoFrameCallback(cb);
 }
 // demo = só para as miniaturas da galeria e quando a câmera falhou de vez (sem permissão/sem câmera); nunca como espera pela imagem
@@ -906,7 +919,7 @@ function createEngine(canvas, wrap, opt = {}) {
 
   // compilação: build() só dispara (não bloqueia com KHR_parallel_shader_compile);
   // prog() conclui no primeiro uso. Assim dá para pré-compilar sem travar a tela.
-  const progs = {}, pcomp = gl.getExtension('KHR_parallel_shader_compile');
+  const progs = opt.progs || {}, pcomp = gl.getExtension('KHR_parallel_shader_compile');
   function build(key, fsrc, vsrc = VS) {
     if (progs[key]) return progs[key];
     const p = gl.createProgram(), sh = [[gl.VERTEX_SHADER, vsrc], [gl.FRAGMENT_SHADER, fsrc]].map(([t, src]) => {
@@ -964,14 +977,14 @@ function createEngine(canvas, wrap, opt = {}) {
   let W = 0, H = 0, camA, camB, fbA, fbB, style = -1, flash = 0, flashT = 0, fade = 0, lastBeat = -1, beatT = -99, layBeat = -1, layBeatT = -99, fxCur = { x: 0, y: 0, r: 0, sx: 1, sy: 1, a: 1 }, seed = 0, flow = 0, lastFrame = -1, sliceN = 0;
   const slices = new Float32Array(24);
   function alloc(w, h) {
-    canvas.width = W = w; canvas.height = H = h;
+    W = w; H = h; if (!opt.sub) { canvas.width = w; canvas.height = h; }   // sub: divide o canvas com outros motores (áreas)
     isfFreeAll();
     [camA, camB, fbA, fbB].forEach(freeFbo);
     const ch = Math.max(2, Math.round(CAMW * H / W));
     camA = fbo(CAMW, ch, true); camB = fbo(CAMW, ch, true); fbA = fbo(W, H); fbB = fbo(W, H);
     lastFrame = -1;
   }
-  alloc(canvas.width, canvas.height);
+  if (opt.sub) alloc(...opt.sub); else alloc(canvas.width, canvas.height);
 
   function setStyle(i, quiet) {                                  // quiet: sem o breve escurecer da troca de estilo
     if (!EFFECTS[i]) i = 0;                                      // ex.: um shader ISF que ainda não chegou ou que foi removido
@@ -1121,7 +1134,7 @@ function createEngine(canvas, wrap, opt = {}) {
     const W = out.width, H = out.height, x = out.getContext('2d');
     if (!glowBuf) glowBuf = [1, 4, 8, 16].map(d => { const c = document.createElement('canvas'); c.width = W / d; c.height = Math.ceil(H / d); return c.getContext('2d'); });
     const put = (c, img, w, h, a = 1) => { c.globalAlpha = a; c.drawImage(img, 0, 0, w, h); c.globalAlpha = 1; };
-    const frame = (c, a) => { put(c, canvas, W, H, a); if (mix && !mix.hidden) put(c, mix, W, H, a * mix.style.opacity); };
+    const frame = (c, a) => { if (mapOn()) return put(c, mapCanvas(), W, H, a); put(c, canvas, W, H, a); if (mix && !mix.hidden) put(c, mix, W, H, a * mix.style.opacity); };
     const [full, q, e, s] = glowBuf;
     full.globalCompositeOperation = 'source-over'; frame(full, 1);
     full.globalCompositeOperation = 'multiply'; full.drawImage(full.canvas, 0, 0);   // ao quadrado: o que é escuro quase some, o claro fica
@@ -1159,6 +1172,11 @@ function createEngine(canvas, wrap, opt = {}) {
   return {
     get style() { return style; },
     get fx() { return fxCur; },
+    get size() { return [W, H]; },
+    free() {                                                     // solta só o que é deste motor: o contexto e os programas são de todos
+      isfFreeAll(); [camA, camB, fbA, fbB].forEach(freeFbo); [vidTex, lutTex, fontTex, ovlTex, isfBlank, ...Object.values(audT)].forEach(x => gl.deleteTexture(x));
+      gl.deleteVertexArray(tri); gl.deleteVertexArray(empty);
+    },
     setStyle,
     kick() { flash = 1; flashT = FLASH_S; },
     resize(w, h) { if (W !== w || H !== h) { alloc(w, h); const s = style; style = -1; setStyle(s < 0 ? 0 : s); } },
@@ -1384,7 +1402,7 @@ async function loadBg(m, blob) {
   const run = ++m.run, v = m.vid;
   if (m.url) { URL.revokeObjectURL(m.url); m.url = ''; }
   m.ready = m.imgOk = false; m.blob = blob || null;
-  if (!isOut) send({ t: m === BG2 ? 'bg2file' : 'bgfile', blob });
+  if (!isOut && !m.area) send({ t: m === BG2 ? 'bg2file' : 'bgfile', blob });
   if (blob && /^video\//.test(blob.type)) { m.url = URL.createObjectURL(blob); v.src = m.url; try { await v.play(); } catch (e) {} }
   else { v.removeAttribute('src'); v.load(); }
   if (blob && /^image\//.test(blob.type)) {
@@ -1621,7 +1639,7 @@ function loop(now) {
     if (!state.morph) drawSource(dt);
     // a prévia roda a meia taxa: é só para conferir
     if (pvEng && (thumbReq || (state.preview && (pvTick++ & 1) === 0))) {
-      drawFrame(t, dt * 2); deckShots(now);
+      drawFrame(t, dt * 2); deckShots(now); areaMirror();
       if (thumbReq) {                                             // miniatura da cena recém-salva: copia a prévia logo após desenhar
         const cv = document.createElement('canvas'); cv.width = 320; cv.height = 180;
         try { snapTo(cv.getContext('2d'), 320, 180, true); sceneThumbs[thumbReq] = cv.toDataURL('image/jpeg', .65); saveThumbs(); } catch (e) {}
@@ -1842,6 +1860,7 @@ let transRun = 0;                                              // cada troca inv
 function freezeFrame() {
   const eng = isOut ? outEng : pvEng, gl = $(isOut ? '#out' : '#pv'), c = gl && gl.parentNode.querySelector('canvas.trans');
   if (!eng || !c) return;
+  if (mapOn()) { mapFreeze(); return; }
   transRun++; c.getAnimations().forEach(a => a.cancel());
   const t = performance.now() / 1000;
   drawFrame(t, 0);                             // redesenha e copia na mesma tarefa: o WebGL não guarda o quadro
@@ -1860,6 +1879,7 @@ function freezeFrame() {
 const sourceReady = () => state.source === 'video' ? BG.ready : state.source === 'image' ? BG.imgOk : state.source === 'cam' ? (camFailed || (camLive && video.videoWidth > 0)) : true;
 function playTransition(type, secs) {
   const c = $(isOut ? '#out' : '#pv').parentNode.querySelector('canvas.trans'), run = transRun, t0 = performance.now();
+  if (mapOn()) { mapFade(secs); return; }
   if (!c || c.hidden) return;
   const done = () => { if (run === transRun) { c.hidden = true; c.getAnimations().forEach(a => a.cancel()); } };
   const go = () => {
@@ -1981,7 +2001,12 @@ function morphSwapBg() { if (!(state.source === state.morph.far.source && morphS
 // desenha um quadro da saída (ou da prévia)
 function drawFrame(t, dt) {
   const eng = isOut ? outEng : pvEng, mc = mixCanvas(), M = state.morph;
-  if (!M) { mc.hidden = true; eng.render(getSource(t), t, dt); return; }
+  if (!M) {
+    mc.hidden = true; const on = mapOn();
+    if (!on || !isOut || state.areas.some(a => !areaFixed(a))) eng.render(getSource(t), t, dt, audio, on);   // projetor só com cenas fixas: a cena ao vivo nem é desenhada
+    mapDraw(t, dt); if (on) eng.layers(dt, audio, t);
+    return;
+  }
   const same = morphSame() || !mixEngine(), both = state.source === M.far.source;
   const one = (e, d) => { e.setStyle(state.style, true); drawSource(d); e.render(getSource(t), t, dt, audio, true); };
   if (same) one(eng, dt);
@@ -1994,7 +2019,7 @@ function drawFrame(t, dt) {
     });
   }
   mc.hidden = same || M.k <= 0; mc.style.opacity = M.k;
-  eng.layers(dt, audio, t);
+  mapDraw(t, dt); eng.layers(dt, audio, t);
 }
 function snapTo(x, w, h, near) {                               // copia o que está na tela (near: só o deck mais no ar); só vale na mesma tarefa do drawFrame
   const mc = mixCanvas();
@@ -2350,11 +2375,12 @@ const SLOT_ACTS = [
   ['rm', 'Delete scene', 'M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.6 6.5v4.5M9.4 6.5v4.5'],
 ].map(([act, t, d]) => `<button type="button" class="${act}" data-act="${act}" title="${t}" aria-label="${t}">${ICON(d)}</button>`).join('');
 function renderScenes() {
+  if (areaDraw) areaSync();                                     // cena editada, apagada ou renomeada: as áreas que a usam acompanham
   const host = $('#scenes'); if (!host) return;
   host.innerHTML = '';
   state.scenes.forEach((sc, i) => {
     const el = document.createElement('div');
-    el.className = 'slot' + (sc ? ' filled' : '') + (sc && i === curScene ? ' active' : '');
+    el.className = 'slot' + (sc ? ' filled' : '') + (sc && i === curScene ? ' active' : '') + (sc && areaTo && areaOf(areaTo) && areaSrc(areaOf(areaTo)) === sc.id ? ' inarea' : '');
     el.draggable = !!sc;
     el.dataset.midi = 'scene' + i; el.dataset.label = 'Scene ' + (i + 1);   // mapeável no MIDI Learn
     if (sc) {
@@ -2388,6 +2414,7 @@ function renderScenes() {
       if (act === 'edt') return recallScene(i).then(() => openSceneDialog(i, 'edit'));
       if (act === 'upd') return confirmOverwrite(i);
       if (e.target.closest('.acts')) return;                  // clique no vão entre os botões não dispara a cena
+      if (sc && areaTo) return areaPut(areaTo, sc.id);         // uma área está escolhida: a cena vai para ela, não para o ar
       if (sc) recallScene(i);
       else if (e.isTrusted) openSceneDialog(i, 'new');         // slot vazio: escolher o tipo de fundo (um pad MIDI num slot vazio não abre nada)
     };
@@ -2987,19 +3014,21 @@ function initPanel() {
   document.querySelectorAll('#warpTabs button').forEach(b => {
     b.onclick = () => {
       document.querySelectorAll('#warpTabs button').forEach(x => x.classList.toggle('picked', x === b));
-      $('#paneCorners').hidden = b.dataset.tab !== 'corners'; $('#paneMask').hidden = b.dataset.tab !== 'mask';
+      $('#paneCorners').hidden = b.dataset.tab !== 'corners'; $('#paneMask').hidden = b.dataset.tab !== 'mask'; $('#paneAreas').hidden = b.dataset.tab !== 'areas';
+      calib(b.dataset.tab !== 'areas'); areaOpen(b.dataset.tab === 'areas');   // a grade atrapalharia ver os contornos
       if (b.dataset.tab === 'mask') drawMask();
     };
   });
   drawMask();
-  $('#btnWarp').onclick = () => { warp.showModal(); calib(true); drawKz(); drawMask(); };
+  $('#btnWarp').onclick = () => { warp.showModal(); calib($('#paneAreas').hidden); areaOpen(!$('#paneAreas').hidden); drawKz(); drawMask(); };
   $('#warpX').onclick = $('#warpOk').onclick = () => warp.close();
-  warp.addEventListener('close', () => calib(false));
+  warp.addEventListener('close', () => { calib(false); areaOpen(false); });
   drawKz();
 
   addEventListener('keydown', e => {
     if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
     if (help.open || $('#settings').open || $('#sceneDlg').open || $('#askDlg').open || $('#isfDlg').open) return;
+    if (areaKey(e)) return;
     if (nudgeKey(e, (i, p) => { state.corners[i] = p; drawKz(); commit(); })) return;
     const k = e.key.toLowerCase(), dig = /^(Digit|Numpad)(\d)$/.exec(e.code);
     if (k === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) { if (!document.querySelector('dialog[open]')) { e.preventDefault(); undo(); } return; }
@@ -3019,7 +3048,7 @@ function initPanel() {
   addEventListener('click', () => actx && actx.state === 'suspended' && actx.resume());
   addEventListener('message', e => {
     const m = e.data || {};
-    if (m.t === 'hello') { pushState(); if (ovlBlob) send({ t: 'ovlimg', blob: ovlBlob }); if (BG.blob) send({ t: 'bgfile', blob: BG.blob }); if (BG2.blob) send({ t: 'bg2file', blob: BG2.blob }); if (state.morph) { deckPrep(0); deckPrep(1); } for (const id in fontBlobs) send({ t: 'font', id, blob: fontBlobs[id] }); isfBroadcast(); setChip('chOut', 'output: connected', 'ok'); }
+    if (m.t === 'hello') { pushState(); if (ovlBlob) send({ t: 'ovlimg', blob: ovlBlob }); if (BG.blob) send({ t: 'bgfile', blob: BG.blob }); if (BG2.blob) send({ t: 'bg2file', blob: BG2.blob }); areaHello(); if (state.morph) { deckPrep(0); deckPrep(1); } for (const id in fontBlobs) send({ t: 'font', id, blob: fontBlobs[id] }); isfBroadcast(); setChip('chOut', 'output: connected', 'ok'); }
     else if (m.t === 'fps') setChip('chOut', `output: ${m.fps} fps`, m.fps >= Math.min(24, (+state.fpsCap || 60) * .8) ? 'ok' : 'bad');
     else if (m.t === 'corners') { state.corners = m.c; selCorner = m.sel; drawKz(); save(); }
   });
@@ -3155,14 +3184,14 @@ function camOn() {
 // liga o fundo da cena atual (webcam, formas, arquivo ou texto) e desliga o que não está em uso (câmera, decodificação do vídeo)
 async function applySource() {
   const s = state.source, far = state.morph ? state.morph.far.source : '';
-  const stopCam = () => { if (far !== 'cam') window.stopCam(); else camOn(); };   // no morph, a outra cena pode estar usando a câmera
+  const stopCam = () => { if (far !== 'cam' && !mapCam()) window.stopCam(); else camOn(); };   // no morph, a outra cena pode estar usando a câmera
   if (s !== 'video' && BG.url) BG.vid.pause();                 // não decodifica o clipe fora do modo vídeo
   if (BG2.url) { if (far === 'video') BG2.vid.play().catch(() => {}); else BG2.vid.pause(); }
   if (s === 'shapes') { stopCam(); setChip('chCam', 'source: abstract shapes', 'ok'); return; }
   if (s === 'text') { stopCam(); setChip('chCam', 'source: text', 'ok'); return; }
   if (s === 'image') { stopCam(); setChip('chCam', BG.blob ? 'source: image' : 'source: image (choose a file)', BG.blob ? 'ok' : ''); return; }
   if (s === 'video') { stopCam(); if (BG.url) { try { await BG.vid.play(); } catch (e) {} } setChip('chCam', BG.blob ? 'source: video file' : 'source: video (choose a file)', BG.blob ? 'ok' : ''); return; }
-  const ok = await (state.morph ? camOn() : startCam(state.cam));
+  const ok = await (state.morph || mapCam() ? camOn() : startCam(state.cam));
   if (state.source === 'cam') setChip('chCam', ok ? 'camera: active' : 'camera: unavailable (demo mode)', ok ? 'ok' : 'bad');
 }
 
@@ -3436,6 +3465,7 @@ async function isfRemove(id) {
   try { await idb('readwrite', s => s.delete(isfKey(id))); } catch (e) {}
   if (pvEng) pvEng.isfForget(id);
   if (mixEng) { mixEng.isfForget(id); mixEng.reset(); }
+  areaRun.forEach(R => R.eng.isfForget(id)); areaReset();
   isfSetList(isfItems()); isfBroadcast(); renderIsfCards();
   if (state.morph) state.morph.far = morphDisc(state.decks[1 - state.morph.side]);
   setStyle(wasCur ? 0 : state.styleIsf ? isfIndex(state.styleIsf) : state.style);   // a posição dos outros ISF mudou: acha de novo
@@ -3592,8 +3622,8 @@ async function init() {
       if (m.t === 'state') {
         const was = state.morph, now = m.s.morph;
         if (was && now && was.id === now.id && was.side !== now.side) morphSwapBg();   // antes do novo estado: compara as cenas como estavam
-        Object.assign(state, m.s); if (!now) outEng.setStyle(state.style); fit();
-        const cam = state.source === 'cam' || !!now && now.far.source === 'cam', src = cam ? 'cam:' + state.cam : state.source;   // só 'cam' abre a câmera
+        Object.assign(state, m.s); if (!now) outEng.setStyle(state.style); fit(); areaSweep(); areaGuideDraw();
+        const cam = state.source === 'cam' || !!now && now.far.source === 'cam' || mapCam(), src = cam ? 'cam:' + state.cam : state.source;   // só 'cam' abre a câmera
         if (src !== lastCam) { lastCam = src; if (cam) startCam(state.cam); else stopCam(); }
         if (state.source === 'video' && BG.url) BG.vid.play().catch(() => {}); else if (state.source !== 'video' && BG.url) BG.vid.pause();
         if (BG2.url) { if (now && now.far.source === 'video') BG2.vid.play().catch(() => {}); else BG2.vid.pause(); }
@@ -3602,11 +3632,12 @@ async function init() {
       else if (m.t === 'ovlimg') setOverlay(m.blob || null);
       else if (m.t === 'bgfile') setBgFile(m.blob || null);
       else if (m.t === 'bg2file') loadBg(BG2, m.blob || null);
+      else if (m.t === 'areafile') areaFile(m.id, m.blob || null);
       else if (m.t === 'mprep') deckPrepare(m.side, m.b);
       else if (m.t === 'freeze') freezeFrame();
       else if (m.t === 'transgo') playTransition(m.type, m.dur);
       else if (m.t === 'font') registerFont(m.id, m.blob).catch(() => {});
-      else if (m.t === 'isf') { isfSetList(m.list || []); outEng.reset(); if (mixEng) mixEng.reset(); }          // a lista de shaders ISF inteira, na mesma ordem do painel
+      else if (m.t === 'isf') { isfSetList(m.list || []); outEng.reset(); if (mixEng) mixEng.reset(); areaReset(); }          // a lista de shaders ISF inteira, na mesma ordem do painel
       else if (m.t === 'isfevt') (isfEvents[m.id] || (isfEvents[m.id] = {}))[m.name] = true;
     });
     const fs = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
@@ -3625,10 +3656,10 @@ async function init() {
   if (!(state.style < EFFECTS.length)) state.style = 0;
   delete state.off;                                            // lista de estilos desligados (opção removida)
   delete state.slots;                                                                     // loop de estilos da versão anterior: substituído pelas cenas
-  initBanks(); await loadThumbs(); initDecks();
+  initBanks(); areaLoad(); await loadThumbs(); initDecks();
   if (!isOut && state.banks.some(b => b.scenes.some(s => s && s.cutout))) loadCut();   // alguma cena usa o recorte: já deixa pronto
   if (state.source === 'file') state.source = 'video';          // por segurança: "arquivo" é só o nome do tipo no editor de cena
-  initSettings(); initPanel(); initCollapse(); initMidi(); initOverlay(); initSceneDialog(); const fontsReady = initFonts(); initProject(); initRemote(); initIsf(); setStyle(state.style);
+  initSettings(); initPanel(); initCollapse(); initMidi(); initOverlay(); initSceneDialog(); const fontsReady = initFonts(); initProject(); initRemote(); initIsf(); initAreas(); setStyle(state.style);
   requestAnimationFrame(loop); startBgDriver();
   // nada aqui espera pelo outro: uma permissão pendente não pode travar as miniaturas
   const camP = applySource().then(() => listDevices());
@@ -3637,6 +3668,9 @@ async function init() {
   if (sessionStorage.getItem('vvj_loading')) finishLoading(fontsReady).catch(hideLoading);
   Promise.race([camP, new Promise(r => setTimeout(r, 4000))]).then(() => setTimeout(genThumbs, 1200));
 }
+</script>
+<script src="js/areas.js"></script>
+<script>
 init();
 </script>
 </body>

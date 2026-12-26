@@ -734,3 +734,37 @@ body.remote #rmt{display:block;max-width:560px;margin:0 auto;padding:12px 14px 4
 #flashPop{position:fixed;inset:52px auto auto 12px;margin:0;width:300px;padding:12px 14px;background:var(--face);color:var(--tx);border:2px solid var(--hi);box-shadow:6px 6px 0 #0009}
 #flashPop:popover-open{display:flex;flex-direction:column;gap:10px}
 #flashPop h3{margin:0;font-size:11px;color:var(--mut)}
+
+/* ===== áreas da projeção (js/areas.js) ===== */
+.pvc canvas.map,#content canvas.map{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#areaGuide{position:absolute;inset:0;pointer-events:none}
+.area-box{position:relative;aspect-ratio:16/9;margin:10px 12px;touch-action:none;background:#000;user-select:none}
+.area-box canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.75}
+.area-box svg,#areaGuide svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.area-box polygon,#areaGuide polygon{fill:transparent;stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:move}
+.area-box polygon.sel,#areaGuide polygon.sel{stroke:#ffd60a;stroke-width:3}
+.area-box b,#areaGuide b{position:absolute;transform:translate(-50%,-50%);min-width:20px;padding:1px 5px;background:#000c;color:#fff;font-size:12px;text-align:center;pointer-events:none}
+#areaGuide b{font-size:28px;padding:4px 12px}
+.area-box b.sel,#areaGuide b.sel{background:#ffd60a;color:#000}
+#areaEmpty{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:12px;pointer-events:none}
+#areaRow{display:flex;flex-direction:column;gap:10px}
+#areaRow select{min-width:0;width:100%}
+.area-on{display:flex;align-items:center;gap:6px}
+#paneAreas .btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#paneAreas .btns .area-on{margin-right:auto}
+#paneAreas .btns button{width:auto;flex:0 0 auto}
+#areaPick{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#areaPick svg{position:absolute;inset:0;width:100%;height:100%}
+#areaPick polygon{fill:transparent;stroke:transparent;stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer;pointer-events:all}
+#areaPick b{position:absolute;transform:translate(-50%,-50%);min-width:20px;padding:1px 6px;background:#000c;color:#fff;font-size:13px;text-align:center;opacity:0}
+.pv:hover #areaPick polygon,.slotdrag #areaPick polygon{stroke:#fff9}
+.pv:hover #areaPick b,.slotdrag #areaPick b,#areaPick b.sel{opacity:1}
+#areaPick polygon.sel,.pv:hover #areaPick polygon.sel{stroke:#ffd60a}
+#areaPick polygon:hover,#areaPick polygon.over{fill:#ffd60a33}
+#areaPick b.sel{background:#ffd60a;color:#000}
+#areaBar{gap:6px}
+#areaBar[hidden]{display:none}
+#areaBar button{min-width:30px}
+#areaBar button.picked{background:var(--y);color:#000}
+.slot.inarea{outline:2px dashed #ffd60a;outline-offset:-2px}
+#areaBar select{width:150px;padding-right:26px;margin-left:8px}
