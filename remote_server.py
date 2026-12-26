@@ -94,7 +94,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         query = urllib.parse.parse_qs(url.query)
         if url.path in ('/', '/index.html'):
             return self.file(os.path.join(ROOT, 'index.html'))
-        if url.path in ('/css/app.css', '/js/effects.js', '/js/isf.js', '/mediapipe/vision_bundle.mjs', '/mediapipe/vision_wasm_internal.js',
+        if url.path in ('/css/app.css', '/js/effects.js', '/js/isf.js', '/js/areas.js', '/mediapipe/vision_bundle.mjs', '/mediapipe/vision_wasm_internal.js',
                         '/mediapipe/vision_wasm_internal.wasm', '/mediapipe/selfie_segmenter_landscape.tflite'):
             return self.file(os.path.join(ROOT, *url.path.split('/')))
         if url.path.startswith('/docs/'):
