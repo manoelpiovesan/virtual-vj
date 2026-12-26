@@ -160,6 +160,18 @@ vec3 halo(vec2 g, float px, float k){                     // luz que vaza dos pi
   return s * .16;
 }
 `;
+// estilos de dithering: matrizes de Bayer e afins; preto continua preto (nenhum pixel aceso no fundo)
+const DTH_GLSL = `
+float b2(vec2 a){ a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }          // Bayer 2×2, 4×4 e 8×8: limiares de 0 a 1
+float b4(vec2 a){ return b2(a * .5) * .25 + b2(a); }
+float b8(vec2 a){ return b4(a * .5) * .25 + b2(a); }
+float bay(vec2 a, float n){ return n < 3. ? b2(a) + .125 : n < 5. ? b4(a) + .03125 : b8(a) + .0078; }
+vec3 dsrc(vec2 cell, float px){ return camL((cell + .5) * px / uRes, cellLod(px)); }
+float dlum(vec3 c){ return clamp(pow(luma(c) * uExp, .9) * 1.1, 0., 1.) * obj(c) * (1. + uPulse * .35 * uK); }
+float dth(float l, float n, float th){ return clamp(floor(l * n + 1. - th - 1e-4), 0., n) / n; }   // l em n degraus acima do preto
+vec3 dcol(vec3 c, float v){ return uCamCol > .5 ? min(c * uExp * 1.6, 1.) : pal(v); }
+float dpx(float a, float b){ return max(1., floor(uRes.x / (a + uD * b) + .5)); }     // pixel sempre inteiro: a trama não faz ondas
+`;
 const EFFECTS = [
 { name: 'ASCII', fs: `
 void main(){
@@ -2187,4 +2199,103 @@ void main(){
   v += halo(g, px, 3.4) * (.2 + .5 * uK) * (1. + uPulse);
   o = vec4(min(v * in2.x * in2.y * (1. - r2 * .7) * (1. + uPulse * .25), 1.), 1);
 }` },
+
+{ name: 'Bayer 2x2', fs: DTH_GLSL + `
+void main(){
+  float px = dpx(90., 170.); vec2 cell = floor(gl_FragCoord.xy / px);
+  vec3 c = dsrc(cell, px); float l = dlum(c), v = dth(l, 3., bay(cell, 2.));
+  o = vec4(v > 0. ? dcol(c, .2 + .75 * v) * (uCamCol > .5 ? .35 + .65 * v : 1.) : vec3(0), 1);
+}
+` },
+
+{ name: 'Bayer 4x4', fs: DTH_GLSL + `
+void main(){
+  float px = dpx(130., 260.); vec2 cell = floor(gl_FragCoord.xy / px);
+  vec3 c = dsrc(cell, px); float l = dlum(c), v = dth(l, 2., bay(cell, 4.));
+  o = vec4(v > 0. ? dcol(c, .2 + .75 * v) * (uCamCol > .5 ? .35 + .65 * v : 1.) : vec3(0), 1);
+}
+` },
+
+{ name: 'Bayer 8x8', fs: DTH_GLSL + `
+void main(){
+  float px = dpx(160., 320.); vec2 cell = floor(gl_FragCoord.xy / px);
+  vec3 c = dsrc(cell, px); float l = dlum(c), v = dth(l, 1., bay(cell, 8.));
+  o = vec4(v > 0. ? dcol(c, .62) * (uCamCol > .5 ? .35 + .65 * v : 1.) : vec3(0), 1);
+}
+` },
+
+{ name: 'Bayer RGB', fs: DTH_GLSL + `
+void main(){
+  float px = dpx(120., 240.); vec2 cell = floor(gl_FragCoord.xy / px);
+  vec3 c = dsrc(cell, px); float l = dlum(c), k = floor(uPulse * uK * 3.);                   // na batida os canais se separam
+  vec3 a = dsrc(cell + vec2(k, 0), px), b = dsrc(cell - vec2(k, 0), px);
+  vec3 v = uCamCol > .5 ? vec3(a.r * obj(a), c.g * obj(c), b.b * obj(b)) * uExp * 1.25 : vec3(pal(dlum(a)).r * min(1., dlum(a) * 2.), pal(l).g * min(1., l * 2.), pal(dlum(b)).b * min(1., dlum(b) * 2.));
+  o = vec4(step(vec3(bay(cell, 4.), bay(cell + vec2(1, 2), 4.), bay(cell + vec2(2, 1), 4.)), v), 1);   // 8 cores, um bit por canal
+}
+` },
+
+{ name: 'Bayer Shuffle', fs: DTH_GLSL + `
+void main(){
+  float big = dpx(110., 150.), beat = floor(uSeed * 7.);
+  vec2 blk = floor(gl_FragCoord.xy / (big * 16.)); float r = h21(blk + beat);
+  float n = r < .33 ? 2. : r < .66 ? 4. : 8., px = max(1., floor(big * (n < 3. ? 2. : n < 5. ? 1. : .5) + .5));   // cada bloco usa uma matriz, sorteada na batida
+  vec2 cell = floor(gl_FragCoord.xy / px); vec3 c = dsrc(cell, px); float l = dlum(c), v = dth(l, 1., bay(cell, n));
+  float hot = step(1. - .35 * uK, h21(blk * 1.7 + beat)) * exp(-uBeatAge * 5.);
+  if (hot > .5) v = obj(c) > .4 ? 1. - v : 0.;                                             // alguns blocos invertem, só dentro do objeto
+  o = vec4(v > 0. ? dcol(c, .3 + .25 * n / 4. + .15 * l) : vec3(0), 1);
+}
+` },
+
+{ name: 'Noise Dither', fs: DTH_GLSL + `
+void main(){
+  float px = dpx(200., 420.); vec2 cell = floor(gl_FragCoord.xy / px), q = cell + 5.588 * floor(uT * (2. + 10. * uK));
+  float th = fract(52.9829189 * fract(dot(q, vec2(.06711056, .00583715))));                 // ruído de gradiente: grão fino, sem trama
+  vec3 c = dsrc(cell, px); float l = dlum(c);
+  o = vec4(l > th * .98 + .01 ? dcol(c, .3 + .65 * l) : vec3(0), 1);
+}
+` },
+
+{ name: 'Cluster Dither', fs: DTH_GLSL + `
+void main(){
+  float px = dpx(200., 380.); vec2 cell = floor(gl_FragCoord.xy / px);
+  vec2 q = vec2(cell.x + cell.y, cell.x - cell.y) / 8., w = cos(6.28318 * (q + .5 / 8.));    // pontos agrupados a 45°, como em jornal
+  float th = .5 - .25 * (w.x + w.y) * .96; vec3 c = dsrc(cell, px); float l = dlum(c);
+  o = vec4(l > th + .015 ? dcol(c, .3 + .65 * l) : vec3(0), 1);
+}
+` },
+
+{ name: 'Line Dither', fs: DTH_GLSL + `
+void main(){
+  float px = dpx(190., 330.); vec2 cell = floor(gl_FragCoord.xy / px);
+  vec3 c = dsrc(cell, px); float l = dlum(c), mv = floor(uT * 6. * uK);
+  float a = (mod(cell.x + cell.y + mv, 4.) + .5) / 4., b = (mod(cell.x - cell.y + mv, 4.) + .5) / 4.;   // diagonais; nos claros, cruzam
+  float v = max(step(a, l * 1.05), step(b, l * 1.5 - .75));
+  o = vec4(v * step(.06, l) * dcol(c, .3 + .65 * l), 1);
+}
+` },
+
+{ name: 'Dither Glow', fs: DTH_GLSL + `
+void main(){
+  float px = dpx(100., 150.); vec2 g = gl_FragCoord.xy / px, c0 = floor(g); vec3 sum = vec3(0), core = vec3(0);
+  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+    vec2 c = c0 + vec2(x, y); vec3 s = dsrc(c, px); float v = dth(dlum(s), 1., bay(c, 4.));
+    if (v <= 0.) continue;
+    vec3 k = dcol(s, .35 + .55 * min(dlum(s), 1.)); vec2 d = abs(g - c - .5), r = (g - c - .5) / 2.5;
+    if (x == 0 && y == 0) core = k * smoothstep(.5, .4, max(d.x, d.y));
+    sum += k * exp(-dot(r, r) * 3.2) * max(0., 1. - dot(r, r));
+  }
+  o = vec4(min(core * (.8 + .3 * uPulse) + sum * .13 * (.4 + 1.1 * uK) * (1. + uPulse), 1.), 1);
+}
+` },
+
+{ name: 'Dither Trails', fs: DTH_GLSL + `
+void main(){
+  float px = dpx(130., 220.); vec2 cell = floor(gl_FragCoord.xy / px), at = (cell + .5) * px;
+  vec3 c = dsrc(cell, px); float l = dlum(c), v = dth(l, 2., bay(cell, 4.));
+  vec3 was = texture(uPrev, (at - vec2(0, px * step(.5, uPulse))) / uRes).rgb * (.86 + .1 * uK);
+  float m = max(was.r, max(was.g, was.b));
+  if (m < .1 + .3 * bay(cell + floor(uT * 12.), 8.) * (1.2 - uK)) was = vec3(0);              // o rastro some ponto a ponto, na mesma trama
+  o = vec4(v > 0. ? dcol(c, .35 + .6 * v) : was, 1);
+}
+`, fb: true },
 ];
