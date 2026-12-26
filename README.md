@@ -181,6 +181,7 @@ If your controller has lights, the app turns on the pad of the scene that is pla
 
 - **Keystone → Corners**: drag the 4 corners until the grid looks square on the wall. Use the arrow keys for small steps.
 - **Keystone → Mask**: show only a rectangle, square or circle. The rest stays black. This is useful for a screen, a door or an object.
+- **Keystone → Areas**: project on several objects with one projector. Draw up to 8 areas (boxes, columns, the front of the booth), square or round, and choose what each one shows: a saved scene, the live scene, or the same as another area (**Follow area 1**…). Everything else stays black. The outlines show on the projector while the tab is open. A scene's logo does not show inside its area. To change what an area shows, drag a scene onto it in the preview, or pick the area under **Scenes go to** and click a scene (works from MIDI pads too).
 
 The keystone and the mask belong to your room setup. Because of this, they are saved, but they are not part of scenes.
 

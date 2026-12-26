@@ -108,7 +108,8 @@ var appFiles = map[string]struct{ file, ctype string }{
 	"/mediapipe/vision_wasm_internal.js":           {"mediapipe/vision_wasm_internal.js", "text/javascript; charset=utf-8"},
 	"/mediapipe/vision_wasm_internal.wasm":         {"mediapipe/vision_wasm_internal.wasm", "application/wasm"},
 	"/mediapipe/selfie_segmenter_landscape.tflite": {"mediapipe/selfie_segmenter_landscape.tflite", "application/octet-stream"},
-	"/js/isf.js":     {"js/isf.js", "text/javascript; charset=utf-8"},
+	"/js/isf.js":   {"js/isf.js", "text/javascript; charset=utf-8"},
+	"/js/areas.js": {"js/areas.js", "text/javascript; charset=utf-8"},
 }
 
 func (s *server) static(w http.ResponseWriter, r *http.Request) {

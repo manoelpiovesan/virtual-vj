@@ -118,7 +118,7 @@ Os mapeamentos ficam salvos e aparecem no painel **MIDI**, com ✕ para remover 
 
 Se o projetor não estiver reto com a parede, a imagem sai em forma de trapézio. Para corrigir:
 
-1. Clique no botão **Keystone** na barra de ferramentas. Abre uma janela com duas abas, **Corners** e **Mask**, e a grade aparece no projetor.
+1. Clique no botão **Keystone** na barra de ferramentas. Abre uma janela com três abas, **Corners**, **Mask** e **Areas**, e a grade aparece no projetor.
 2. Na aba **Corners**, arraste as 4 bolinhas dos cantos, na janela ou direto na tela do projetor com o mouse, até a grade ficar retangular na parede.
 3. Para o ajuste fino, clique num canto e use as **setas** (com `Shift`, o passo é maior).
 4. Clique em **Done**: a grade some e o ajuste fica salvo. **Reset corners** volta ao normal.
@@ -131,6 +131,15 @@ Na aba **Mask** você mostra só uma região da projeção e o **resto fica pret
 - Na miniatura, **arraste a forma** para mover e a **alça quadrada** para redimensionar (em torno do centro). A parte de fora aparece escura, como vai ficar na projeção. Os sliders **Position X/Y**, **Width/Height** (ou **Size** no quadrado, **Radius** no círculo) fazem o ajuste fino.
 - Tudo vai ao vivo para o projetor, e a prévia do painel também mostra o recorte. A grade de calibração continua aparecendo inteira, para você conseguir alinhar.
 - A máscara é calibração do equipamento, como os cantos: fica salva, mas **não entra nas cenas**. **Reset mask** volta ao padrão.
+
+Na aba **Areas** você projeta em **vários objetos com um projetor só**:
+
+- **+ Add area** cria uma área (até 8). Arraste a área para mover e os cantos para encaixar no objeto; as setas fazem o ajuste fino (Shift = passo maior). **Round** deixa a área redonda.
+- Cada área mostra uma **cena salva**, segue a **cena ao vivo** (*Follow live*), segue **outra área** (*Follow area 1*…), ou mostra um **pedaço da cena ao vivo** (uma imagem só, atravessando as áreas).
+- **Trocar a cena de uma área na tela principal:** arraste a cena para cima da área na prévia. Ou clique na área (na prévia ou em **Scenes go to**) e depois nas cenas que quiser; **Live** ou `Esc` volta ao normal. Com uma área escolhida, o menu ao lado diz se ela tem **cena própria** ou **segue** o ao vivo ou outra área: quem segue troca junto. Os botões de **Scenes go to** aceitam MIDI Learn, e com uma área escolhida os pads das cenas também vão para ela.
+- Os contornos numerados aparecem no projetor enquanto a aba está aberta. Fora das áreas fica preto, inclusive no flash e no strobo.
+- Com as áreas ligadas, a máscara não é usada e as transições viram um fade, só nas áreas ao vivo. O logo de uma cena salva não aparece dentro da área dela.
+- Cada cena salva em uso pesa mais na placa de vídeo. Confira o *output: fps* na barra de baixo.
 
 ## O fundo de cada cena
 
