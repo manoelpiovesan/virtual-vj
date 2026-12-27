@@ -83,6 +83,7 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
         <div class="f" title="Brightness of the camera before the effect. Double-click to reset"><label for="exposure">Exposure</label><input type="range" id="exposure" min="-2" max="2" step=".1" data-midi="exposure" data-label="Exposure"><output id="exposureV"></output></div>
         <div class="f" title="Contrast of the camera. Double-click to reset"><label for="contrast">Contrast</label><input type="range" id="contrast" min=".5" max="3" step=".05" data-midi="contrast" data-label="Contrast"><output id="contrastV"></output></div>
         <div class="f" title="Everything darker than this turns black. Double-click to reset"><label for="threshold">Threshold</label><input type="range" id="threshold" min="0" max=".7" step=".01" data-midi="threshold" data-label="Threshold"><output id="thresholdV"></output></div>
+        <div class="f" id="vidSpeedRow" title="Playback speed of the video background. Each scene keeps its own. Double-click to reset" hidden><label for="vidSpeed">Video speed</label><input type="range" id="vidSpeed" min=".25" max="2" step=".05" data-midi="vidSpeed" data-label="Video speed"><output id="vidSpeedV"></output></div>
         <div class="f strobe-row"><label for="strobeRate">Strobe</label><input type="range" id="strobeRate" min="0" max="1" step=".01" data-midi="strobeRate" data-label="Strobe (rate)"><output id="strobeRateV"></output></div>
         <div class="f strobe-row" title="Like Strobe, but each blink is a glow: only the bright areas light up"><label for="glowRate">Glow</label><input type="range" id="glowRate" min="0" max="1" step=".01" data-midi="glowRate" data-label="Glow (rate)"><output id="glowRateV"></output></div>
         <div class="chk"><label><input type="checkbox" id="strobeSync" data-midi="strobeSync" data-label="Strobe synced to BPM"> Strobe synced to BPM</label></div>
@@ -349,7 +350,7 @@ const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: tr
   fileName: '', fileScene: '',
   ledOn: true, ledVel: 127,   // luzes do controlador MIDI: ligadas e a velocity enviada (em muitos pads é a cor)
   transition: 'cut', transTime: .6,   // transição entre cenas (global, não é da cena)
-  bgScale: 1, bgX: .5, bgY: .5,   // tamanho e posição do fundo de arquivo (vídeo/imagem); o resto fica preto
+  vidSpeed: 1, bgScale: 1, bgX: .5, bgY: .5,   // tamanho e posição do fundo de arquivo (vídeo/imagem); o resto fica preto
   fonts: [], isf: [], isfVals: {}, styleIsf: '', isfAuto: {}, isfAutoBeats: 4, sAuto: {}, sBase: {},
   deckMode: 1, decks: null, morphK: 0, morph: null };   // decks: o visual de cada deck [A, B] (null enquanto o B está vazio), a posição do crossfader e o que o projetor precisa para misturar: { k, side, far, wave }
   // fontes carregadas: { id, name } (o arquivo fica no IndexedDB em font_<id>)   // fundo "arquivo" (vídeo/imagem): nome mostrado e id da cena cujo arquivo está ativo (para reabrir)
@@ -585,6 +586,9 @@ function chromaKey(src) {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   return keyCv;
 }
+function setSpeed(v) {                                       // em passos de 0,05: com automação, mudar a cada quadro engasgaria o vídeo
+  const r = Math.round(clamp(+state.vidSpeed || 1, .25, 2) * 20) / 20; if (v.playbackRate !== r) v.playbackRate = r;
+}
 function getSource(t, demoOk = false) {
   if (state.source === 'shapes') { frameId++; return shp; }   // desenhado no loop por drawShapes()
   if (state.source === 'text') { frameId++; return txt; }     // desenhado no loop por drawText()
@@ -594,7 +598,7 @@ function getSource(t, demoOk = false) {
     return blank;
   }
   if (state.source === 'video') {
-    if (BG.ready && BG.vid.readyState >= 2 && BG.vid.videoWidth) { frameId++; return state.chroma ? chromaKey(BG.vid) : BG.vid; }
+    if (BG.ready && BG.vid.readyState >= 2 && BG.vid.videoWidth) { setSpeed(BG.vid); frameId++; return state.chroma ? chromaKey(BG.vid) : BG.vid; }
     if (demoOk) { drawDemo(t); frameId++; return demo; }
     frameId++; return blank;                                  // sem arquivo ou ainda carregando: preto
   }
@@ -1500,7 +1504,7 @@ function openSceneDialog(slot, mode) {                         // 'new' (slot va
 async function useFile(file) {                                 // o arquivo escolhido vira o fundo ao vivo; a cena só o guarda quando você salvar
   const kind = kindOf(file); if (!kind) return false;
   state.fileName = file.name; state.source = kind;
-  if (!scEdit || scEdit.mode === 'new') { state.bgScale = DEF.bgScale; state.bgX = DEF.bgX; state.bgY = DEF.bgY; state.chroma = false; syncPanel(); }
+  if (!scEdit || scEdit.mode === 'new') { state.bgScale = DEF.bgScale; state.bgX = DEF.bgX; state.bgY = DEF.bgY; state.vidSpeed = DEF.vidSpeed; state.chroma = false; syncPanel(); }
   await setBgFile(file); applySource(); commit();
   if (scEdit) showScenePane('file');
   return true;
@@ -1698,7 +1702,7 @@ function stepStyle(d) {
 // tudo que define o "visual" (fonte, estilo, ajustes de imagem, cores, formas/texto/vídeo, logo). Fica de fora o que é do equipamento
 // (câmera/áudio/BPM/resolução), a calibração do projetor, o blackout e o strobo manual.
 const SCENE_KEYS = ['source', 'style', 'intensity', 'detail', 'exposure', 'contrast', 'threshold', 'palette', 'hue', 'drift', 'bypass', 'cutout', 'chroma', 'keyColor', 'keyTol',
-  'shapeSet', 'shapeCount', 'shapeSpeed', 'shapeLine', 'text', 'textMotion', 'textFont', 'textSize', 'textSpeed', 'textColor', 'textLine', 'fileName', 'bgScale', 'bgX', 'bgY',
+  'shapeSet', 'shapeCount', 'shapeSpeed', 'shapeLine', 'text', 'textMotion', 'textFont', 'textSize', 'textSpeed', 'textColor', 'textLine', 'fileName', 'vidSpeed', 'bgScale', 'bgX', 'bgY',
   'ovlOn', 'ovlMode', 'ovlBlend', 'ovlScale', 'ovlX', 'ovlY', 'ovlAlpha', 'ovlPulse', 'ovlFx', 'ovlSpeed'];
 const lookSnapshot = () => {
   if (state.morph) { morphCapture(); const n = deckNear(), o = {}; [...SCENE_KEYS, 'sa', 'styleIsf', 'isfv', 'isfa'].forEach(k => { if (n[k] != null && (k !== 'styleIsf' || n[k])) o[k] = n[k]; }); return structuredClone(o); }   // o visual do deck no ar, sem a mistura
@@ -1938,7 +1942,7 @@ async function recallScene(i, side) {                          // side: deck esc
   const tr = state.transition === 'random' ? TRANS[Math.random() * TRANS.length | 0] : state.transition, dur = state.transTime;
   if (tr !== 'cut') { freezeFrame(); send({ t: 'freeze' }); }
   curScene = i; liveId = sc.id; const run = ++recallRun;
-  SCENE_KEYS.forEach(k => { if (k in sc) state[k] = sc[k]; else if (/^bg|^ovlFx|^ovlSpeed|^cutout|^chroma|^key/.test(k)) state[k] = DEF[k]; });   // cena antiga: fundo em tela cheia, sem recorte nem chroma key
+  SCENE_KEYS.forEach(k => { if (k in sc) state[k] = sc[k]; else if (/^bg|^vid|^ovlFx|^ovlSpeed|^cutout|^chroma|^key/.test(k)) state[k] = DEF[k]; });   // cena antiga: fundo em tela cheia, sem recorte nem chroma key
   state.sAuto = sc.sa ? { ...sc.sa } : {}; state.sBase = {}; for (const k in state.sAuto) state.sBase[k] = state[k];   // automação dos sliders do painel
   if (sc.styleIsf) {                                           // shader ISF: acha pelo id; se foi removido, cai no primeiro estilo
     const k = isfIndex(sc.styleIsf);
@@ -1970,7 +1974,7 @@ const deckNear = () => state.decks[state.morph.side], deckId = side => state.mor
 const slotDragEnd = () => { slotDrag = false; document.body.classList.remove('slotdrag'); };
 const MORPH_USES = { '': () => true, shapes: s => s.source === 'shapes', text: s => s.source === 'text', file: s => s.source === 'video' || s.source === 'image', ovl: s => !!s.ovlOn };
 const MORPH_NUM = { '': ['intensity', 'detail', 'exposure', 'contrast', 'threshold', 'hue'], shapes: ['shapeCount', 'shapeSpeed', 'shapeLine'],
-  text: ['textSize', 'textSpeed'], file: ['bgScale', 'bgX', 'bgY'], ovl: ['ovlScale', 'ovlX', 'ovlY', 'ovlAlpha', 'ovlSpeed'] };
+  text: ['textSize', 'textSpeed'], file: ['bgScale', 'bgX', 'bgY', 'vidSpeed'], ovl: ['ovlScale', 'ovlX', 'ovlY', 'ovlAlpha', 'ovlSpeed'] };
 const MORPH_DISC = [...SCENE_KEYS.filter(k => !Object.values(MORPH_NUM).flat().includes(k)), 'styleIsf'];
 const mixCanvas = () => $(isOut ? '#out' : '#pv').parentNode.querySelector('canvas.mix');
 const drawSource = dt => { if (state.source === 'shapes') drawShapes(dt, audio); else if (state.source === 'text') drawText(dt, audio); };
@@ -2848,7 +2852,7 @@ async function rethumbRun(list) {
         for (let n = 0; n < 200 && !te.isReady(style); n++) await idle();
         const before = JSON.stringify(sc);                     // se a cena mudar durante a espera, esta miniatura não vale mais
         const use = {};
-        SCENE_KEYS.forEach(key => { if (key in sc) use[key] = sc[key]; else if (/^bg|^ovlFx|^ovlSpeed|^cutout|^chroma|^key/.test(key)) use[key] = DEF[key]; });
+        SCENE_KEYS.forEach(key => { if (key in sc) use[key] = sc[key]; else if (/^bg|^vid|^ovlFx|^ovlSpeed|^cutout|^chroma|^key/.test(key)) use[key] = DEF[key]; });
         Object.assign(use, { style, blackout: false });
         const keep = {}; for (const key in use) keep[key] = state[key];
         const keepBg = BG, keepVals = sc.styleIsf && state.isfVals[sc.styleIsf];
@@ -2888,7 +2892,8 @@ function initPanel() {
   range('strobeRate', 'strobeRate', strobeLabel);
   range('exposure', 'exposure', v => (v > 0 ? '+' : '') + v.toFixed(1)); range('contrast', 'contrast', v => v.toFixed(1) + '×');
   range('threshold', 'threshold', v => Math.round(v * 100));
-  ['master', 'exposure', 'contrast', 'threshold', 'bgScale', 'bgX', 'bgY', 'ovlSpeed'].forEach(k => $('#' + k).addEventListener('dblclick', () => {   // duplo clique volta ao padrão
+  range('vidSpeed', 'vidSpeed', v => (+v).toFixed(2) + '×');
+  ['master', 'exposure', 'contrast', 'threshold', 'vidSpeed', 'bgScale', 'bgX', 'bgY', 'ovlSpeed'].forEach(k => $('#' + k).addEventListener('dblclick', () => {   // duplo clique volta ao padrão
     $('#' + k).value = state[k] = DEF[k]; $('#' + k).dispatchEvent(new Event('input'));
   }));
   ['drift', 'mirror', 'cutout', 'chroma', 'strobe', 'auto', 'strobeSync', 'ovlOn', 'ovlPulse', 'ledOn'].forEach(k => check(k, k)); range('ledVel', 'ledVel');
@@ -3185,6 +3190,7 @@ function camOn() {
 async function applySource() {
   const s = state.source, far = state.morph ? state.morph.far.source : '';
   const stopCam = () => { if (far !== 'cam' && !mapCam()) window.stopCam(); else camOn(); };   // no morph, a outra cena pode estar usando a câmera
+  $('#vidSpeedRow').hidden = s !== 'video' && far !== 'video';
   if (s !== 'video' && BG.url) BG.vid.pause();                 // não decodifica o clipe fora do modo vídeo
   if (BG2.url) { if (far === 'video') BG2.vid.play().catch(() => {}); else BG2.vid.pause(); }
   if (s === 'shapes') { stopCam(); setChip('chCam', 'source: abstract shapes', 'ok'); return; }
@@ -3404,7 +3410,7 @@ function isfAutoVal(id, key, min, max) {
   return min + (w === 'saw' ? ph : .5 - .5 * Math.cos(ph * 2 * Math.PI)) * (max - min);
 }
 /* automação dos sliders do painel: guarda o valor do usuário em sBase e escreve a onda em state[chave] a cada quadro, nas duas janelas */
-const SAUTO = ['intensity', 'detail', 'hue', 'exposure', 'contrast', 'threshold', 'bgScale', 'bgX', 'bgY', 'ovlScale', 'ovlX', 'ovlY', 'ovlAlpha', 'ovlSpeed', 'shapeCount', 'shapeSpeed', 'shapeLine', 'textSize', 'textSpeed'];
+const SAUTO = ['intensity', 'detail', 'hue', 'exposure', 'contrast', 'threshold', 'vidSpeed', 'bgScale', 'bgX', 'bgY', 'ovlScale', 'ovlX', 'ovlY', 'ovlAlpha', 'ovlSpeed', 'shapeCount', 'shapeSpeed', 'shapeLine', 'textSize', 'textSpeed'];
 const sAutoShow = {};                                          // id -> função que redesenha o slider e o número
 function waveVal(w, el) {
   const min = +el.min, max = +el.max, ph = (Date.now() / 1000 * (+state.bpm || 120) / 60 / (+state.isfAutoBeats || 4)) % 1;
