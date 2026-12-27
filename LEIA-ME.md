@@ -180,6 +180,8 @@ O vídeo roda em **loop** e passa pelos efeitos no lugar da câmera; a imagem é
 
 **Tamanho e posição** (no painel *File* da cena; para mudar depois, o **lápis** da cena): **Size** vai de 10% a 200% e **Position X/Y** move o vídeo ou a imagem; o que ficar fora do quadro dele fica preto (os efeitos passam por cima do conjunto). A 100% o arquivo cobre o quadro, e o **Position** percorre as partes que ficaram de fora (num vídeo vertical, o topo e a base). Diminuindo o **Size** você vê mais dele: um vídeo vertical 9:16 aparece inteiro em 32%. Duplo clique num controle volta ao padrão. Cada cena guarda os seus, e os três podem ir para knobs no MIDI Learn. O **Mirror** da barra também espelha o vídeo e a imagem; ele não faz parte da cena e vale para todas.
 
+**Velocidade do vídeo:** com uma cena de vídeo no ar, o painel **Visual** mostra **Video speed**, de 0,25× a 2× (duplo clique volta a 1×). Cada cena guarda a sua: ajuste e grave por cima da cena (ícone de disquete). Aceita MIDI Learn e a automação serra/seno. Abaixo de 1× o vídeo fica menos fluido, porque mostra menos quadros por segundo.
+
 ## Imagem / logo por cima
 
 No painel **Image / logo**, clique em **Load…** e escolha um PNG, JPG, GIF ou WebP. A imagem fica salva para as próximas vezes. O **Mirror** da barra também espelha o logo (a posição dele não muda); se o logo tiver letras, desligue o Mirror para lê-las normalmente.
