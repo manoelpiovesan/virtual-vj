@@ -131,7 +131,7 @@ Each scene has its own background. The style is drawn on top of it.
 
 - **Webcam**: the live camera.
 - **Abstract shapes**: outlines of squares, stars, hexagons or 3D cubes. They grow on the beat. This is useful when you have no camera.
-- **File**: a video that loops, or an image. You can change its size and position. Drop a video on the window to make a new scene with it.
+- **File**: a video that loops, or an image. You can change its size, position and playback speed (**Video speed**, 0.25× to 2×, saved with the scene). Drop a video on the window to make a new scene with it.
 - **Text**: type a word, like your DJ name. Choose one of 23 motions that follow the beat, or choose **Auto** to cycle through them. You can load your own font file (`.ttf`, `.otf`, `.woff` or `.woff2`).
 
 ### Look and feel
