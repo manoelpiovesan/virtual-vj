@@ -77,13 +77,29 @@ Visuais ao vivo para DJ, gerados a partir da webcam e reagindo ao som. Não prec
   - No modo *BPM only*, ele usa o BPM do campo (use o TAP). No modo microfone, ele estima o BPM sozinho pelas batidas detectadas.
 - **BPM only (no audio)**: se não houver microfone, as batidas seguem o BPM (use o TAP).
 
+## Shaders do Shadertoy
+
+Dá para colar um shader do [shadertoy.com](https://www.shadertoy.com) direto no app.
+
+1. No Shadertoy, copie o código inteiro da aba **Image**.
+2. No app, clique em **+ Add shader**, cole o código, dê um nome e clique em **Add pasted code**.
+3. O shader entra no fim da lista de *Styles*, com o selo **ST**. Os controles aparecem em **Shader**, à direita.
+
+- **Speed** muda o tempo do shader; em **Colors** dá para trocar as cores originais pela paleta do app.
+- Se o código usa `iChannel0` a `iChannel3`, escolha o que entra em cada um: o fundo da cena (câmera, vídeo, formas), ruído ou áudio. Em shader de música, escolha **Audio** no canal que reage ao som.
+- Se ele usa `iMouse`, a posição vira o controle **Mouse**.
+- Se o shader tem a aba **Common**, cole primeiro o código dela e, logo abaixo, o da aba **Image**, na mesma caixa.
+- Não funcionam: shaders com as abas **Buffer A–D**, som gerado pelo shader, cubemaps e texturas específicas do site (use ruído ou o fundo no lugar).
+- Shader pesado pode derrubar o FPS: teste antes da festa.
+- Cada shader do Shadertoy tem a licença do autor. Sem licença escrita no código, o padrão do site é CC BY-NC-SA 3.0: não comercial e com crédito.
+
 ## Shaders ISF
 
 O Virtual VJ roda shaders **ISF** (Interactive Shader Format): um arquivo de shader com um pequeno cabeçalho JSON. Há milhares de graça em [isf.video](https://isf.video). O shader que você adiciona aparece no fim da lista de *Styles*, vai para o projetor e fica salvo no projeto.
 
-1. Clique em **+ Import ISF shader**, acima da lista de estilos.
+1. Clique em **+ Add shader**, acima da lista de estilos.
 2. Escolha um ou mais arquivos `.fs`, ou um `.zip` com vários shaders (todos os shaders de dentro são adicionados, o resto do pacote é ignorado), ou cole o código. Também dá para soltar tudo na janela.
-3. Clique no card novo. Os controles do shader aparecem à direita, em **Shader (ISF)**.
+3. Clique no card novo. Os controles do shader aparecem à direita, em **Shader**.
 
 - O shader tem os controles dele: *Intensity*, *Detail* e a paleta não mudam o resultado.
 - Os 8 primeiros sliders do shader podem ir para um knob MIDI (no MIDI Learn eles aparecem como "Shader: …").

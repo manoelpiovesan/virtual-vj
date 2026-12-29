@@ -10,7 +10,7 @@ const eq = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
 const root = path.join(__dirname, '..');
 const code = fs.readFileSync(path.join(root, 'js', 'isf.js'), 'utf8');
 const ctx = vm.createContext({ EFFECTS: [{ name: 'A' }, { name: 'B' }, { name: 'C' }], DecompressionStream, TextDecoder });   // três efeitos "de fábrica"
-const I = vm.runInContext(code + '\n;({ isfParse, isfGlsl, isfExpr, isfSize, isfDefaults, isfSanitize, isfPoint, isfSetList, isfIndex, isfOf, isfUnzip, ISF_ZIP, ISF_BASE, EFFECTS })', ctx);
+const I = vm.runInContext(code + '\n;({ isfParse, isfGlsl, isfExpr, isfSize, isfDefaults, isfSanitize, isfPoint, isShadertoy, isfSetList, isfIndex, isfOf, isfUnzip, ISF_ZIP, ISF_BASE, EFFECTS })', ctx);
 
 const FILTER = `/*{
   "DESCRIPTION": "A filter",
@@ -221,4 +221,20 @@ test('zip: refuses what it cannot or should not read', async () => {
   const odd = await I.isfUnzip(makeZip([['c.fs', SH, 9]]));
   assert.match(odd[0].error, /not supported/);
   eq(await I.isfUnzip(makeZip([['only.txt', SH]])), []);
+});
+
+test('reads Shadertoy code and keeps the original line numbers', () => {
+  const src = '// plasma\nvoid mainImage(out vec4 c, in vec2 p) {\n  c = texture(iChannel1, p / iResolution.xy) * iMouse.x;\n}\n';
+  assert.ok(I.isShadertoy(src));
+  const r = I.isfParse(src, 'Plasma.glsl');
+  assert.ok(r.ok, r.error);
+  eq([r.def.name, r.def.channels, r.def.inputs.map(i => i.name)], ['Plasma', [1], ['stSpeed', 'stColors', 'stChan1', 'stMouse']]);
+  const g = I.isfGlsl(r.def, src);
+  assert.ok(g.includes('#line 1\n// plasma\n'));
+  assert.ok(g.includes('mainImage(c, gl_FragCoord.xy)'));
+});
+
+test('an ISF shader that has mainImage is still ISF', () => {
+  assert.ok(!I.isShadertoy('/*{ "INPUTS": [] }*/\nvoid mainImage(out vec4 c, in vec2 p) {}\nvoid main() {}'));
+  assert.ok(!I.isShadertoy('void main() { } // void mainImage('));
 });
