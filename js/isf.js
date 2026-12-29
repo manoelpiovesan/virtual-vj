@@ -13,14 +13,46 @@ const ISF_AUDIO_N = 128;                                                // largu
 const isfNum = (v, d) => typeof v === 'number' && isFinite(v) ? v : d;
 const isfArr = (v, n, d) => Array.isArray(v) && v.length >= n ? v.slice(0, n).map((x, i) => isfNum(x, d[i])) : d.slice();
 
+/* ---------- Shadertoy ----------
+   Código com mainImage() e sem cabeçalho ISF. Vira um efeito como os ISF: o texto guardado é o original, e os controles
+   (velocidade, cores, mouse e o que entra em cada iChannel) são entradas comuns, então cenas, projeto e projetor já funcionam. */
+const isfStrip = s => s.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ' ');
+function isShadertoy(src) {
+  const m = /\/\*([\s\S]*?)\*\//.exec(src);
+  return !(m && m[1].trim().startsWith('{')) && /\bvoid\s+mainImage\s*\(/.test(isfStrip(src));
+}
+function stDef(src, fileName) {
+  const code = isfStrip(src), used = n => new RegExp('\\b' + n + '\\b').test(code), warnings = [];
+  const inputs = [{ name: 'stSpeed', type: 'float', label: 'Speed', min: 0, max: 3, def: 1 },
+    { name: 'stColors', type: 'long', label: 'Colors', values: [0, 1], labels: ['Original', 'App palette'], def: 0 }];
+  const channels = [0, 1, 2, 3].filter(n => used('iChannel' + n));
+  for (const n of channels) inputs.push({ name: 'stChan' + n, type: 'long', label: 'iChannel' + n, values: [0, 1, 2], labels: ['Scene background', 'Noise', 'Audio'], def: n ? 1 : 0 });
+  if (used('iMouse')) inputs.push({ name: 'stMouse', type: 'point2D', label: 'Mouse', min: [0, 0], max: [1, 1], def: [0, 0] });
+  if (channels.length) warnings.push('Choose what goes into each iChannel in the shader controls. Buffer passes are not supported.');
+  const base = String(fileName || '').replace(/\.[^.]*$/, '').replace(/[-_]+/g, ' ').trim();
+  return { ok: true, error: '', warnings, def: { name: (base || 'Shadertoy').slice(0, 40), description: 'Shadertoy shader', credit: '', inputs, passes: [{ target: '', persistent: false, float: false, width: null, height: null }],
+    imported: [], usesAudio: channels.length > 0, usesImage: true, shadertoy: true, channels } };
+}
+function stGlsl(src) {
+  return ['#version 300 es', 'precision highp float;', 'precision highp int;', 'precision highp sampler2D;', 'out vec4 isf_Out;', '#define texture2D texture', '#define texture2DLod textureLod',
+    'uniform vec3 iResolution; uniform float iTime, iTimeDelta, iFrameRate, iSampleRate; uniform int iFrame; uniform vec4 iMouse, iDate;',
+    'uniform sampler2D iChannel0, iChannel1, iChannel2, iChannel3; uniform float iChannelTime[4]; uniform vec3 iChannelResolution[4];',
+    'uniform sampler2D stPal; uniform int stColors;', '#line 1'].join('\n') + '\n' + src.replace(/^[ \t]*#version.*$/gm, '') + '\n' + [
+    'void main(){',
+    '  vec4 c = vec4(0, 0, 0, 1); mainImage(c, gl_FragCoord.xy); vec3 r = clamp(c.rgb, 0., 1.);',
+    '  if (stColors == 1) { float l = dot(r, vec3(.299, .587, .114)); r = texture(stPal, vec2(l * .99609 + .00195, .5)).rgb * smoothstep(0., .12, l); }',
+    '  isf_Out = vec4(r, 1);', '}'].join('\n');
+}
+
 /* ---------- leitura do cabeçalho ---------- */
 // devolve { ok, error, warnings, def }. def: { name, description, credit, inputs, passes, imported, usesAudio, usesImage }
 function isfParse(src, fileName) {
   const out = { ok: false, error: '', warnings: [], def: null };
   if (typeof src !== 'string' || !src.trim()) { out.error = 'The file is empty.'; return out; }
   if (src.length > ISF_LIMITS.src) { out.error = 'The file is too big for a shader (over 512 KB).'; return out; }
+  if (isShadertoy(src)) return stDef(src, fileName);
   const m = /\/\*([\s\S]*?)\*\//.exec(src);
-  if (!m || !m[1].trim().startsWith('{')) { out.error = 'This is not an ISF shader: the JSON header comment (/*{ … }*/) is missing.'; return out; }
+  if (!m || !m[1].trim().startsWith('{')) { out.error = 'This is not a shader the app can read: it needs a mainImage() function (Shadertoy) or an ISF JSON header (/*{ … }*/).'; return out; }
   let raw;
   try { raw = JSON.parse(m[1]); }
   catch (e) {
@@ -92,6 +124,7 @@ function isfSamplerNames(def) {
     .concat(def.imported, def.passes.filter(p => p.target).map(p => p.target));
 }
 function isfGlsl(def, src) {
+  if (def.shadertoy) return stGlsl(src);
   const L = ['#version 300 es', 'precision highp float;', 'precision highp int;', 'precision highp sampler2D;',
     'in vec2 vUv; out vec4 isf_Out;',
     '#define gl_FragColor isf_Out', '#define texture2D texture', '#define texture2DRect texture', '#define texture2DLod textureLod',
@@ -182,7 +215,7 @@ const isfOf = i => EFFECTS[i] && EFFECTS[i].isf || null;
    Devolve os shaders (.fs, .isf, .frag) em [{ name, text }] ou [{ name, error }]; o resto do pacote (imagens, .vs, pastas) é ignorado.
    Não lê zip64 nem arquivos com senha. Os limites protegem de um zip "bomba": o tamanho declarado e o realmente descomprimido contam. */
 const ISF_ZIP = { file: 64 * 1024 * 1024, entries: 400, shaders: 200 };
-const isfIsShaderName = n => /\.(fs|isf|frag)$/i.test(n);
+const isfIsShaderName = n => /\.(fs|isf|frag|glsl)$/i.test(n);
 async function isfInflate(bytes, limit) {
   const ds = new DecompressionStream('deflate-raw'), w = ds.writable.getWriter(), rd = ds.readable.getReader();
   w.write(bytes).catch(() => {}); w.close().catch(() => {});

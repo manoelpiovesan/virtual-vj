@@ -144,13 +144,17 @@ Each scene has its own background. The style is drawn on top of it.
 > [!NOTE]
 > The 68 black-background styles keep black areas black and only change the object. If the background is not fully black, raise **Threshold**. If the object disappears, raise **Exposure**.
 
+### Shadertoy shaders
+
+Copy the whole code of the **Image** tab on [shadertoy.com](https://www.shadertoy.com), click **+ Add shader**, paste it and click **Add pasted code**. It shows up at the end of the Styles list with an **ST** badge, with **Speed** and **Colors** (original or the app palette) controls. For `iChannel0`–`iChannel3` you pick the scene background, noise or audio, and `iMouse` becomes a control. If the shader has a **Common** tab, paste its code first and the Image code below it. Buffer tabs, sound shaders, cubemaps and the site's own textures are not supported. Each shader keeps its author's license (CC BY-NC-SA 3.0 when none is written).
+
 ### ISF shaders
 
 Virtual VJ runs **ISF** shaders. ISF (Interactive Shader Format) is a shader file with a small JSON header, and thousands of them are free at [isf.video](https://isf.video). A shader you add shows up at the end of the Styles list. It also goes to the projector and is saved in your project.
 
-1. Click **+ Import ISF shader** above the Styles list.
+1. Click **+ Add shader** above the Styles list.
 2. Choose one or more `.fs` files, or a `.zip` with many shaders (every shader inside is added, the rest of the pack is ignored), or paste the code. You can also drop them on the window.
-3. Click the new card. Its controls show up on the right, under **Shader (ISF)**.
+3. Click the new card. Its controls show up on the right, under **Shader**.
 
 Good to know:
 - A shader has its own controls. Intensity, Detail and the palette do not change it.

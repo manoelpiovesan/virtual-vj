@@ -58,7 +58,7 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
   <div class="body">
     <section class="pane toolbox">
       <div class="pane-h">Styles</div>
-      <div class="isf-add"><button id="btnIsf" class="small" title="Add shaders in the ISF format (.fs). They show up at the end of the list">+ Import ISF shader</button></div>
+      <div class="isf-add"><button id="btnIsf" class="small" title="Paste code from Shadertoy or add ISF files. They show up at the end of the list">+ Add shader</button></div>
       <div id="grid"></div>
     </section>
 
@@ -113,7 +113,7 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
         <div class="f"><label for="ovlAlpha">Opacity</label><input type="range" id="ovlAlpha" min="0" max="1" step=".01" data-midi="ovlAlpha" data-label="Image opacity"><output id="ovlAlphaV"></output></div>
         <div class="hint2">A PNG with a transparent background works best. You can also drag the file onto the window.</div>
       </fieldset>
-      <fieldset id="isfBox" hidden><legend>Shader (ISF)</legend>
+      <fieldset id="isfBox" hidden><legend>Shader</legend>
         <div class="hint2" id="isfInfo"></div>
         <div class="f sel" id="isfAutoRow" title="How fast the automated sliders go: one full wave every N beats of the BPM"><label for="isfAutoBeats">Automation</label><select id="isfAutoBeats"><option value="0.5">Every ½ beat</option><option value="1">Every beat</option><option value="2">Every 2 beats</option><option value="4">Every 4 beats</option><option value="8">Every 8 beats</option><option value="16">Every 16 beats</option><option value="32">Every 32 beats</option></select></div>
         <div id="isfCtl"></div>
@@ -172,14 +172,14 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
 </dialog>
 
 <dialog id="isfDlg" class="scene">
-  <div class="title"><span class="ic"></span><span class="name">ISF shaders</span><button id="isfX" aria-label="Close">✕</button></div>
+  <div class="title"><span class="ic"></span><span class="name">Shaders</span><button id="isfX" aria-label="Close">✕</button></div>
   <div class="set-in">
-    <div class="hint2">ISF (Interactive Shader Format) is a shader file with a JSON header, and many are free at isf.video. A shader you add shows up at the end of the Styles list, is saved with your project and goes to the projector. Intensity, Detail and the palette do not change it: it has its own controls.</div>
-    <div class="sc-file"><button id="isfPick">Choose files…</button><span class="hint2">.fs, .isf, .frag or a .zip with many. You can also drop them on the window.</span></div>
-    <input type="file" id="isfFile" accept=".fs,.isf,.frag,.txt,.zip" multiple hidden>
+    <div class="hint2">Paste code from shadertoy.com (the <b>Image</b> tab, with <b>mainImage</b>) or add ISF files (isf.video). A shader you add shows up at the end of the Styles list, is saved with your project and goes to the projector. Intensity, Detail and the palette do not change it: it has its own controls.</div>
+    <div class="sc-file"><button id="isfPick">Choose files…</button><span class="hint2">.fs, .isf, .frag, .glsl or a .zip with many. You can also drop them on the window.</span></div>
+    <input type="file" id="isfFile" accept=".fs,.isf,.frag,.glsl,.txt,.zip" multiple hidden>
     <h3>Or paste the code</h3>
     <input type="text" id="isfName" maxlength="40" spellcheck="false" autocomplete="off" aria-label="Shader name" placeholder="Name (optional)">
-    <textarea id="isfCode" rows="7" spellcheck="false" aria-label="ISF code" placeholder="/*{ &quot;INPUTS&quot;: [ … ] }*/ void main() { … }"></textarea>
+    <textarea id="isfCode" rows="7" spellcheck="false" aria-label="Shader code" placeholder="void mainImage(out vec4 fragColor, in vec2 fragCoord) { … }"></textarea>
     <div class="btns"><button id="isfPaste">Add pasted code</button></div>
     <div id="isfMsg" role="status"></div>
   </div>
@@ -1040,6 +1040,43 @@ function createEngine(canvas, wrap, opt = {}) {
     gl.bindTexture(T2, tx); gl.texSubImage2D(T2, 0, 0, 0, ISF_AUDIO_N, 1, gl.RGBA, gl.UNSIGNED_BYTE, audBuf);
     return tx;
   }
+  // as texturas e os uniforms que só os shaders do Shadertoy usam. iChannel: fundo da cena, ruído ou áudio (linha 0 = espectro, linha 1 = onda)
+  const stAud = new Uint8Array(512 * 2 * 4);
+  function stTex(name, w, h, data, wrapMode, mip) {
+    let t = audT[name];
+    if (!t) {
+      t = audT[name] = tex(mip); gl.texParameteri(T2, gl.TEXTURE_WRAP_S, wrapMode); gl.texParameteri(T2, gl.TEXTURE_WRAP_T, wrapMode);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(T2, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data()); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      if (mip) gl.generateMipmap(T2);
+    }
+    return t;
+  }
+  function stSetup(P, R, def, val, t, dt, aud, date) {
+    const speed = val(def.inputs[0]), time = (t % 3600) * speed, res = new Float32Array(12);
+    const l3 = P.loc('iResolution'); if (l3) gl.uniform3f(l3, W, H, 1);
+    U(P, 'iTime', time); U(P, 'iTimeDelta', dt * speed); U(P, 'iFrameRate', dt ? 1 / dt : 60); U(P, 'iSampleRate', 44100); Ui(P, 'iFrame', R.frame);
+    U(P, 'iDate', [date[0], date[1] - 1, date[2], date[3]]);
+    const mi = def.inputs.find(i => i.name === 'stMouse'), m = mi ? val(mi) : [0, 0];
+    U(P, 'iMouse', [m[0] * W, m[1] * H, m[0] * W, m[1] * H]);
+
+    for (const n of def.channels) {
+      const kind = val(def.inputs.find(i => i.name === 'stChan' + n)), l = P.loc('iChannel' + n);
+      gl.activeTexture(gl.TEXTURE0 + n);
+      if (kind === 1) { gl.bindTexture(T2, stTex('stNoise', 256, 256, () => Uint8Array.from({ length: 256 * 256 * 4 }, () => Math.random() * 256 | 0), gl.REPEAT, true)); res.set([256, 256, 1], n * 3); }
+      else if (kind === 2) {
+        gl.bindTexture(T2, stTex('stAudio', 512, 2, () => stAud, gl.CLAMP_TO_EDGE, false));
+        isfAudio('fft', aud, t); for (let x = 0; x < 512; x++) stAud.fill(audBuf[(x >> 2) * 4], x * 4, x * 4 + 4);       // isfAudio deixa os 128 pontos em audBuf
+        isfAudio('wave', aud, t); for (let x = 0; x < 512; x++) stAud.fill(audBuf[(x >> 2) * 4], (512 + x) * 4, (512 + x) * 4 + 4);
+        gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(T2, audT.stAudio);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage2D(T2, 0, 0, 0, 512, 2, gl.RGBA, gl.UNSIGNED_BYTE, stAud); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        res.set([512, 2, 1], n * 3);
+      } else { gl.bindTexture(T2, camA.t); res.set([camA.w, camA.h, 1], n * 3); }
+      if (l) gl.uniform1i(l, n);
+    }
+    const lr = P.loc('iChannelResolution[0]'); if (lr) gl.uniform3fv(lr, res);
+    const lt = P.loc('iChannelTime[0]'); if (lt) gl.uniform1fv(lt, [time, time, time, time]);
+    bind(4, lutTex); Ui(P, 'stPal', 4);
+  }
   // desenha um quadro de um shader ISF. false = não compila: quem chamou mostra a imagem sem efeito
   function renderIsf(E, t, dt, aud) {
     const I = E.isf, def = I.def;
@@ -1084,6 +1121,7 @@ function createEngine(canvas, wrap, opt = {}) {
         else if (i.type === 'point2D') U(P, i.name, isfPoint(i, val(i), pw, ph));
         else if (i.type === 'color') U(P, i.name, val(i));
       }
+      if (def.shadertoy) stSetup(P, R, def, val, t, dt, aud, date);
       for (const nm of def.imported) samp(nm, isfBlank, 1, 1);
       for (const nm of names) {
         const X = R.targets[nm];
@@ -1592,7 +1630,7 @@ function initOverlay() {
     const files = [...e.dataTransfer.files];
     const proj = files.find(x => /\.vvj$/i.test(x.name));
     if (proj) { openProject(proj); return; }                     // projeto solto na janela = abrir o projeto
-    const isf = files.filter(x => /\.(fs|isf|frag|zip)$/i.test(x.name));
+    const isf = files.filter(x => /\.(fs|isf|frag|glsl|zip)$/i.test(x.name));
     if (isf.length) { isfImportFiles(isf); return; }             // shaders ISF (ou um .zip com eles) soltos na janela = importar
     const vid = files.find(x => /^video\//.test(x.type));
     if (vid) sceneFromFile(vid);                                // vídeo solto na janela = cena nova
@@ -3450,7 +3488,11 @@ async function isfLoadAll() {
 async function isfAdd(src, fileName) {
   const r = isfParse(src, fileName);
   if (!r.ok) return { ok: false, error: r.error };
-  if (pvEng) { const c = pvEng.checkProgram(isfGlsl(r.def, src)); if (!c.ok) return { ok: false, error: 'The shader does not compile:\n' + c.log + (/cannot convert from '(const )?(highp )?int'/.test(c.log) ? '\n\nHint: this GPU does not turn an int into a float by itself. Write 1.0 instead of 1.' : '') }; }
+  if (pvEng) { const c = pvEng.checkProgram(isfGlsl(r.def, src)); if (!c.ok) {
+    const st = r.def.shadertoy, lost = st && /undeclared identifier/.test(c.log);   // no Shadertoy, o que falta costuma estar na aba Common ou num Buffer
+    const hint = lost ? 'Some names are not in the pasted code. If the shader has a Common tab, paste the Common code first and the Image code right below it, in the same box. Shaders with Buffer tabs are not supported.\n\n' : !st && /cannot convert from '(const )?(highp )?int'/.test(c.log) ? 'Hint: this GPU does not turn an int into a float by itself. Write 1.0 instead of 1.\n\n' : '';
+    return { ok: false, error: 'The shader does not compile:\n' + hint + c.log };
+  } }
   const id = newId('f');
   let name = r.def.name, n = 2; while (state.isf.some(x => x.name === name)) name = r.def.name + ' ' + n++;
   try { await idb('readwrite', s => s.put(new Blob([src], { type: 'text/plain' }), isfKey(id))); }
@@ -3505,8 +3547,9 @@ function isfShowResults(res) {
 function makeCard(e, i) {
   const b = document.createElement('button'); b.className = 'card' + (e.isf ? ' isf' : '');
   if (e.isf) {
-    b.innerHTML = '<span class="num">ISF</span><img alt=""><span class="nm"></span><span class="rm" role="button" title="Remove this shader" aria-label="Remove this shader">✕</span>';
+    b.innerHTML = '<span class="num"></span><img alt=""><span class="nm"></span><span class="rm" role="button" title="Remove this shader" aria-label="Remove this shader">✕</span>';
     b.querySelector('.nm').textContent = e.name;
+    b.querySelector('.num').textContent = e.isf.def.shadertoy ? 'ST' : 'ISF';
     if (isfThumbs[e.isf.id]) b.querySelector('img').src = isfThumbs[e.isf.id];
     b.title = e.name + (e.isf.def.description ? ' · ' + e.isf.def.description : '');
     b.dataset.midi = 'isf:' + e.isf.id; b.dataset.label = 'Style: ' + e.name;
