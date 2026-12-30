@@ -69,7 +69,7 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
         <div class="decks" hidden><div class="deck" id="deckA" data-side="0" title="Deck A: drag a scene here to load it. Clicking a scene loads it on the deck that is most on air"><span class="dk-t"><img alt="" hidden draggable="false"><canvas width="192" height="108"></canvas></span><span class="dk-i"><i>A</i><b></b><small></small></span></div><label class="xf" title="Crossfader: the output is the mix of deck A and deck B. Both stay alive, and sliders, colors and effects blend on the way. Works great on a MIDI fader"><input type="range" id="morphK" min="0" max="1" step=".001" value="0" data-midi="morphK" data-label="Crossfader A / B" aria-label="Crossfader from deck A to deck B"><output id="morphKV" hidden></output></label><div class="deck" id="deckB" data-side="1" title="Deck B: drag a scene here to load it. Clicking a scene loads it on the deck that is most on air"><span class="dk-t"><img alt="" hidden draggable="false"><canvas width="192" height="108"></canvas></span><span class="dk-i"><i>B</i><b></b><small></small></span></div></div>
         <div class="slotbar">
           <div class="slot-h" title="Click an empty slot to add a scene (pick its background, then save) · click a scene to recall it · right-click a scene to change its color · hover a scene to edit its background, overwrite it with what is on screen or delete it · drag to reorder · ◀ ▶ and auto-switch cycle the saved scenes"><b>Scenes</b><div class="banks" id="banks" role="tablist" aria-label="Scene collections"></div></div>
-          <div class="slot-h trn-row"><span class="trn" title="How one scene turns into the next. Each collection keeps its own transition">Transition <select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="black">Dip to black</option><option value="flash">White flash</option><option value="wipe">Wipe</option><option value="wipeup">Wipe up</option><option value="slide">Slide</option><option value="slideup">Slide up</option><option value="zoom">Zoom</option><option value="shrink">Shrink</option><option value="spin">Spin</option><option value="flip">Flip</option><option value="iris">Circle</option><option value="diamond">Diamond</option><option value="doors">Doors</option><option value="clock">Clock</option><option value="blinds">Blinds</option><option value="blocks">Blocks</option><option value="pixelate">Pixelate</option><option value="glitch">Glitch</option><option value="blur">Blur</option><option value="random">Random</option></select><input type="range" id="transTime" min=".15" max="2" step=".05" data-midi="transTime" data-label="Transition time" aria-label="Transition time"><output id="transTimeV"></output></span><span class="scn-nav"><button id="btnPrev" class="mini" data-midi="prev" data-label="Previous scene" aria-label="Previous scene" title="Previous scene (←)">◀</button><button id="btnNext" class="mini" data-midi="next" data-label="Next scene" aria-label="Next scene" title="Next scene (→)">▶</button></span><span class="bank-tools"><button class="mini" id="btnUndo" disabled>↶ undo</button><button class="mini" id="bankAdd" title="New collection" aria-label="New collection">+</button><button class="mini" id="bankRen" title="Rename this collection (or double-click its tab)" aria-label="Rename collection">✎</button><button class="mini" id="bankDel" title="Delete this collection" aria-label="Delete collection">✕</button><button id="btnScenesClear" class="mini" title="Delete all scenes of this collection">clear</button></span></div>
+          <div class="slot-h trn-row"><span class="trn" title="How one scene turns into the next. Each collection keeps its own transition">Transition <select id="transition"><option value="cut">Cut</option><option value="fade">Fade</option><option value="black">Dip to black</option><option value="flash">White flash</option><option value="wipe">Wipe</option><option value="wipeup">Wipe up</option><option value="slide">Slide</option><option value="slideup">Slide up</option><option value="zoom">Zoom</option><option value="shrink">Shrink</option><option value="spin">Spin</option><option value="flip">Flip</option><option value="iris">Circle</option><option value="diamond">Diamond</option><option value="doors">Doors</option><option value="clock">Clock</option><option value="blinds">Blinds</option><option value="blocks">Blocks</option><option value="pixelate">Pixelate</option><option value="glitch">Glitch</option><option value="blur">Blur</option><option value="random">Random</option></select><input type="range" id="transTime" min=".15" max="2" step=".05" data-midi="transTime" data-label="Transition time" aria-label="Transition time"><output id="transTimeV"></output></span><span class="scn-nav"><button id="btnPrev" class="mini" data-midi="prev" data-label="Previous scene" aria-label="Previous scene" title="Previous scene (←)">◀</button><button id="btnNext" class="mini" data-midi="next" data-label="Next scene" aria-label="Next scene" title="Next scene (→)">▶</button></span><span class="bank-tools"><button class="mini" id="btnUndo" disabled>↶ undo</button><button class="mini" id="bankAdd" title="New collection" aria-label="New collection">+</button><button class="mini" id="bankDup" title="Duplicate this collection, with all its scenes" aria-label="Duplicate collection">⧉</button><button class="mini" id="bankRen" title="Rename this collection (or double-click its tab)" aria-label="Rename collection">✎</button><button class="mini" id="bankDel" title="Delete this collection" aria-label="Delete collection">✕</button><button id="btnScenesClear" class="mini" title="Delete all scenes of this collection">clear</button></span></div>
           <div class="slot-h" id="areaBar" hidden></div>
           <div class="slots" id="scenes"></div>
         </div>
@@ -2345,6 +2345,7 @@ function initBanks() {                                         // normaliza o qu
   $('#banks').addEventListener('wheel', e => { const h = e.currentTarget; if (h.scrollWidth > h.clientWidth && !e.deltaX) { h.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });   // a roda do mouse rola as abas
   $('#bankAdd').onclick = () => addBank();
   $('#bankRen').onclick = () => renameBank();
+  $('#bankDup').onclick = () => duplicateBank();
   $('#bankDel').onclick = () => removeBank();
   renderBanks();
 }
@@ -2360,6 +2361,35 @@ function addBank() {
   let n = state.banks.length + 1; while (state.banks.some(b => b.name === 'Set ' + n)) n++;
   state.banks.push(newBank('Set ' + n));
   switchBank(state.banks.length - 1); renameBank();
+}
+// cópia independente: cada cena ganha um id novo, com a sua própria imagem, arquivo de fundo e miniatura
+let dupBusy = false;
+async function duplicateBank() {
+  if (dupBusy || state.banks.length >= MAX_BANKS || scEdit) return;
+  dupBusy = true; $('#bankDup').disabled = true;
+  const from = state.banks[state.bank], scenes = structuredClone(from.scenes), made = [];
+  try {
+    for (const sc of scenes) {
+      if (!sc) continue;
+      const old = { ...sc }, th = sceneThumbs[old.id];
+      sc.id = newId('s');
+      const img = old.img ? await idb('readonly', s => s.get(imgKey(old))) : null;
+      const file = old.fileName ? fileCache[old.file || old.id] || await idb('readonly', s => s.get(fileKey(old.file || old.id))) : null;
+      delete sc.file; made.push(sc);
+      if (img) await idb('readwrite', s => s.put(img, imgKey(sc)));
+      if (file) { await idb('readwrite', s => s.put(file, fileKey(sc.id))); fileCache[sc.id] = file; }
+      if (th) sceneThumbs[sc.id] = th;
+    }
+    let name = from.name.slice(0, 19) + ' copy', n = 2;
+    while (state.banks.some(b => b.name === name)) name = from.name.slice(0, 17) + ' copy ' + n++;
+    const b = newBank(name, scenes); if (from.transition) b.transition = from.transition; if (from.transTime) b.transTime = from.transTime;
+    const at = state.banks.indexOf(from) + 1;                  // logo depois da original (ela pode ter sido apagada enquanto copiava)
+    const open = state.banks[state.bank]; state.banks.splice(at || state.banks.length, 0, b); state.bank = state.banks.indexOf(open);
+    saveThumbs(); switchBank(state.banks.indexOf(b)); save(); renderBanks(true);
+  } catch (e) {                                                // sem espaço: desfaz o que já tinha copiado
+    for (const sc of made) { try { await idb('readwrite', s => { s.delete(imgKey(sc)); s.delete(fileKey(sc.id)); }); } catch (x) {} delete fileCache[sc.id]; delete sceneThumbs[sc.id]; }
+    ask('Duplicate collection', 'Could not copy the files of this collection. Check the free space on the disk.', 'OK');
+  } finally { dupBusy = false; renderBanks(); }
 }
 async function removeBank() {
   if (state.banks.length < 2 || scEdit) return;
@@ -2425,6 +2455,7 @@ function renderBanks(rebuild) {
   if (cur && !bankDragging) { const d = cur.getBoundingClientRect(), r = host.getBoundingClientRect(); if (d.left < r.left) host.scrollLeft -= r.left - d.left; else if (d.right > r.right) host.scrollLeft += d.right - r.right; }
   $('#bankAdd').disabled = state.banks.length >= MAX_BANKS;
   $('#bankDel').disabled = state.banks.length < 2;
+  $('#bankDup').disabled = dupBusy || state.banks.length >= MAX_BANKS;
   renderMidi();
 }
 // confirmação em <dialog>: o confirm() do navegador congelaria a janela do projetor
