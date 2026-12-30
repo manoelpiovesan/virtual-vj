@@ -89,6 +89,20 @@ if (sessionStorage.getItem('vvj_loading') && location.hash !== '#out') document.
         <div class="chk"><label><input type="checkbox" id="strobeSync" data-midi="strobeSync" data-label="Strobe synced to BPM"> Strobe synced to BPM</label></div>
         <div class="f sel" id="sAutoRow" title="Speed of the automated sliders (the wave buttons beside them): one full wave every N beats of the BPM"><label for="sAutoBeats">Automation</label><select id="sAutoBeats"><option value="0.5">Every ½ beat</option><option value="1">Every beat</option><option value="2">Every 2 beats</option><option value="4">Every 4 beats</option><option value="8">Every 8 beats</option><option value="16">Every 16 beats</option><option value="32">Every 32 beats</option></select></div>
       </fieldset>
+      <fieldset id="duoBox" hidden><legend>Palette editor</legend>
+        <div class="f sel"><label for="palName">Name</label><input type="text" id="palName" maxlength="30" spellcheck="false" autocomplete="off"></div>
+        <div class="gbar" id="duoBar" title="Drag a marker to move a color. Click an empty spot to add one"></div>
+        <div class="chk"><label class="tcol">Color <input type="color" id="duoColor"></label><button id="duoDel">Remove color</button></div>
+        <div class="f"><label for="duoPos">Position</label><input type="range" id="duoPos" min="0" max="100" step="1"><output id="duoPosV"></output></div>
+        <div class="btns"><button id="duoEven" title="Spread the colors at equal distances">Space evenly</button><button id="duoSwap">Reverse</button><button id="duoReset" title="Undo the changes made since this palette was picked">Reset</button></div>
+        <div class="btns"><button id="palStore" class="primary">Save</button><button id="palStoreNew">Save as new</button><button id="palDel">Delete</button><button id="palClose">Close</button></div>
+      </fieldset>
+      <fieldset id="duoBox" hidden><legend>Two tone</legend>
+        <div class="gbar" id="duoBar" title="Drag a marker to move a color. Click an empty spot to add one"></div>
+        <div class="chk"><label class="tcol">Color <input type="color" id="duoColor"></label><button id="duoDel">Remove color</button></div>
+        <div class="f"><label for="duoPos">Position</label><input type="range" id="duoPos" min="0" max="100" step="1"><output id="duoPosV"></output></div>
+        <div class="btns"><button id="duoEven" title="Spread the colors at equal distances">Space evenly</button><button id="duoSwap">Reverse</button><button id="duoReset">Reset</button></div>
+      </fieldset>
       <fieldset><legend>Image / logo</legend>
         <div class="ovl-row">
           <div class="well ovl-thumb"><img id="ovlThumb" alt=""><span id="ovlNone">no image</span></div>
@@ -337,7 +351,7 @@ const isRemote = !!rmtToken && !isOut;
 if (isRemote) document.body.classList.add('remote');
 
 /* ---------- estado ---------- */
-const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: true, mirror: true, cutout: false, chroma: false, keyColor: '#00ff00', keyTol: .4, strobe: false,
+const DEF = { duoStops: '#000000 0,#000000 40,#ffffff 60,#ffffff 100', style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: true, mirror: true, cutout: false, chroma: false, keyColor: '#00ff00', keyTol: .4, strobe: false,
   blackout: false, bypass: false, auto: false, autoSec: 20, cam: '', mic: '', gain: 1.2, bpm: 124, audioMode: 'mic', quality: 1280,
   fpsCap: 60, preview: true, corners: null, calib: false, strobeRate: 0, strobeSync: true, flashStyle: 'white', glowRate: 0, glowAmount: 1, master: 1,   // opacidade da saída inteira (global, não é da cena)
   pvH: 0, ovlOn: true, ovlMode: 'top', ovlBlend: 'normal', ovlScale: .3, ovlX: .5, ovlY: .5, ovlAlpha: 1, ovlPulse: true, ovlFx: 'none', ovlSpeed: 1,
@@ -351,7 +365,7 @@ const DEF = { style: 0, intensity: .7, detail: .5, hue: 0, palette: 1, drift: tr
   ledOn: true, ledVel: 127,   // luzes do controlador MIDI: ligadas e a velocity enviada (em muitos pads é a cor)
   transition: 'cut', transTime: .6,   // transição entre cenas (global, não é da cena)
   vidSpeed: 1, bgScale: 1, bgX: .5, bgY: .5,   // tamanho e posição do fundo de arquivo (vídeo/imagem); o resto fica preto
-  fonts: [], isf: [], isfVals: {}, styleIsf: '', isfAuto: {}, isfAutoBeats: 4, sAuto: {}, sBase: {},
+  fonts: [], pals: [], isf: [], isfVals: {}, styleIsf: '', isfAuto: {}, isfAutoBeats: 4, sAuto: {}, sBase: {},
   deckMode: 1, decks: null, morphK: 0, morph: null };   // decks: o visual de cada deck [A, B] (null enquanto o B está vazio), a posição do crossfader e o que o projetor precisa para misturar: { k, side, far, wave }
   // fontes carregadas: { id, name } (o arquivo fica no IndexedDB em font_<id>)   // fundo "arquivo" (vídeo/imagem): nome mostrado e id da cena cujo arquivo está ativo (para reabrir)
 const FLAT = () => [[0, 0], [1, 0], [1, 1], [0, 1]];   // cantos: sup-esq, sup-dir, inf-dir, inf-esq (0..1)
@@ -460,7 +474,8 @@ const PALS = [
   ['Gold', ['#0a0700', '#4a3200', '#b8860b', '#ffcf40', '#fff6d5'], 'mono'],
   ['Sepia', ['#0f0a05', '#3b2a18', '#8a6a43', '#d9bf8f', '#fff5e1'], 'mono'],
   ['Noir red', ['#000000', '#262626', '#9a9a9a', '#ffffff', '#ff003c'], 'mono'],
-].map(([n, s, k]) => ({ n, s, hsl: s.map(h => rgb2hsl(...hex2rgb(h))), mono: !!k, cam: k === 'cam' }));
+  ['Two tone', ['#000000', '#ffffff'], 'duo'],   // as cores e as posições vêm da cena (duoStops)
+].map(([n, s, k]) => ({ n, s, hsl: s.map(h => rgb2hsl(...hex2rgb(h))), mono: !!k && k !== 'duo', cam: k === 'cam', duo: k === 'duo' }));
 
 // paleta como tabela de 256 cores; vira uma textura 256×1 na GPU
 const lut = new Uint8Array(768), lutFar = new Uint8Array(768);
@@ -470,8 +485,26 @@ function buildLut(t) {
   withFar(() => lutOf(lutFar, t));                             // morph: as duas paletas misturadas
   const f = M.side ? 1 - M.k : M.k; for (let i = 0; i < 768; i++) lut[i] = lut[i] * (1 - f) + lutFar[i] * f;
 }
+// "#000000 0,#ffffff 100": texto (e não lista) para cenas e decks poderem copiar e comparar sem referência compartilhada
+const duoText = st => st.map(([c, x]) => c + ' ' + Math.round(x)).join(',');
+function duoParse(s) {
+  const st = String(s).split(',').map(v => /^(#[0-9a-f]{6}) (\d{1,3})$/i.exec(v)).filter(Boolean).map(m => [m[1], Math.min(100, +m[2])]).slice(0, 8);
+  return st.length > 1 ? st.sort((a, b) => a[1] - b[1]) : [['#000000', 40], ['#ffffff', 60]];
+}
+const duoCss = s => `linear-gradient(90deg,${duoParse(s).map(([c, x]) => c + ' ' + x + '%').join(',')})`;
 function lutOf(lut, t) {
   const p = PALS[state.palette] || PALS[0];
+  if (p.duo) {                                                  // gradiente editável: cada cor na posição que a cena guardar
+    const turn = (state.hue + (state.drift ? t * 18 : 0)) / 360;   // o matiz gira como nas outras paletas (preto, branco e cinza não mudam)
+    const spin = c => { const [h, s, l] = rgb2hsl(...hex2rgb(c)); return hsl2rgb((((h + turn) % 1) + 1) % 1, s, l); };
+    const st = duoParse(state.duoStops).map(([c, x]) => [spin(c), x / 100]);
+    for (let i = 0, k = 0; i < 256; i++) {
+      const f = i / 255; while (k < st.length - 2 && f > st[k + 1][1]) k++;
+      const [a, x] = st[k], [b, y] = st[k + 1], u = y > x ? clamp((f - x) / (y - x), 0, 1) : f < x ? 0 : 1;
+      for (let j = 0; j < 3; j++) lut[i * 3 + j] = a[j] * (1 - u) + b[j] * u;
+    }
+    return;
+  }
   const sh = p.mono ? 0 : (state.hue + (state.drift ? t * 18 : 0)) / 360;
   const st = p.hsl.map(([h, s, l]) => hsl2rgb((((h + sh) % 1) + 1) % 1, s, l)), n = st.length - 1;
   for (let i = 0; i < 256; i++) {
@@ -1739,7 +1772,7 @@ function stepStyle(d) {
 /* ---------- cenas: 12 instantâneos completos do que está na tela ---------- */
 // tudo que define o "visual" (fonte, estilo, ajustes de imagem, cores, formas/texto/vídeo, logo). Fica de fora o que é do equipamento
 // (câmera/áudio/BPM/resolução), a calibração do projetor, o blackout e o strobo manual.
-const SCENE_KEYS = ['source', 'style', 'intensity', 'detail', 'exposure', 'contrast', 'threshold', 'palette', 'hue', 'drift', 'bypass', 'cutout', 'chroma', 'keyColor', 'keyTol',
+const SCENE_KEYS = ['source', 'style', 'intensity', 'detail', 'exposure', 'contrast', 'threshold', 'palette', 'duoStops', 'hue', 'drift', 'bypass', 'cutout', 'chroma', 'keyColor', 'keyTol',
   'shapeSet', 'shapeCount', 'shapeSpeed', 'shapeLine', 'text', 'textMotion', 'textFont', 'textSize', 'textSpeed', 'textColor', 'textLine', 'fileName', 'vidSpeed', 'bgScale', 'bgX', 'bgY',
   'ovlOn', 'ovlMode', 'ovlBlend', 'ovlScale', 'ovlX', 'ovlY', 'ovlAlpha', 'ovlPulse', 'ovlFx', 'ovlSpeed'];
 const lookSnapshot = () => {
@@ -1980,7 +2013,7 @@ async function recallScene(i, side) {                          // side: deck esc
   const tr = state.transition === 'random' ? TRANS[Math.random() * TRANS.length | 0] : state.transition, dur = state.transTime;
   if (tr !== 'cut') { freezeFrame(); send({ t: 'freeze' }); }
   curScene = i; liveId = sc.id; const run = ++recallRun;
-  SCENE_KEYS.forEach(k => { if (k in sc) state[k] = sc[k]; else if (/^bg|^vid|^ovlFx|^ovlSpeed|^cutout|^chroma|^key/.test(k)) state[k] = DEF[k]; });   // cena antiga: fundo em tela cheia, sem recorte nem chroma key
+  SCENE_KEYS.forEach(k => { if (k in sc) state[k] = sc[k]; else if (/^bg|^duo|^vid|^ovlFx|^ovlSpeed|^cutout|^chroma|^key/.test(k)) state[k] = DEF[k]; });   // cena antiga: fundo em tela cheia, sem recorte nem chroma key
   state.sAuto = sc.sa ? { ...sc.sa } : {}; state.sBase = {}; for (const k in state.sAuto) state.sBase[k] = state[k];   // automação dos sliders do painel
   if (sc.styleIsf) {                                           // shader ISF: acha pelo id; se foi removido, cai no primeiro estilo
     const k = isfIndex(sc.styleIsf);
@@ -2786,15 +2819,15 @@ const syncPanel = () => panelSync.forEach(f => f());
    cada aplicação vira um passo do desfazer (Ctrl+Z), com o que cada cena tinha antes. O balão guarda os passos feitos desde que abriu */
 let palPick = null, palPending = null;
 const inPalMenu = (el, x, y) => { el.style.left = clamp(x - el.offsetWidth / 2, 8, innerWidth - el.offsetWidth - 8) + 'px'; el.style.top = Math.max(8, y - el.offsetHeight - 10) + 'px'; };   // acima do ponto clicado
-function palMenuOpen(kind, i, e) {
+function palMenuOpen(kind, i, e, custom) {                    // custom: paleta salva (ou a Two tone), com as cores dela
   e.preventDefault();
-  palPick = { kind, i, el: e.currentTarget }; const m = $('#palMenu'), name = kind === 'palette' ? PALS[i].n : EFFECTS[i].name;
+  palPick = { kind, i, custom, el: e.currentTarget }; const m = $('#palMenu'), name = custom ? custom.name : kind === 'palette' ? PALS[i].n : EFFECTS[i].name;
   $('#palAll').disabled = !!scEdit || !state.scenes.some(s => s);
   $('#palAll').title = $('#palAll').disabled ? 'This collection has no saved scenes' : 'Use "' + name + '" in every scene of this collection';
   m.showPopover(); inPalMenu(m, e.clientX, e.clientY);
 }
-function batchValues(kind, i) {                                // o que muda em cada cena
-  if (kind === 'palette') return { palette: i };
+function batchValues(kind, i, custom) {                                // o que muda em cada cena
+  if (kind === 'palette') return PALS[i].duo ? { palette: i, duoStops: custom ? custom.stops : state.duoStops } : { palette: i };
   const I = isfOf(i);
   if (!I) return { style: i, styleIsf: undefined, isfv: undefined, isfa: undefined };
   return { style: i, styleIsf: I.id, isfv: structuredClone(state.isfVals[I.id] || isfDefaults(I.def)), isfa: structuredClone(state.isfAuto[I.id] || {}) };
@@ -2815,9 +2848,9 @@ function setLive(pick) {                                       // o que está no
   }
   paintStyle();
 }
-function palApply(kind, i, anchor) {
+function palApply(kind, i, anchor, custom) {
   const list = state.scenes.filter(Boolean); if (!list.length) return;
-  const bank = state.banks[state.bank], name = kind === 'palette' ? PALS[i].n : EFFECTS[i].name, v = batchValues(kind, i);
+  const bank = state.banks[state.bank], name = custom ? custom.name : kind === 'palette' ? PALS[i].n : EFFECTS[i].name, v = batchValues(kind, i, custom);
   if (palPending && palPending.bank !== bank) palDone(true);   // outra coleção: a anterior fica como está
   if (!palPending) palPending = { bank, steps: [] };
   const step = { label: (kind === 'palette' ? 'palette ' : 'style ') + name + ' on all slots', batch: list.map(sc => {
@@ -2890,7 +2923,7 @@ async function rethumbRun(list) {
         for (let n = 0; n < 200 && !te.isReady(style); n++) await idle();
         const before = JSON.stringify(sc);                     // se a cena mudar durante a espera, esta miniatura não vale mais
         const use = {};
-        SCENE_KEYS.forEach(key => { if (key in sc) use[key] = sc[key]; else if (/^bg|^vid|^ovlFx|^ovlSpeed|^cutout|^chroma|^key/.test(key)) use[key] = DEF[key]; });
+        SCENE_KEYS.forEach(key => { if (key in sc) use[key] = sc[key]; else if (/^bg|^duo|^vid|^ovlFx|^ovlSpeed|^cutout|^chroma|^key/.test(key)) use[key] = DEF[key]; });
         Object.assign(use, { style, blackout: false });
         const keep = {}; for (const key in use) keep[key] = state[key];
         const keepBg = BG, keepVals = sc.styleIsf && state.isfVals[sc.styleIsf];
@@ -2917,7 +2950,7 @@ async function rethumbRun(list) {
   } finally { te.destroy(); saveThumbs(); save(); }
 }
 function initPalAll() {
-  $('#palAll').onclick = () => { $('#palMenu').hidePopover(); palApply(palPick.kind, palPick.i, palPick.el); };
+  $('#palAll').onclick = () => { $('#palMenu').hidePopover(); palApply(palPick.kind, palPick.i, palPick.el, palPick.custom); };
   $('#palSave').onclick = () => palDone(true);
   $('#palUndo').onclick = () => palDone(false);
 }
@@ -2950,20 +2983,113 @@ function initPanel() {
   const as = $('#autoSec'); as.value = state.autoSec; as.onchange = () => { state.autoSec = clamp(+as.value || 20, 3, 300); commit(); };
   const bp = $('#bpm'); bp.value = state.bpm; bp.onchange = () => { state.bpm = clamp(+bp.value || 124, 40, 220); commit(); };
   // caixa de cores: uma amostra por paleta, como no Paint
-  const grad = p => p.cam ? 'linear-gradient(90deg,#f33,#fd0,#3f6,#3cf,#a4f)' : `linear-gradient(90deg,${p.s.join(',')})`;
+  const grad = p => p.cam ? 'linear-gradient(90deg,#f33,#fd0,#3f6,#3cf,#a4f)' : p.duo ? duoCss(state.duoStops) : `linear-gradient(90deg,${p.s.join(',')})`;
+  const DUO = PALS.findIndex(p => p.duo);   // as paletas salvas usam o mesmo desenho: a cena guarda as cores, então apagar a paleta não muda cena nenhuma
+  let edit = null, base = null, seen = null, sel = 0, drag = -1, renderEd = () => {};   // edit: id da salva que está no editor
+  const saved = () => (Array.isArray(state.pals) ? state.pals : []).filter(x => x && typeof x.id === 'string' && typeof x.stops === 'string');
+  const builtinStops = () => duoText(duoParse(DEF.duoStops));
   const sws = PALS.map((p, i) => {
-    const b = document.createElement('button'); b.className = 'sw'; b.title = p.n; b.style.background = grad(p);
+    const b = document.createElement('button'); b.className = 'sw'; b.title = p.n; b.style.background = p.duo ? duoCss(DEF.duoStops) : grad(p);
     b.dataset.midi = 'pal' + i; b.dataset.label = 'Palette: ' + p.n;
-    b.textContent = p.cam ? 'CAM' : ''; if (p.cam) b.style.order = 1; b.onclick = () => { state.palette = i; showPal(); commit(); };
-    b.oncontextmenu = e => palMenuOpen('palette', i, e);
+    b.textContent = p.cam ? 'CAM' : ''; if (p.cam) b.style.order = 1;
+    b.onclick = () => { state.palette = i; if (p.duo) state.duoStops = DEF.duoStops; seen = null; showPal(); commit(); };
+    b.oncontextmenu = e => palMenuOpen('palette', i, e, p.duo ? { name: p.n, stops: DEF.duoStops } : undefined);
     $('#swatches').appendChild(b); return b;
   });
+  const plus = document.createElement('button'); plus.className = 'sw'; plus.id = 'palNew'; plus.textContent = '✎'; plus.style.order = 3;
+  plus.title = 'Palette editor: change the current colors and save them as a new palette';
+  plus.onclick = () => { $('#duoBox').hidden = !$('#duoBox').hidden; showPal(); if (!$('#duoBox').hidden) $('#duoBox').scrollIntoView({ block: 'nearest' }); };
+  $('#swatches').appendChild(plus);
+  let mine = [];                                                 // os botões das paletas salvas
+  function renderSaved() {
+    mine.forEach(b => b.remove());
+    mine = saved().map(x => {
+      const b = document.createElement('button'); b.className = 'sw'; b.title = x.name; b.style.order = 2; b.style.background = duoCss(x.stops);
+      b.dataset.id = x.id; b.dataset.midi = 'upal:' + x.id; b.dataset.label = 'Palette: ' + x.name;
+      b.onclick = () => { state.palette = DUO; state.duoStops = x.stops; seen = null; edit = x.id; showPal(); commit(); };
+      b.oncontextmenu = e => palMenuOpen('palette', DUO, e, { name: x.name, stops: x.stops });
+      $('#swatches').insertBefore(b, plus); return b;
+    });
+  }
   initPalAll();
   const showPal = () => {
-    const p = PALS[state.palette]; sws.forEach((b, i) => b.classList.toggle('on', i === state.palette));
-    $('#curA').style.background = grad(p); $('#curB').style.background = p.s[p.s.length - 1];
+    const p = PALS[state.palette] || PALS[0], now = state.palette + ' ' + state.duoStops;
+    if (now !== seen) {                                          // a paleta mudou por fora do editor (clique, cena, sorteio)
+      seen = now; base = { palette: state.palette, stops: state.duoStops }; sel = 0;
+      const same = saved().filter(x => p.duo && x.stops === state.duoStops);
+      if (!same.some(x => x.id === edit)) edit = same.length ? same[0].id : null;
+    }
+    const cur = p.duo && saved().find(x => x.stops === state.duoStops && x.id === edit);
+    sws.forEach((b, i) => b.classList.toggle('on', i === state.palette && (!p.duo || (!cur && state.duoStops === DEF.duoStops))));
+    mine.forEach(b => b.classList.toggle('on', !!cur && b.dataset.id === cur.id));
+    $('#curA').style.background = grad(p); $('#curB').style.background = p.duo ? duoParse(state.duoStops).pop()[0] : p.s[p.s.length - 1];
+    renderEd();
   };
-  showPal(); panelSync.push(showPal);
+  { // editor de paleta: barra com um marcador por cor; começa nas cores da paleta escolhida, qualquer que seja
+    const bar = $('#duoBar'), col = $('#duoColor'), pos = $('#duoPos'), name = $('#palName');
+    const curStops = () => {
+      const p = PALS[state.palette] || PALS[0];
+      if (p.duo) return duoParse(state.duoStops);
+      if (p.cam) return duoParse(builtinStops());
+      return p.s.map((c, i) => [c, Math.round(i * 100 / (p.s.length - 1))]);
+    };
+    const freeName = () => { let n = 1; while (saved().some(x => x.name === 'Palette ' + n)) n++; return 'Palette ' + n; };
+    let named = null;
+    renderEd = () => {
+      if ($('#duoBox').hidden) return;
+      const st = curStops(), x = saved().find(y => y.id === edit); sel = Math.min(sel, st.length - 1);
+      if (named !== edit) { named = edit; name.value = x ? x.name : ''; }
+      name.placeholder = x ? x.name : freeName();
+      bar.style.background = duoCss(duoText(st));
+      while (bar.children.length > st.length) bar.lastChild.remove();
+      while (bar.children.length < st.length) bar.appendChild(document.createElement('i'));
+      st.forEach(([c, v], i) => { const m = bar.children[i]; m.style.left = v + '%'; m.style.background = c; m.classList.toggle('on', i === sel); });
+      col.value = st[sel][0]; pos.value = st[sel][1]; $('#duoPosV').textContent = st[sel][1] + '%';
+      $('#duoDel').disabled = st.length < 3; $('#palStore').textContent = x ? 'Save' : 'Save palette'; $('#palStoreNew').hidden = !x; $('#palDel').hidden = !x;
+    };
+    const put = st => { state.palette = DUO; state.duoStops = duoText(st); seen = state.palette + ' ' + state.duoStops; showPal(); commit(); };
+    const at = e => { const r = bar.getBoundingClientRect(); return Math.round(clamp((e.clientX - r.left) / r.width, 0, 1) * 100); };
+    const move = v => { const st = curStops(); st[sel][1] = clamp(v, sel ? st[sel - 1][1] : 0, sel < st.length - 1 ? st[sel + 1][1] : 100); put(st); };   // não passa do vizinho
+    bar.onpointerdown = e => {
+      e.preventDefault(); const st = curStops(), i = [...bar.children].indexOf(e.target);
+      if (i >= 0) sel = drag = i;
+      else {                                                     // ponto vazio: nova cor, igual à que está ali
+        if (st.length >= 8) return;
+        const v = at(e); let k = st.findIndex(s => s[1] > v); if (k < 0) k = st.length;
+        const a = st[Math.max(0, k - 1)], b = st[Math.min(st.length - 1, k)], u = b[1] > a[1] ? clamp((v - a[1]) / (b[1] - a[1]), 0, 1) : 0, p = hex2rgb(a[0]), q = hex2rgb(b[0]);
+        st.splice(k, 0, ['#' + [0, 1, 2].map(j => Math.round(p[j] + (q[j] - p[j]) * u).toString(16).padStart(2, '0')).join(''), v]);
+        sel = drag = k; put(st);
+      }
+      bar.setPointerCapture(e.pointerId); renderEd();
+    };
+    bar.onpointermove = e => { if (drag >= 0) move(at(e)); };
+    bar.onpointerup = bar.onpointercancel = () => { drag = -1; };
+    col.oninput = () => { const st = curStops(); st[sel][0] = col.value; put(st); };
+    pos.oninput = () => move(+pos.value);
+    $('#duoDel').onclick = () => { const st = curStops(); if (st.length < 3) return; st.splice(sel, 1); sel = Math.max(0, sel - 1); put(st); };
+    $('#duoEven').onclick = () => { const st = curStops(); put(st.map(([c], i) => [c, i * 100 / (st.length - 1)])); };
+    $('#duoSwap').onclick = () => { const st = curStops(); sel = st.length - 1 - sel; put(st.map(([c, v]) => [c, 100 - v]).reverse()); };
+    $('#duoReset').onclick = () => { if (!base) return; state.palette = base.palette; state.duoStops = base.stops; seen = state.palette + ' ' + state.duoStops; sel = 0; showPal(); commit(); };
+    const store = asNew => {
+      const list = saved(), stops = duoText(curStops()), old = !asNew && list.find(x => x.id === edit);
+      let title = name.value.trim().slice(0, 30);
+      if (old) { old.name = title || old.name; old.stops = stops; }
+      else {
+        if (!title || list.some(x => x.name === title)) title = title ? title + ' 2' : freeName();
+        const x = { id: newId('p'), name: title, stops }; list.push(x); edit = x.id;
+      }
+      state.pals = list; state.palette = DUO; state.duoStops = stops; seen = state.palette + ' ' + stops; base = { palette: DUO, stops }; named = null;
+      renderSaved(); showPal(); commit();
+    };
+    $('#palStore').onclick = () => store(false); $('#palStoreNew').onclick = () => store(true);
+    name.onkeydown = e => { if (e.key === 'Enter') store(false); };
+    $('#palDel').onclick = async () => {
+      const x = saved().find(y => y.id === edit); if (!x || !await ask('Delete palette', 'Delete "' + x.name + '"? Scenes that use it keep their colors.')) return;
+      state.pals = saved().filter(y => y.id !== x.id); edit = null; named = undefined; renderSaved(); showPal(); commit();
+    };
+    $('#palClose').onclick = () => { $('#duoBox').hidden = true; };
+  }
+  renderSaved(); showPal(); panelSync.push(showPal);
   const am = $('#audioMode'); am.value = state.audioMode; am.onchange = () => { state.audioMode = am.value; commit(); startMic(); };
   $('#mic').onchange = e => { state.mic = e.target.value; commit(); startMic(); };
   $('#cam').onchange = e => { state.cam = e.target.value; commit(); applySource(); };
