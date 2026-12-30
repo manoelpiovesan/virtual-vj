@@ -40,7 +40,7 @@ Here is what you get:
 | **149 styles** | ASCII, digital rain, neon edges, glitch, VHS, tunnel, feedback, datamosh, pixel sort, synthwave, hologram and many more. 68 of them are made for videos with a black background. |
 | **24 scenes per collection** | A scene saves a full look: background, style, colors and logo. You can keep up to 100 collections. |
 | **4 kinds of background** | Webcam, abstract shapes, a video or image file, or animated text. |
-| **21 color palettes** | Matrix, Neon, Fire, Vaporwave, Cyberpunk, the real camera colors, and more. |
+| **22 color palettes** | Matrix, Neon, Fire, Vaporwave, Cyberpunk, the real camera colors, and more. Make and save your own in the palette editor. |
 | **Scene transitions** | Cut, fade, wipe, slide, zoom, glitch, blur and others, about 20 in total. |
 | **Flash** | A full white flash, or a **Glow** flash that lights up only the bright areas and keeps black black. Pick it with the button next to **Flash**, with an intensity slider. A **Glow** slider, below **Strobe**, blinks the glow in time with the music. |
 | **Palette or style for a whole collection** | Right-click a color palette or a style to add it to every slot of the collection, then Save or Undo (`Ctrl+Z` also works). |
