@@ -117,7 +117,7 @@ Deleted or overwrote a scene by mistake? Press `Ctrl+Z` or click **↶ undo** to
 
 Give scenes a **color** to find them fast, for example by mood. Pick it in the scene window, or right-click a slot to step through the colors. The color also shows on the phone remote.
 
-The tabs above the slots are **collections**. Each one holds 24 scenes and its own transition. For example, you can keep one collection for each part of the night.
+The tabs above the slots are **collections**. Each one holds 24 scenes and its own transition. For example, you can keep one collection for each part of the night. The **⧉** button duplicates the open collection with all its scenes and files, and the copy is independent.
 
 The **Transition** menu sets how one scene changes into the next. The knob next to it sets the time, from 0.15 to 2 seconds.
 
